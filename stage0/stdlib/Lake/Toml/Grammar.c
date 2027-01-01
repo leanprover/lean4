@@ -39,7 +39,11 @@ uint8_t lean_uint32_dec_le(uint32_t, uint32_t);
 lean_object* l_Lake_Toml_takeWhile1Fn(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_nodeWithAntiquot(lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_Parser_sepBy1(lean_object*, lean_object*, lean_object*, uint8_t);
-lean_object* l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_atomicFn(lean_object*, lean_object*, lean_object*);
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
@@ -64,37 +68,37 @@ lean_object* l_Lean_Parser_mkAntiquot(lean_object*, lean_object*, uint8_t, uint8
 lean_object* l_Lean_Parser_withAntiquot(lean_object*, lean_object*);
 lean_object* l_Lean_Parser_takeUntilFn(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_sepBy(lean_object*, lean_object*, lean_object*, uint8_t);
-lean_object* l_Lake_Toml_recNodeWithAntiquot_parenthesizer(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lake_Toml_recNodeWithAntiquot_parenthesizer(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lake_Toml_chAtom_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lake_Toml_recNodeWithAntiquot(lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_Parser_mkAntiquot_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lake_Toml_epsilon_parenthesizer___redArg();
+struct lean_results_1 l_Lake_Toml_epsilon_parenthesizer___redArg();
 lean_object* l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_Parser_nodeWithAntiquot_parenthesizer(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_Parser_nodeWithAntiquot_parenthesizer(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_sepBy1_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_setExpected_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Parenthesizer_notFollowedBy_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lake_Toml_sepByLinebreak_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lake_Toml_epsilon_formatter___redArg();
+struct lean_results_1 l_Lake_Toml_epsilon_formatter___redArg();
 lean_object* l_Lean_Parser_notFollowedBy(lean_object*, lean_object*);
 uint8_t l_Lean_Syntax_isOfKind(lean_object*, lean_object*);
 lean_object* l_Lean_Parser_checkStackTop(lean_object*, lean_object*);
 lean_object* l_Lake_Toml_digitFn(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lake_Toml_chAtom_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lake_Toml_litWithAntiquot_formatter___redArg(lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_PrettyPrinter_Formatter_orelse_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lake_Toml_litWithAntiquot_formatter___redArg(lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_PrettyPrinter_Formatter_orelse_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_Parser_nodeWithAntiquot_formatter(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_Parser_nodeWithAntiquot_formatter(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_sepBy1_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_setExpected_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_atomic(lean_object*);
 lean_object* l_Lean_Parser_atomic_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lake_Toml_recNodeWithAntiquot_formatter(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lake_Toml_recNodeWithAntiquot_formatter(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_mkAntiquot_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Formatter_notFollowedBy_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lake_Toml_sepByLinebreak_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -813,23 +817,23 @@ LEAN_EXPORT lean_object* l_Lake_Toml_keyval;
 static lean_once_cell_t l_Lake_Toml_expression___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_expression___closed__0;
 LEAN_EXPORT lean_object* l_Lake_Toml_expression;
-LEAN_EXPORT lean_object* l_Lake_Toml_header_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_header_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_header_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_unquotedKey_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_basicString_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_basicString_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_basicString_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_literalString_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_literalString_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_literalString_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_quotedKey_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l_Lake_Toml_simpleKey_formatter___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_simpleKey_formatter___closed__0;
-LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_simpleKey_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter___redArg();
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingWs_formatter___redArg();
 LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingWs_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_key_formatter___closed__0___boxed__const__1;
 static lean_once_cell_t l_Lake_Toml_key_formatter___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
@@ -842,12 +846,12 @@ static lean_once_cell_t l_Lake_Toml_key_formatter___closed__3_once = LEAN_ONCE_C
 static lean_object* l_Lake_Toml_key_formatter___closed__3;
 static lean_once_cell_t l_Lake_Toml_key_formatter___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_key_formatter___closed__4;
-LEAN_EXPORT lean_object* l_Lake_Toml_key_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_key_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_key_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0___boxed__const__1;
 static lean_once_cell_t l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0;
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1;
 static lean_once_cell_t l_Lake_Toml_stdTable_formatter___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
@@ -871,7 +875,7 @@ static lean_once_cell_t l_Lake_Toml_stdTable_formatter___closed__8_once = LEAN_O
 static lean_object* l_Lake_Toml_stdTable_formatter___closed__8;
 static lean_once_cell_t l_Lake_Toml_stdTable_formatter___closed__9_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_stdTable_formatter___closed__9;
-LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_stdTable_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l_Lake_Toml_arrayTable_formatter___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_arrayTable_formatter___closed__0;
@@ -887,41 +891,41 @@ static lean_once_cell_t l_Lake_Toml_arrayTable_formatter___closed__5_once = LEAN
 static lean_object* l_Lake_Toml_arrayTable_formatter___closed__5;
 static lean_once_cell_t l_Lake_Toml_arrayTable_formatter___closed__6_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_arrayTable_formatter___closed__6;
-LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_arrayTable_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_table_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_table_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_table_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore___closed__0_value),((lean_object*)&l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(1) << 1) | 1))} };
 static const lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___closed__0 = (const lean_object*)&l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter___redArg();
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingSep_formatter___redArg();
 LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingSep_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_val_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_val_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_val_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_toml_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_toml_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_toml_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_header_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_header_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_header_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_unquotedKey_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_basicString_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_basicString_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_basicString_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_literalString_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_literalString_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_literalString_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_quotedKey_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l_Lake_Toml_simpleKey_parenthesizer___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_simpleKey_parenthesizer___closed__0;
-LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_simpleKey_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer___redArg();
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingWs_parenthesizer___redArg();
 LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingWs_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l_Lake_Toml_key_parenthesizer___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_key_parenthesizer___closed__0;
@@ -933,13 +937,13 @@ static lean_once_cell_t l_Lake_Toml_key_parenthesizer___closed__3_once = LEAN_ON
 static lean_object* l_Lake_Toml_key_parenthesizer___closed__3;
 static lean_once_cell_t l_Lake_Toml_key_parenthesizer___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_key_parenthesizer___closed__4;
-LEAN_EXPORT lean_object* l_Lake_Toml_key_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_key_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_key_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0;
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer___lam__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_stdTable_parenthesizer___lam__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l_Lake_Toml_stdTable_parenthesizer___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_stdTable_parenthesizer___closed__0;
@@ -959,7 +963,7 @@ static lean_once_cell_t l_Lake_Toml_stdTable_parenthesizer___closed__7_once = LE
 static lean_object* l_Lake_Toml_stdTable_parenthesizer___closed__7;
 static lean_once_cell_t l_Lake_Toml_stdTable_parenthesizer___closed__8_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_stdTable_parenthesizer___closed__8;
-LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_stdTable_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l_Lake_Toml_arrayTable_parenthesizer___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_arrayTable_parenthesizer___closed__0;
@@ -973,23 +977,23 @@ static lean_once_cell_t l_Lake_Toml_arrayTable_parenthesizer___closed__4_once = 
 static lean_object* l_Lake_Toml_arrayTable_parenthesizer___closed__4;
 static lean_once_cell_t l_Lake_Toml_arrayTable_parenthesizer___closed__5_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_arrayTable_parenthesizer___closed__5;
-LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_arrayTable_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_table_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_table_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_table_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore___closed__0_value),((lean_object*)&l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(1) << 1) | 1))} };
 static const lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___closed__0 = (const lean_object*)&l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer___redArg();
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingSep_parenthesizer___redArg();
 LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingSep_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_val_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_val_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_val_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lake_Toml_toml_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_toml_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Toml_toml_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l_Lake_Toml_toml___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_Toml_toml___closed__0;
@@ -5865,1113 +5869,1138 @@ v___x_1971_ = lean_obj_once(&l_Lake_Toml_expression___closed__0, &l_Lake_Toml_ex
 return v___x_1971_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_header_formatter(lean_object* v_a_1972_, lean_object* v_a_1973_, lean_object* v_a_1974_, lean_object* v_a_1975_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_header_formatter(lean_object* v_a_1972_, lean_object* v_a_1973_, lean_object* v_a_1974_, lean_object* v_a_1975_){
 _start:
 {
-lean_object* v___x_1977_; lean_object* v___x_1978_; uint8_t v___x_1979_; lean_object* v___x_1980_; 
+lean_object* v___x_1977_; lean_object* v___x_1978_; uint8_t v___x_1979_; 
 v___x_1977_ = ((lean_object*)(l_Lake_Toml_header___closed__0));
 v___x_1978_ = ((lean_object*)(l_Lake_Toml_header___closed__1));
 v___x_1979_ = 0;
-v___x_1980_ = l_Lake_Toml_litWithAntiquot_formatter___redArg(v___x_1977_, v___x_1978_, v___x_1979_, v_a_1972_, v_a_1973_, v_a_1974_, v_a_1975_);
-return v___x_1980_;
+return l_Lake_Toml_litWithAntiquot_formatter___redArg(v___x_1977_, v___x_1978_, v___x_1979_, v_a_1972_, v_a_1973_, v_a_1974_, v_a_1975_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_header_formatter___boxed(lean_object* v_a_1981_, lean_object* v_a_1982_, lean_object* v_a_1983_, lean_object* v_a_1984_, lean_object* v_a_1985_){
+LEAN_EXPORT lean_object* l_Lake_Toml_header_formatter___boxed(lean_object* v_a_1982_, lean_object* v_a_1983_, lean_object* v_a_1984_, lean_object* v_a_1985_, lean_object* v_a_1986_){
 _start:
 {
-lean_object* v_res_1986_; 
-v_res_1986_ = l_Lake_Toml_header_formatter(v_a_1981_, v_a_1982_, v_a_1983_, v_a_1984_);
-lean_dec(v_a_1984_);
-lean_dec_ref(v_a_1983_);
-lean_dec(v_a_1982_);
-lean_dec_ref(v_a_1981_);
-return v_res_1986_;
+lean_object* v_res_1987_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_header_formatter(v_a_1982_, v_a_1983_, v_a_1984_, v_a_1985_);
+v_res_1987_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1987_, 0, _res.v0);
+}
+lean_dec(v_a_1985_);
+lean_dec_ref(v_a_1984_);
+lean_dec(v_a_1983_);
+lean_dec_ref(v_a_1982_);
+return v_res_1987_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_formatter(lean_object* v_a_1987_, lean_object* v_a_1988_, lean_object* v_a_1989_, lean_object* v_a_1990_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_unquotedKey_formatter(lean_object* v_a_1988_, lean_object* v_a_1989_, lean_object* v_a_1990_, lean_object* v_a_1991_){
 _start:
 {
-lean_object* v___x_1992_; lean_object* v___x_1993_; uint8_t v___x_1994_; lean_object* v___x_1995_; 
-v___x_1992_ = ((lean_object*)(l_Lake_Toml_unquotedKey___closed__0));
-v___x_1993_ = ((lean_object*)(l_Lake_Toml_unquotedKey___closed__1));
-v___x_1994_ = 0;
-v___x_1995_ = l_Lake_Toml_litWithAntiquot_formatter___redArg(v___x_1992_, v___x_1993_, v___x_1994_, v_a_1987_, v_a_1988_, v_a_1989_, v_a_1990_);
-return v___x_1995_;
+lean_object* v___x_1993_; lean_object* v___x_1994_; uint8_t v___x_1995_; 
+v___x_1993_ = ((lean_object*)(l_Lake_Toml_unquotedKey___closed__0));
+v___x_1994_ = ((lean_object*)(l_Lake_Toml_unquotedKey___closed__1));
+v___x_1995_ = 0;
+return l_Lake_Toml_litWithAntiquot_formatter___redArg(v___x_1993_, v___x_1994_, v___x_1995_, v_a_1988_, v_a_1989_, v_a_1990_, v_a_1991_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_formatter___boxed(lean_object* v_a_1996_, lean_object* v_a_1997_, lean_object* v_a_1998_, lean_object* v_a_1999_, lean_object* v_a_2000_){
+LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_formatter___boxed(lean_object* v_a_1998_, lean_object* v_a_1999_, lean_object* v_a_2000_, lean_object* v_a_2001_, lean_object* v_a_2002_){
 _start:
 {
-lean_object* v_res_2001_; 
-v_res_2001_ = l_Lake_Toml_unquotedKey_formatter(v_a_1996_, v_a_1997_, v_a_1998_, v_a_1999_);
+lean_object* v_res_2003_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_unquotedKey_formatter(v_a_1998_, v_a_1999_, v_a_2000_, v_a_2001_);
+v_res_2003_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2003_, 0, _res.v0);
+}
+lean_dec(v_a_2001_);
+lean_dec_ref(v_a_2000_);
 lean_dec(v_a_1999_);
 lean_dec_ref(v_a_1998_);
-lean_dec(v_a_1997_);
-lean_dec_ref(v_a_1996_);
-return v_res_2001_;
+return v_res_2003_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_basicString_formatter(lean_object* v_a_2002_, lean_object* v_a_2003_, lean_object* v_a_2004_, lean_object* v_a_2005_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_basicString_formatter(lean_object* v_a_2004_, lean_object* v_a_2005_, lean_object* v_a_2006_, lean_object* v_a_2007_){
 _start:
 {
-lean_object* v___x_2007_; lean_object* v___x_2008_; uint8_t v___x_2009_; lean_object* v___x_2010_; 
-v___x_2007_ = ((lean_object*)(l_Lake_Toml_basicString___closed__0));
-v___x_2008_ = ((lean_object*)(l_Lake_Toml_basicString___closed__1));
-v___x_2009_ = 0;
-v___x_2010_ = l_Lake_Toml_litWithAntiquot_formatter___redArg(v___x_2007_, v___x_2008_, v___x_2009_, v_a_2002_, v_a_2003_, v_a_2004_, v_a_2005_);
-return v___x_2010_;
+lean_object* v___x_2009_; lean_object* v___x_2010_; uint8_t v___x_2011_; 
+v___x_2009_ = ((lean_object*)(l_Lake_Toml_basicString___closed__0));
+v___x_2010_ = ((lean_object*)(l_Lake_Toml_basicString___closed__1));
+v___x_2011_ = 0;
+return l_Lake_Toml_litWithAntiquot_formatter___redArg(v___x_2009_, v___x_2010_, v___x_2011_, v_a_2004_, v_a_2005_, v_a_2006_, v_a_2007_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_basicString_formatter___boxed(lean_object* v_a_2011_, lean_object* v_a_2012_, lean_object* v_a_2013_, lean_object* v_a_2014_, lean_object* v_a_2015_){
+LEAN_EXPORT lean_object* l_Lake_Toml_basicString_formatter___boxed(lean_object* v_a_2014_, lean_object* v_a_2015_, lean_object* v_a_2016_, lean_object* v_a_2017_, lean_object* v_a_2018_){
 _start:
 {
-lean_object* v_res_2016_; 
-v_res_2016_ = l_Lake_Toml_basicString_formatter(v_a_2011_, v_a_2012_, v_a_2013_, v_a_2014_);
-lean_dec(v_a_2014_);
-lean_dec_ref(v_a_2013_);
-lean_dec(v_a_2012_);
-lean_dec_ref(v_a_2011_);
-return v_res_2016_;
+lean_object* v_res_2019_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_basicString_formatter(v_a_2014_, v_a_2015_, v_a_2016_, v_a_2017_);
+v_res_2019_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2019_, 0, _res.v0);
+}
+lean_dec(v_a_2017_);
+lean_dec_ref(v_a_2016_);
+lean_dec(v_a_2015_);
+lean_dec_ref(v_a_2014_);
+return v_res_2019_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_literalString_formatter(lean_object* v_a_2017_, lean_object* v_a_2018_, lean_object* v_a_2019_, lean_object* v_a_2020_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_literalString_formatter(lean_object* v_a_2020_, lean_object* v_a_2021_, lean_object* v_a_2022_, lean_object* v_a_2023_){
 _start:
 {
-lean_object* v___x_2022_; lean_object* v___x_2023_; uint8_t v___x_2024_; lean_object* v___x_2025_; 
-v___x_2022_ = ((lean_object*)(l_Lake_Toml_literalString___closed__0));
-v___x_2023_ = ((lean_object*)(l_Lake_Toml_literalString___closed__1));
-v___x_2024_ = 0;
-v___x_2025_ = l_Lake_Toml_litWithAntiquot_formatter___redArg(v___x_2022_, v___x_2023_, v___x_2024_, v_a_2017_, v_a_2018_, v_a_2019_, v_a_2020_);
-return v___x_2025_;
+lean_object* v___x_2025_; lean_object* v___x_2026_; uint8_t v___x_2027_; 
+v___x_2025_ = ((lean_object*)(l_Lake_Toml_literalString___closed__0));
+v___x_2026_ = ((lean_object*)(l_Lake_Toml_literalString___closed__1));
+v___x_2027_ = 0;
+return l_Lake_Toml_litWithAntiquot_formatter___redArg(v___x_2025_, v___x_2026_, v___x_2027_, v_a_2020_, v_a_2021_, v_a_2022_, v_a_2023_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_literalString_formatter___boxed(lean_object* v_a_2026_, lean_object* v_a_2027_, lean_object* v_a_2028_, lean_object* v_a_2029_, lean_object* v_a_2030_){
+LEAN_EXPORT lean_object* l_Lake_Toml_literalString_formatter___boxed(lean_object* v_a_2030_, lean_object* v_a_2031_, lean_object* v_a_2032_, lean_object* v_a_2033_, lean_object* v_a_2034_){
 _start:
 {
-lean_object* v_res_2031_; 
-v_res_2031_ = l_Lake_Toml_literalString_formatter(v_a_2026_, v_a_2027_, v_a_2028_, v_a_2029_);
-lean_dec(v_a_2029_);
-lean_dec_ref(v_a_2028_);
-lean_dec(v_a_2027_);
-lean_dec_ref(v_a_2026_);
-return v_res_2031_;
+lean_object* v_res_2035_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_literalString_formatter(v_a_2030_, v_a_2031_, v_a_2032_, v_a_2033_);
+v_res_2035_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2035_, 0, _res.v0);
+}
+lean_dec(v_a_2033_);
+lean_dec_ref(v_a_2032_);
+lean_dec(v_a_2031_);
+lean_dec_ref(v_a_2030_);
+return v_res_2035_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_formatter(lean_object* v_a_2032_, lean_object* v_a_2033_, lean_object* v_a_2034_, lean_object* v_a_2035_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_quotedKey_formatter(lean_object* v_a_2036_, lean_object* v_a_2037_, lean_object* v_a_2038_, lean_object* v_a_2039_){
 _start:
 {
-lean_object* v___x_2037_; lean_object* v___x_2038_; lean_object* v___x_2039_; 
-v___x_2037_ = lean_alloc_closure((void*)(l_Lake_Toml_basicString_formatter___boxed), 5, 0);
-v___x_2038_ = lean_alloc_closure((void*)(l_Lake_Toml_literalString_formatter___boxed), 5, 0);
-v___x_2039_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_2037_, v___x_2038_, v_a_2032_, v_a_2033_, v_a_2034_, v_a_2035_);
-return v___x_2039_;
+lean_object* v___x_2041_; lean_object* v___x_2042_; 
+v___x_2041_ = lean_alloc_closure((void*)(l_Lake_Toml_basicString_formatter___boxed), 5, 0);
+v___x_2042_ = lean_alloc_closure((void*)(l_Lake_Toml_literalString_formatter___boxed), 5, 0);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_2041_, v___x_2042_, v_a_2036_, v_a_2037_, v_a_2038_, v_a_2039_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_formatter___boxed(lean_object* v_a_2040_, lean_object* v_a_2041_, lean_object* v_a_2042_, lean_object* v_a_2043_, lean_object* v_a_2044_){
+LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_formatter___boxed(lean_object* v_a_2045_, lean_object* v_a_2046_, lean_object* v_a_2047_, lean_object* v_a_2048_, lean_object* v_a_2049_){
 _start:
 {
-lean_object* v_res_2045_; 
-v_res_2045_ = l_Lake_Toml_quotedKey_formatter(v_a_2040_, v_a_2041_, v_a_2042_, v_a_2043_);
-lean_dec(v_a_2043_);
-lean_dec_ref(v_a_2042_);
-lean_dec(v_a_2041_);
-lean_dec_ref(v_a_2040_);
-return v_res_2045_;
+lean_object* v_res_2050_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_quotedKey_formatter(v_a_2045_, v_a_2046_, v_a_2047_, v_a_2048_);
+v_res_2050_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2050_, 0, _res.v0);
+}
+lean_dec(v_a_2048_);
+lean_dec_ref(v_a_2047_);
+lean_dec(v_a_2046_);
+lean_dec_ref(v_a_2045_);
+return v_res_2050_;
 }
 }
 static lean_object* _init_l_Lake_Toml_simpleKey_formatter___closed__0(void){
 _start:
 {
-lean_object* v___x_2046_; lean_object* v___x_2047_; lean_object* v___x_2048_; 
-v___x_2046_ = lean_alloc_closure((void*)(l_Lake_Toml_quotedKey_formatter___boxed), 5, 0);
-v___x_2047_ = lean_alloc_closure((void*)(l_Lake_Toml_unquotedKey_formatter___boxed), 5, 0);
-v___x_2048_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2048_, 0, v___x_2047_);
-lean_closure_set(v___x_2048_, 1, v___x_2046_);
-return v___x_2048_;
+lean_object* v___x_2051_; lean_object* v___x_2052_; lean_object* v___x_2053_; 
+v___x_2051_ = lean_alloc_closure((void*)(l_Lake_Toml_quotedKey_formatter___boxed), 5, 0);
+v___x_2052_ = lean_alloc_closure((void*)(l_Lake_Toml_unquotedKey_formatter___boxed), 5, 0);
+v___x_2053_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2053_, 0, v___x_2052_);
+lean_closure_set(v___x_2053_, 1, v___x_2051_);
+return v___x_2053_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_formatter(lean_object* v_a_2049_, lean_object* v_a_2050_, lean_object* v_a_2051_, lean_object* v_a_2052_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_simpleKey_formatter(lean_object* v_a_2054_, lean_object* v_a_2055_, lean_object* v_a_2056_, lean_object* v_a_2057_){
 _start:
 {
-lean_object* v___x_2054_; lean_object* v___x_2055_; lean_object* v___x_2056_; uint8_t v___x_2057_; lean_object* v___x_2058_; 
-v___x_2054_ = ((lean_object*)(l_Lake_Toml_simpleKey___closed__0));
-v___x_2055_ = ((lean_object*)(l_Lake_Toml_simpleKey___closed__1));
-v___x_2056_ = lean_obj_once(&l_Lake_Toml_simpleKey_formatter___closed__0, &l_Lake_Toml_simpleKey_formatter___closed__0_once, _init_l_Lake_Toml_simpleKey_formatter___closed__0);
-v___x_2057_ = 1;
-v___x_2058_ = l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2054_, v___x_2055_, v___x_2056_, v___x_2057_, v_a_2049_, v_a_2050_, v_a_2051_, v_a_2052_);
-return v___x_2058_;
+lean_object* v___x_2059_; lean_object* v___x_2060_; lean_object* v___x_2061_; uint8_t v___x_2062_; 
+v___x_2059_ = ((lean_object*)(l_Lake_Toml_simpleKey___closed__0));
+v___x_2060_ = ((lean_object*)(l_Lake_Toml_simpleKey___closed__1));
+v___x_2061_ = lean_obj_once(&l_Lake_Toml_simpleKey_formatter___closed__0, &l_Lake_Toml_simpleKey_formatter___closed__0_once, _init_l_Lake_Toml_simpleKey_formatter___closed__0);
+v___x_2062_ = 1;
+return l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2059_, v___x_2060_, v___x_2061_, v___x_2062_, v_a_2054_, v_a_2055_, v_a_2056_, v_a_2057_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_formatter___boxed(lean_object* v_a_2059_, lean_object* v_a_2060_, lean_object* v_a_2061_, lean_object* v_a_2062_, lean_object* v_a_2063_){
+LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_formatter___boxed(lean_object* v_a_2065_, lean_object* v_a_2066_, lean_object* v_a_2067_, lean_object* v_a_2068_, lean_object* v_a_2069_){
 _start:
 {
-lean_object* v_res_2064_; 
-v_res_2064_ = l_Lake_Toml_simpleKey_formatter(v_a_2059_, v_a_2060_, v_a_2061_, v_a_2062_);
-lean_dec(v_a_2062_);
-lean_dec_ref(v_a_2061_);
-lean_dec(v_a_2060_);
-lean_dec_ref(v_a_2059_);
-return v_res_2064_;
+lean_object* v_res_2070_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_simpleKey_formatter(v_a_2065_, v_a_2066_, v_a_2067_, v_a_2068_);
+v_res_2070_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2070_, 0, _res.v0);
+}
+lean_dec(v_a_2068_);
+lean_dec_ref(v_a_2067_);
+lean_dec(v_a_2066_);
+lean_dec_ref(v_a_2065_);
+return v_res_2070_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter___redArg(){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingWs_formatter___redArg(){
 _start:
 {
-lean_object* v___x_2066_; 
-v___x_2066_ = l_Lake_Toml_epsilon_formatter___redArg();
-return v___x_2066_;
+return l_Lake_Toml_epsilon_formatter___redArg();
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter___redArg___boxed(lean_object* v_a_2067_){
+LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter___redArg___boxed(lean_object* v_a_2074_){
 _start:
 {
-lean_object* v_res_2068_; 
-v_res_2068_ = l_Lake_Toml_trailingWs_formatter___redArg();
-return v_res_2068_;
+lean_object* v_res_2075_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_trailingWs_formatter___redArg();
+v_res_2075_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2075_, 0, _res.v0);
+}
+return v_res_2075_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter(lean_object* v_a_2069_, lean_object* v_a_2070_, lean_object* v_a_2071_, lean_object* v_a_2072_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingWs_formatter(lean_object* v_a_2076_, lean_object* v_a_2077_, lean_object* v_a_2078_, lean_object* v_a_2079_){
 _start:
 {
-lean_object* v___x_2074_; 
-v___x_2074_ = l_Lake_Toml_epsilon_formatter___redArg();
-return v___x_2074_;
+return l_Lake_Toml_epsilon_formatter___redArg();
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter___boxed(lean_object* v_a_2075_, lean_object* v_a_2076_, lean_object* v_a_2077_, lean_object* v_a_2078_, lean_object* v_a_2079_){
+LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_formatter___boxed(lean_object* v_a_2083_, lean_object* v_a_2084_, lean_object* v_a_2085_, lean_object* v_a_2086_, lean_object* v_a_2087_){
 _start:
 {
-lean_object* v_res_2080_; 
-v_res_2080_ = l_Lake_Toml_trailingWs_formatter(v_a_2075_, v_a_2076_, v_a_2077_, v_a_2078_);
-lean_dec(v_a_2078_);
-lean_dec_ref(v_a_2077_);
-lean_dec(v_a_2076_);
-lean_dec_ref(v_a_2075_);
-return v_res_2080_;
+lean_object* v_res_2088_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_trailingWs_formatter(v_a_2083_, v_a_2084_, v_a_2085_, v_a_2086_);
+v_res_2088_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2088_, 0, _res.v0);
+}
+lean_dec(v_a_2086_);
+lean_dec_ref(v_a_2085_);
+lean_dec(v_a_2084_);
+lean_dec_ref(v_a_2083_);
+return v_res_2088_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_formatter___closed__0___boxed__const__1(void){
 _start:
 {
-uint32_t v___x_2081_; lean_object* v___x_2082_; 
-v___x_2081_ = 46;
-v___x_2082_ = lean_box_uint32(v___x_2081_);
-return v___x_2082_;
+uint32_t v___x_2089_; lean_object* v___x_2090_; 
+v___x_2089_ = 46;
+v___x_2090_ = lean_box_uint32(v___x_2089_);
+return v___x_2090_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_formatter___closed__0(void){
 _start:
 {
-lean_object* v___x_2083_; lean_object* v___x_2084_; lean_object* v___x_2085_; lean_object* v___x_2086_; 
-v___x_2083_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2084_ = ((lean_object*)(l_Lake_Toml_key___closed__5));
-v___x_2085_ = l_Lake_Toml_key_formatter___closed__0___boxed__const__1;
-v___x_2086_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
-lean_closure_set(v___x_2086_, 0, v___x_2085_);
-lean_closure_set(v___x_2086_, 1, v___x_2084_);
-lean_closure_set(v___x_2086_, 2, v___x_2083_);
-return v___x_2086_;
+lean_object* v___x_2091_; lean_object* v___x_2092_; lean_object* v___x_2093_; lean_object* v___x_2094_; 
+v___x_2091_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2092_ = ((lean_object*)(l_Lake_Toml_key___closed__5));
+v___x_2093_ = l_Lake_Toml_key_formatter___closed__0___boxed__const__1;
+v___x_2094_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
+lean_closure_set(v___x_2094_, 0, v___x_2093_);
+lean_closure_set(v___x_2094_, 1, v___x_2092_);
+lean_closure_set(v___x_2094_, 2, v___x_2091_);
+return v___x_2094_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_formatter___closed__1(void){
 _start:
 {
-lean_object* v___x_2087_; lean_object* v___x_2088_; lean_object* v___x_2089_; 
-v___x_2087_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
-v___x_2088_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__0, &l_Lake_Toml_key_formatter___closed__0_once, _init_l_Lake_Toml_key_formatter___closed__0);
-v___x_2089_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2089_, 0, v___x_2088_);
-lean_closure_set(v___x_2089_, 1, v___x_2087_);
-return v___x_2089_;
+lean_object* v___x_2095_; lean_object* v___x_2096_; lean_object* v___x_2097_; 
+v___x_2095_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
+v___x_2096_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__0, &l_Lake_Toml_key_formatter___closed__0_once, _init_l_Lake_Toml_key_formatter___closed__0);
+v___x_2097_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2097_, 0, v___x_2096_);
+lean_closure_set(v___x_2097_, 1, v___x_2095_);
+return v___x_2097_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_formatter___closed__2(void){
 _start:
 {
-lean_object* v___x_2090_; lean_object* v___x_2091_; lean_object* v___x_2092_; 
-v___x_2090_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__1, &l_Lake_Toml_key_formatter___closed__1_once, _init_l_Lake_Toml_key_formatter___closed__1);
-v___x_2091_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
-v___x_2092_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2092_, 0, v___x_2091_);
-lean_closure_set(v___x_2092_, 1, v___x_2090_);
-return v___x_2092_;
+lean_object* v___x_2098_; lean_object* v___x_2099_; lean_object* v___x_2100_; 
+v___x_2098_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__1, &l_Lake_Toml_key_formatter___closed__1_once, _init_l_Lake_Toml_key_formatter___closed__1);
+v___x_2099_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
+v___x_2100_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2100_, 0, v___x_2099_);
+lean_closure_set(v___x_2100_, 1, v___x_2098_);
+return v___x_2100_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_formatter___closed__3(void){
 _start:
 {
-uint8_t v___x_2093_; lean_object* v___x_2094_; lean_object* v___x_2095_; lean_object* v___x_2096_; lean_object* v___x_2097_; lean_object* v___x_2098_; 
-v___x_2093_ = 0;
-v___x_2094_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__2, &l_Lake_Toml_key_formatter___closed__2_once, _init_l_Lake_Toml_key_formatter___closed__2);
-v___x_2095_ = ((lean_object*)(l_Lake_Toml_key___closed__3));
-v___x_2096_ = lean_alloc_closure((void*)(l_Lake_Toml_simpleKey_formatter___boxed), 5, 0);
-v___x_2097_ = lean_box(v___x_2093_);
-v___x_2098_ = lean_alloc_closure((void*)(l_Lean_Parser_sepBy1_formatter___boxed), 9, 4);
-lean_closure_set(v___x_2098_, 0, v___x_2096_);
-lean_closure_set(v___x_2098_, 1, v___x_2095_);
-lean_closure_set(v___x_2098_, 2, v___x_2094_);
-lean_closure_set(v___x_2098_, 3, v___x_2097_);
-return v___x_2098_;
+uint8_t v___x_2101_; lean_object* v___x_2102_; lean_object* v___x_2103_; lean_object* v___x_2104_; lean_object* v___x_2105_; lean_object* v___x_2106_; 
+v___x_2101_ = 0;
+v___x_2102_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__2, &l_Lake_Toml_key_formatter___closed__2_once, _init_l_Lake_Toml_key_formatter___closed__2);
+v___x_2103_ = ((lean_object*)(l_Lake_Toml_key___closed__3));
+v___x_2104_ = lean_alloc_closure((void*)(l_Lake_Toml_simpleKey_formatter___boxed), 5, 0);
+v___x_2105_ = lean_box(v___x_2101_);
+v___x_2106_ = lean_alloc_closure((void*)(l_Lean_Parser_sepBy1_formatter___boxed), 9, 4);
+lean_closure_set(v___x_2106_, 0, v___x_2104_);
+lean_closure_set(v___x_2106_, 1, v___x_2103_);
+lean_closure_set(v___x_2106_, 2, v___x_2102_);
+lean_closure_set(v___x_2106_, 3, v___x_2105_);
+return v___x_2106_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_formatter___closed__4(void){
 _start:
 {
-lean_object* v___x_2099_; lean_object* v___x_2100_; lean_object* v___x_2101_; 
-v___x_2099_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__3, &l_Lake_Toml_key_formatter___closed__3_once, _init_l_Lake_Toml_key_formatter___closed__3);
-v___x_2100_ = ((lean_object*)(l_Lake_Toml_key___closed__2));
-v___x_2101_ = lean_alloc_closure((void*)(l_Lean_Parser_setExpected_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2101_, 0, v___x_2100_);
-lean_closure_set(v___x_2101_, 1, v___x_2099_);
-return v___x_2101_;
+lean_object* v___x_2107_; lean_object* v___x_2108_; lean_object* v___x_2109_; 
+v___x_2107_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__3, &l_Lake_Toml_key_formatter___closed__3_once, _init_l_Lake_Toml_key_formatter___closed__3);
+v___x_2108_ = ((lean_object*)(l_Lake_Toml_key___closed__2));
+v___x_2109_ = lean_alloc_closure((void*)(l_Lean_Parser_setExpected_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2109_, 0, v___x_2108_);
+lean_closure_set(v___x_2109_, 1, v___x_2107_);
+return v___x_2109_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_key_formatter(lean_object* v_a_2102_, lean_object* v_a_2103_, lean_object* v_a_2104_, lean_object* v_a_2105_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_key_formatter(lean_object* v_a_2110_, lean_object* v_a_2111_, lean_object* v_a_2112_, lean_object* v_a_2113_){
 _start:
 {
-lean_object* v___x_2107_; lean_object* v___x_2108_; lean_object* v___x_2109_; uint8_t v___x_2110_; lean_object* v___x_2111_; 
-v___x_2107_ = ((lean_object*)(l_Lake_Toml_key___closed__0));
-v___x_2108_ = ((lean_object*)(l_Lake_Toml_key___closed__1));
-v___x_2109_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__4, &l_Lake_Toml_key_formatter___closed__4_once, _init_l_Lake_Toml_key_formatter___closed__4);
-v___x_2110_ = 1;
-v___x_2111_ = l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2107_, v___x_2108_, v___x_2109_, v___x_2110_, v_a_2102_, v_a_2103_, v_a_2104_, v_a_2105_);
-return v___x_2111_;
+lean_object* v___x_2115_; lean_object* v___x_2116_; lean_object* v___x_2117_; uint8_t v___x_2118_; 
+v___x_2115_ = ((lean_object*)(l_Lake_Toml_key___closed__0));
+v___x_2116_ = ((lean_object*)(l_Lake_Toml_key___closed__1));
+v___x_2117_ = lean_obj_once(&l_Lake_Toml_key_formatter___closed__4, &l_Lake_Toml_key_formatter___closed__4_once, _init_l_Lake_Toml_key_formatter___closed__4);
+v___x_2118_ = 1;
+return l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2115_, v___x_2116_, v___x_2117_, v___x_2118_, v_a_2110_, v_a_2111_, v_a_2112_, v_a_2113_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_key_formatter___boxed(lean_object* v_a_2112_, lean_object* v_a_2113_, lean_object* v_a_2114_, lean_object* v_a_2115_, lean_object* v_a_2116_){
+LEAN_EXPORT lean_object* l_Lake_Toml_key_formatter___boxed(lean_object* v_a_2121_, lean_object* v_a_2122_, lean_object* v_a_2123_, lean_object* v_a_2124_, lean_object* v_a_2125_){
 _start:
 {
-lean_object* v_res_2117_; 
-v_res_2117_ = l_Lake_Toml_key_formatter(v_a_2112_, v_a_2113_, v_a_2114_, v_a_2115_);
-lean_dec(v_a_2115_);
-lean_dec_ref(v_a_2114_);
-lean_dec(v_a_2113_);
-lean_dec_ref(v_a_2112_);
-return v_res_2117_;
+lean_object* v_res_2126_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_key_formatter(v_a_2121_, v_a_2122_, v_a_2123_, v_a_2124_);
+v_res_2126_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2126_, 0, _res.v0);
+}
+lean_dec(v_a_2124_);
+lean_dec_ref(v_a_2123_);
+lean_dec(v_a_2122_);
+lean_dec_ref(v_a_2121_);
+return v_res_2126_;
 }
 }
 static lean_object* _init_l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0___boxed__const__1(void){
 _start:
 {
-uint32_t v___x_2118_; lean_object* v___x_2119_; 
-v___x_2118_ = 61;
-v___x_2119_ = lean_box_uint32(v___x_2118_);
-return v___x_2119_;
+uint32_t v___x_2127_; lean_object* v___x_2128_; 
+v___x_2127_ = 61;
+v___x_2128_ = lean_box_uint32(v___x_2127_);
+return v___x_2128_;
 }
 }
 static lean_object* _init_l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0(void){
 _start:
 {
-lean_object* v___x_2120_; lean_object* v___x_2121_; lean_object* v___x_2122_; lean_object* v___x_2123_; 
-v___x_2120_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2121_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__3));
-v___x_2122_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0___boxed__const__1;
-v___x_2123_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
-lean_closure_set(v___x_2123_, 0, v___x_2122_);
-lean_closure_set(v___x_2123_, 1, v___x_2121_);
-lean_closure_set(v___x_2123_, 2, v___x_2120_);
-return v___x_2123_;
+lean_object* v___x_2129_; lean_object* v___x_2130_; lean_object* v___x_2131_; lean_object* v___x_2132_; 
+v___x_2129_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2130_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__3));
+v___x_2131_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0___boxed__const__1;
+v___x_2132_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
+lean_closure_set(v___x_2132_, 0, v___x_2131_);
+lean_closure_set(v___x_2132_, 1, v___x_2130_);
+lean_closure_set(v___x_2132_, 2, v___x_2129_);
+return v___x_2132_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter(lean_object* v_val_2124_, lean_object* v_a_2125_, lean_object* v_a_2126_, lean_object* v_a_2127_, lean_object* v_a_2128_){
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter(lean_object* v_val_2133_, lean_object* v_a_2134_, lean_object* v_a_2135_, lean_object* v_a_2136_, lean_object* v_a_2137_){
 _start:
 {
-lean_object* v___x_2130_; lean_object* v___x_2131_; lean_object* v___x_2132_; lean_object* v___x_2133_; lean_object* v___x_2134_; lean_object* v___x_2135_; lean_object* v___x_2136_; lean_object* v___x_2137_; lean_object* v___x_2138_; uint8_t v___x_2139_; lean_object* v___x_2140_; 
-v___x_2130_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__0));
-v___x_2131_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__1));
-v___x_2132_ = lean_alloc_closure((void*)(l_Lake_Toml_key_formatter___boxed), 5, 0);
-v___x_2133_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
-v___x_2134_ = lean_obj_once(&l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0, &l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0_once, _init_l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0);
-lean_inc_ref(v___x_2133_);
-v___x_2135_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2135_, 0, v___x_2133_);
-lean_closure_set(v___x_2135_, 1, v_val_2124_);
-v___x_2136_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2136_, 0, v___x_2134_);
-lean_closure_set(v___x_2136_, 1, v___x_2135_);
-v___x_2137_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2137_, 0, v___x_2133_);
-lean_closure_set(v___x_2137_, 1, v___x_2136_);
-v___x_2138_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2138_, 0, v___x_2132_);
-lean_closure_set(v___x_2138_, 1, v___x_2137_);
-v___x_2139_ = 1;
-v___x_2140_ = l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2130_, v___x_2131_, v___x_2138_, v___x_2139_, v_a_2125_, v_a_2126_, v_a_2127_, v_a_2128_);
-return v___x_2140_;
+lean_object* v___x_2139_; lean_object* v___x_2140_; lean_object* v___x_2141_; lean_object* v___x_2142_; lean_object* v___x_2143_; lean_object* v___x_2144_; lean_object* v___x_2145_; lean_object* v___x_2146_; lean_object* v___x_2147_; uint8_t v___x_2148_; 
+v___x_2139_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__0));
+v___x_2140_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__1));
+v___x_2141_ = lean_alloc_closure((void*)(l_Lake_Toml_key_formatter___boxed), 5, 0);
+v___x_2142_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
+v___x_2143_ = lean_obj_once(&l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0, &l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0_once, _init_l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0);
+lean_inc_ref(v___x_2142_);
+v___x_2144_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2144_, 0, v___x_2142_);
+lean_closure_set(v___x_2144_, 1, v_val_2133_);
+v___x_2145_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2145_, 0, v___x_2143_);
+lean_closure_set(v___x_2145_, 1, v___x_2144_);
+v___x_2146_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2146_, 0, v___x_2142_);
+lean_closure_set(v___x_2146_, 1, v___x_2145_);
+v___x_2147_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2147_, 0, v___x_2141_);
+lean_closure_set(v___x_2147_, 1, v___x_2146_);
+v___x_2148_ = 1;
+return l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2139_, v___x_2140_, v___x_2147_, v___x_2148_, v_a_2134_, v_a_2135_, v_a_2136_, v_a_2137_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___boxed(lean_object* v_val_2141_, lean_object* v_a_2142_, lean_object* v_a_2143_, lean_object* v_a_2144_, lean_object* v_a_2145_, lean_object* v_a_2146_){
+LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___boxed(lean_object* v_val_2151_, lean_object* v_a_2152_, lean_object* v_a_2153_, lean_object* v_a_2154_, lean_object* v_a_2155_, lean_object* v_a_2156_){
 _start:
 {
-lean_object* v_res_2147_; 
-v_res_2147_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter(v_val_2141_, v_a_2142_, v_a_2143_, v_a_2144_, v_a_2145_);
-lean_dec(v_a_2145_);
-lean_dec_ref(v_a_2144_);
-lean_dec(v_a_2143_);
-lean_dec_ref(v_a_2142_);
-return v_res_2147_;
+lean_object* v_res_2157_; 
+{
+struct lean_results_1 _res = l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter(v_val_2151_, v_a_2152_, v_a_2153_, v_a_2154_, v_a_2155_);
+v_res_2157_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2157_, 0, _res.v0);
+}
+lean_dec(v_a_2155_);
+lean_dec_ref(v_a_2154_);
+lean_dec(v_a_2153_);
+lean_dec_ref(v_a_2152_);
+return v_res_2157_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1(void){
 _start:
 {
-uint32_t v___x_2148_; lean_object* v___x_2149_; 
-v___x_2148_ = 91;
-v___x_2149_ = lean_box_uint32(v___x_2148_);
-return v___x_2149_;
+uint32_t v___x_2158_; lean_object* v___x_2159_; 
+v___x_2158_ = 91;
+v___x_2159_ = lean_box_uint32(v___x_2158_);
+return v___x_2159_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__0(void){
 _start:
 {
-lean_object* v___x_2150_; lean_object* v___x_2151_; lean_object* v___x_2152_; lean_object* v___x_2153_; 
-v___x_2150_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2151_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__3));
-v___x_2152_ = l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1;
-v___x_2153_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
-lean_closure_set(v___x_2153_, 0, v___x_2152_);
-lean_closure_set(v___x_2153_, 1, v___x_2151_);
-lean_closure_set(v___x_2153_, 2, v___x_2150_);
-return v___x_2153_;
+lean_object* v___x_2160_; lean_object* v___x_2161_; lean_object* v___x_2162_; lean_object* v___x_2163_; 
+v___x_2160_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2161_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__3));
+v___x_2162_ = l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1;
+v___x_2163_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
+lean_closure_set(v___x_2163_, 0, v___x_2162_);
+lean_closure_set(v___x_2163_, 1, v___x_2161_);
+lean_closure_set(v___x_2163_, 2, v___x_2160_);
+return v___x_2163_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__1(void){
 _start:
 {
-lean_object* v___x_2154_; lean_object* v___x_2155_; lean_object* v___x_2156_; lean_object* v___x_2157_; 
-v___x_2154_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2155_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__6));
-v___x_2156_ = l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1;
-v___x_2157_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
-lean_closure_set(v___x_2157_, 0, v___x_2156_);
-lean_closure_set(v___x_2157_, 1, v___x_2155_);
-lean_closure_set(v___x_2157_, 2, v___x_2154_);
-return v___x_2157_;
+lean_object* v___x_2164_; lean_object* v___x_2165_; lean_object* v___x_2166_; lean_object* v___x_2167_; 
+v___x_2164_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2165_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__6));
+v___x_2166_ = l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1;
+v___x_2167_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
+lean_closure_set(v___x_2167_, 0, v___x_2166_);
+lean_closure_set(v___x_2167_, 1, v___x_2165_);
+lean_closure_set(v___x_2167_, 2, v___x_2164_);
+return v___x_2167_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__2(void){
 _start:
 {
-lean_object* v___x_2158_; lean_object* v___x_2159_; 
-v___x_2158_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__1, &l_Lake_Toml_stdTable_formatter___closed__1_once, _init_l_Lake_Toml_stdTable_formatter___closed__1);
-v___x_2159_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_notFollowedBy_formatter___boxed), 6, 1);
-lean_closure_set(v___x_2159_, 0, v___x_2158_);
-return v___x_2159_;
+lean_object* v___x_2168_; lean_object* v___x_2169_; 
+v___x_2168_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__1, &l_Lake_Toml_stdTable_formatter___closed__1_once, _init_l_Lake_Toml_stdTable_formatter___closed__1);
+v___x_2169_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_notFollowedBy_formatter___boxed), 6, 1);
+lean_closure_set(v___x_2169_, 0, v___x_2168_);
+return v___x_2169_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__3(void){
 _start:
 {
-lean_object* v___x_2160_; lean_object* v___x_2161_; lean_object* v___x_2162_; 
-v___x_2160_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__2, &l_Lake_Toml_stdTable_formatter___closed__2_once, _init_l_Lake_Toml_stdTable_formatter___closed__2);
-v___x_2161_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__0, &l_Lake_Toml_stdTable_formatter___closed__0_once, _init_l_Lake_Toml_stdTable_formatter___closed__0);
-v___x_2162_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2162_, 0, v___x_2161_);
-lean_closure_set(v___x_2162_, 1, v___x_2160_);
-return v___x_2162_;
+lean_object* v___x_2170_; lean_object* v___x_2171_; lean_object* v___x_2172_; 
+v___x_2170_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__2, &l_Lake_Toml_stdTable_formatter___closed__2_once, _init_l_Lake_Toml_stdTable_formatter___closed__2);
+v___x_2171_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__0, &l_Lake_Toml_stdTable_formatter___closed__0_once, _init_l_Lake_Toml_stdTable_formatter___closed__0);
+v___x_2172_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2172_, 0, v___x_2171_);
+lean_closure_set(v___x_2172_, 1, v___x_2170_);
+return v___x_2172_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__4(void){
 _start:
 {
-lean_object* v___x_2163_; lean_object* v___x_2164_; 
-v___x_2163_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__3, &l_Lake_Toml_stdTable_formatter___closed__3_once, _init_l_Lake_Toml_stdTable_formatter___closed__3);
-v___x_2164_ = lean_alloc_closure((void*)(l_Lean_Parser_atomic_formatter___boxed), 6, 1);
-lean_closure_set(v___x_2164_, 0, v___x_2163_);
-return v___x_2164_;
+lean_object* v___x_2173_; lean_object* v___x_2174_; 
+v___x_2173_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__3, &l_Lake_Toml_stdTable_formatter___closed__3_once, _init_l_Lake_Toml_stdTable_formatter___closed__3);
+v___x_2174_ = lean_alloc_closure((void*)(l_Lean_Parser_atomic_formatter___boxed), 6, 1);
+lean_closure_set(v___x_2174_, 0, v___x_2173_);
+return v___x_2174_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__5___boxed__const__1(void){
 _start:
 {
-uint32_t v___x_2165_; lean_object* v___x_2166_; 
-v___x_2165_ = 93;
-v___x_2166_ = lean_box_uint32(v___x_2165_);
-return v___x_2166_;
+uint32_t v___x_2175_; lean_object* v___x_2176_; 
+v___x_2175_ = 93;
+v___x_2176_ = lean_box_uint32(v___x_2175_);
+return v___x_2176_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__5(void){
 _start:
 {
-lean_object* v___x_2167_; lean_object* v___x_2168_; lean_object* v___x_2169_; lean_object* v___x_2170_; 
-v___x_2167_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2168_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__12));
-v___x_2169_ = l_Lake_Toml_stdTable_formatter___closed__5___boxed__const__1;
-v___x_2170_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
-lean_closure_set(v___x_2170_, 0, v___x_2169_);
-lean_closure_set(v___x_2170_, 1, v___x_2168_);
-lean_closure_set(v___x_2170_, 2, v___x_2167_);
-return v___x_2170_;
+lean_object* v___x_2177_; lean_object* v___x_2178_; lean_object* v___x_2179_; lean_object* v___x_2180_; 
+v___x_2177_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2178_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__12));
+v___x_2179_ = l_Lake_Toml_stdTable_formatter___closed__5___boxed__const__1;
+v___x_2180_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_formatter___boxed), 8, 3);
+lean_closure_set(v___x_2180_, 0, v___x_2179_);
+lean_closure_set(v___x_2180_, 1, v___x_2178_);
+lean_closure_set(v___x_2180_, 2, v___x_2177_);
+return v___x_2180_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__6(void){
 _start:
 {
-lean_object* v___x_2171_; lean_object* v___x_2172_; lean_object* v___x_2173_; 
-v___x_2171_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__5, &l_Lake_Toml_stdTable_formatter___closed__5_once, _init_l_Lake_Toml_stdTable_formatter___closed__5);
-v___x_2172_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
-v___x_2173_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2173_, 0, v___x_2172_);
-lean_closure_set(v___x_2173_, 1, v___x_2171_);
-return v___x_2173_;
+lean_object* v___x_2181_; lean_object* v___x_2182_; lean_object* v___x_2183_; 
+v___x_2181_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__5, &l_Lake_Toml_stdTable_formatter___closed__5_once, _init_l_Lake_Toml_stdTable_formatter___closed__5);
+v___x_2182_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
+v___x_2183_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2183_, 0, v___x_2182_);
+lean_closure_set(v___x_2183_, 1, v___x_2181_);
+return v___x_2183_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__7(void){
 _start:
 {
-lean_object* v___x_2174_; lean_object* v___x_2175_; lean_object* v___x_2176_; 
-v___x_2174_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__6, &l_Lake_Toml_stdTable_formatter___closed__6_once, _init_l_Lake_Toml_stdTable_formatter___closed__6);
-v___x_2175_ = lean_alloc_closure((void*)(l_Lake_Toml_key_formatter___boxed), 5, 0);
-v___x_2176_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2176_, 0, v___x_2175_);
-lean_closure_set(v___x_2176_, 1, v___x_2174_);
-return v___x_2176_;
+lean_object* v___x_2184_; lean_object* v___x_2185_; lean_object* v___x_2186_; 
+v___x_2184_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__6, &l_Lake_Toml_stdTable_formatter___closed__6_once, _init_l_Lake_Toml_stdTable_formatter___closed__6);
+v___x_2185_ = lean_alloc_closure((void*)(l_Lake_Toml_key_formatter___boxed), 5, 0);
+v___x_2186_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2186_, 0, v___x_2185_);
+lean_closure_set(v___x_2186_, 1, v___x_2184_);
+return v___x_2186_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__8(void){
 _start:
 {
-lean_object* v___x_2177_; lean_object* v___x_2178_; lean_object* v___x_2179_; 
-v___x_2177_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__7, &l_Lake_Toml_stdTable_formatter___closed__7_once, _init_l_Lake_Toml_stdTable_formatter___closed__7);
-v___x_2178_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
-v___x_2179_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2179_, 0, v___x_2178_);
-lean_closure_set(v___x_2179_, 1, v___x_2177_);
-return v___x_2179_;
+lean_object* v___x_2187_; lean_object* v___x_2188_; lean_object* v___x_2189_; 
+v___x_2187_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__7, &l_Lake_Toml_stdTable_formatter___closed__7_once, _init_l_Lake_Toml_stdTable_formatter___closed__7);
+v___x_2188_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
+v___x_2189_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2189_, 0, v___x_2188_);
+lean_closure_set(v___x_2189_, 1, v___x_2187_);
+return v___x_2189_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_formatter___closed__9(void){
 _start:
 {
-lean_object* v___x_2180_; lean_object* v___x_2181_; lean_object* v___x_2182_; 
-v___x_2180_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__8, &l_Lake_Toml_stdTable_formatter___closed__8_once, _init_l_Lake_Toml_stdTable_formatter___closed__8);
-v___x_2181_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__4, &l_Lake_Toml_stdTable_formatter___closed__4_once, _init_l_Lake_Toml_stdTable_formatter___closed__4);
-v___x_2182_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2182_, 0, v___x_2181_);
-lean_closure_set(v___x_2182_, 1, v___x_2180_);
-return v___x_2182_;
-}
-}
-LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_formatter(lean_object* v_a_2183_, lean_object* v_a_2184_, lean_object* v_a_2185_, lean_object* v_a_2186_){
-_start:
-{
-lean_object* v___x_2188_; lean_object* v___x_2189_; lean_object* v___x_2190_; uint8_t v___x_2191_; lean_object* v___x_2192_; 
-v___x_2188_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__0));
-v___x_2189_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__1));
-v___x_2190_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__9, &l_Lake_Toml_stdTable_formatter___closed__9_once, _init_l_Lake_Toml_stdTable_formatter___closed__9);
-v___x_2191_ = 0;
-v___x_2192_ = l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2188_, v___x_2189_, v___x_2190_, v___x_2191_, v_a_2183_, v_a_2184_, v_a_2185_, v_a_2186_);
+lean_object* v___x_2190_; lean_object* v___x_2191_; lean_object* v___x_2192_; 
+v___x_2190_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__8, &l_Lake_Toml_stdTable_formatter___closed__8_once, _init_l_Lake_Toml_stdTable_formatter___closed__8);
+v___x_2191_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__4, &l_Lake_Toml_stdTable_formatter___closed__4_once, _init_l_Lake_Toml_stdTable_formatter___closed__4);
+v___x_2192_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2192_, 0, v___x_2191_);
+lean_closure_set(v___x_2192_, 1, v___x_2190_);
 return v___x_2192_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_formatter___boxed(lean_object* v_a_2193_, lean_object* v_a_2194_, lean_object* v_a_2195_, lean_object* v_a_2196_, lean_object* v_a_2197_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_stdTable_formatter(lean_object* v_a_2193_, lean_object* v_a_2194_, lean_object* v_a_2195_, lean_object* v_a_2196_){
 _start:
 {
-lean_object* v_res_2198_; 
-v_res_2198_ = l_Lake_Toml_stdTable_formatter(v_a_2193_, v_a_2194_, v_a_2195_, v_a_2196_);
-lean_dec(v_a_2196_);
-lean_dec_ref(v_a_2195_);
-lean_dec(v_a_2194_);
-lean_dec_ref(v_a_2193_);
-return v_res_2198_;
+lean_object* v___x_2198_; lean_object* v___x_2199_; lean_object* v___x_2200_; uint8_t v___x_2201_; 
+v___x_2198_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__0));
+v___x_2199_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__1));
+v___x_2200_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__9, &l_Lake_Toml_stdTable_formatter___closed__9_once, _init_l_Lake_Toml_stdTable_formatter___closed__9);
+v___x_2201_ = 0;
+return l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2198_, v___x_2199_, v___x_2200_, v___x_2201_, v_a_2193_, v_a_2194_, v_a_2195_, v_a_2196_);
+}
+}
+LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_formatter___boxed(lean_object* v_a_2204_, lean_object* v_a_2205_, lean_object* v_a_2206_, lean_object* v_a_2207_, lean_object* v_a_2208_){
+_start:
+{
+lean_object* v_res_2209_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_stdTable_formatter(v_a_2204_, v_a_2205_, v_a_2206_, v_a_2207_);
+v_res_2209_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2209_, 0, _res.v0);
+}
+lean_dec(v_a_2207_);
+lean_dec_ref(v_a_2206_);
+lean_dec(v_a_2205_);
+lean_dec_ref(v_a_2204_);
+return v_res_2209_;
 }
 }
 static lean_object* _init_l_Lake_Toml_arrayTable_formatter___closed__0(void){
 _start:
 {
-lean_object* v___x_2199_; lean_object* v___x_2200_; lean_object* v___x_2201_; 
-v___x_2199_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__1, &l_Lake_Toml_stdTable_formatter___closed__1_once, _init_l_Lake_Toml_stdTable_formatter___closed__1);
-v___x_2200_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__0, &l_Lake_Toml_stdTable_formatter___closed__0_once, _init_l_Lake_Toml_stdTable_formatter___closed__0);
-v___x_2201_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2201_, 0, v___x_2200_);
-lean_closure_set(v___x_2201_, 1, v___x_2199_);
-return v___x_2201_;
+lean_object* v___x_2210_; lean_object* v___x_2211_; lean_object* v___x_2212_; 
+v___x_2210_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__1, &l_Lake_Toml_stdTable_formatter___closed__1_once, _init_l_Lake_Toml_stdTable_formatter___closed__1);
+v___x_2211_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__0, &l_Lake_Toml_stdTable_formatter___closed__0_once, _init_l_Lake_Toml_stdTable_formatter___closed__0);
+v___x_2212_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2212_, 0, v___x_2211_);
+lean_closure_set(v___x_2212_, 1, v___x_2210_);
+return v___x_2212_;
 }
 }
 static lean_object* _init_l_Lake_Toml_arrayTable_formatter___closed__1(void){
 _start:
 {
-lean_object* v___x_2202_; lean_object* v___x_2203_; 
-v___x_2202_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__0, &l_Lake_Toml_arrayTable_formatter___closed__0_once, _init_l_Lake_Toml_arrayTable_formatter___closed__0);
-v___x_2203_ = lean_alloc_closure((void*)(l_Lean_Parser_atomic_formatter___boxed), 6, 1);
-lean_closure_set(v___x_2203_, 0, v___x_2202_);
-return v___x_2203_;
+lean_object* v___x_2213_; lean_object* v___x_2214_; 
+v___x_2213_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__0, &l_Lake_Toml_arrayTable_formatter___closed__0_once, _init_l_Lake_Toml_arrayTable_formatter___closed__0);
+v___x_2214_ = lean_alloc_closure((void*)(l_Lean_Parser_atomic_formatter___boxed), 6, 1);
+lean_closure_set(v___x_2214_, 0, v___x_2213_);
+return v___x_2214_;
 }
 }
 static lean_object* _init_l_Lake_Toml_arrayTable_formatter___closed__2(void){
 _start:
 {
-lean_object* v___x_2204_; lean_object* v___x_2205_; 
-v___x_2204_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__5, &l_Lake_Toml_stdTable_formatter___closed__5_once, _init_l_Lake_Toml_stdTable_formatter___closed__5);
-v___x_2205_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2205_, 0, v___x_2204_);
-lean_closure_set(v___x_2205_, 1, v___x_2204_);
-return v___x_2205_;
+lean_object* v___x_2215_; lean_object* v___x_2216_; 
+v___x_2215_ = lean_obj_once(&l_Lake_Toml_stdTable_formatter___closed__5, &l_Lake_Toml_stdTable_formatter___closed__5_once, _init_l_Lake_Toml_stdTable_formatter___closed__5);
+v___x_2216_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2216_, 0, v___x_2215_);
+lean_closure_set(v___x_2216_, 1, v___x_2215_);
+return v___x_2216_;
 }
 }
 static lean_object* _init_l_Lake_Toml_arrayTable_formatter___closed__3(void){
 _start:
 {
-lean_object* v___x_2206_; lean_object* v___x_2207_; lean_object* v___x_2208_; 
-v___x_2206_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__2, &l_Lake_Toml_arrayTable_formatter___closed__2_once, _init_l_Lake_Toml_arrayTable_formatter___closed__2);
-v___x_2207_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
-v___x_2208_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2208_, 0, v___x_2207_);
-lean_closure_set(v___x_2208_, 1, v___x_2206_);
-return v___x_2208_;
+lean_object* v___x_2217_; lean_object* v___x_2218_; lean_object* v___x_2219_; 
+v___x_2217_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__2, &l_Lake_Toml_arrayTable_formatter___closed__2_once, _init_l_Lake_Toml_arrayTable_formatter___closed__2);
+v___x_2218_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
+v___x_2219_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2219_, 0, v___x_2218_);
+lean_closure_set(v___x_2219_, 1, v___x_2217_);
+return v___x_2219_;
 }
 }
 static lean_object* _init_l_Lake_Toml_arrayTable_formatter___closed__4(void){
 _start:
 {
-lean_object* v___x_2209_; lean_object* v___x_2210_; lean_object* v___x_2211_; 
-v___x_2209_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__3, &l_Lake_Toml_arrayTable_formatter___closed__3_once, _init_l_Lake_Toml_arrayTable_formatter___closed__3);
-v___x_2210_ = lean_alloc_closure((void*)(l_Lake_Toml_key_formatter___boxed), 5, 0);
-v___x_2211_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2211_, 0, v___x_2210_);
-lean_closure_set(v___x_2211_, 1, v___x_2209_);
-return v___x_2211_;
+lean_object* v___x_2220_; lean_object* v___x_2221_; lean_object* v___x_2222_; 
+v___x_2220_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__3, &l_Lake_Toml_arrayTable_formatter___closed__3_once, _init_l_Lake_Toml_arrayTable_formatter___closed__3);
+v___x_2221_ = lean_alloc_closure((void*)(l_Lake_Toml_key_formatter___boxed), 5, 0);
+v___x_2222_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2222_, 0, v___x_2221_);
+lean_closure_set(v___x_2222_, 1, v___x_2220_);
+return v___x_2222_;
 }
 }
 static lean_object* _init_l_Lake_Toml_arrayTable_formatter___closed__5(void){
 _start:
 {
-lean_object* v___x_2212_; lean_object* v___x_2213_; lean_object* v___x_2214_; 
-v___x_2212_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__4, &l_Lake_Toml_arrayTable_formatter___closed__4_once, _init_l_Lake_Toml_arrayTable_formatter___closed__4);
-v___x_2213_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
-v___x_2214_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2214_, 0, v___x_2213_);
-lean_closure_set(v___x_2214_, 1, v___x_2212_);
-return v___x_2214_;
+lean_object* v___x_2223_; lean_object* v___x_2224_; lean_object* v___x_2225_; 
+v___x_2223_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__4, &l_Lake_Toml_arrayTable_formatter___closed__4_once, _init_l_Lake_Toml_arrayTable_formatter___closed__4);
+v___x_2224_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_formatter___boxed), 5, 0);
+v___x_2225_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2225_, 0, v___x_2224_);
+lean_closure_set(v___x_2225_, 1, v___x_2223_);
+return v___x_2225_;
 }
 }
 static lean_object* _init_l_Lake_Toml_arrayTable_formatter___closed__6(void){
 _start:
 {
-lean_object* v___x_2215_; lean_object* v___x_2216_; lean_object* v___x_2217_; 
-v___x_2215_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__5, &l_Lake_Toml_arrayTable_formatter___closed__5_once, _init_l_Lake_Toml_arrayTable_formatter___closed__5);
-v___x_2216_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__1, &l_Lake_Toml_arrayTable_formatter___closed__1_once, _init_l_Lake_Toml_arrayTable_formatter___closed__1);
-v___x_2217_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2217_, 0, v___x_2216_);
-lean_closure_set(v___x_2217_, 1, v___x_2215_);
-return v___x_2217_;
+lean_object* v___x_2226_; lean_object* v___x_2227_; lean_object* v___x_2228_; 
+v___x_2226_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__5, &l_Lake_Toml_arrayTable_formatter___closed__5_once, _init_l_Lake_Toml_arrayTable_formatter___closed__5);
+v___x_2227_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__1, &l_Lake_Toml_arrayTable_formatter___closed__1_once, _init_l_Lake_Toml_arrayTable_formatter___closed__1);
+v___x_2228_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2228_, 0, v___x_2227_);
+lean_closure_set(v___x_2228_, 1, v___x_2226_);
+return v___x_2228_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_formatter(lean_object* v_a_2218_, lean_object* v_a_2219_, lean_object* v_a_2220_, lean_object* v_a_2221_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_arrayTable_formatter(lean_object* v_a_2229_, lean_object* v_a_2230_, lean_object* v_a_2231_, lean_object* v_a_2232_){
 _start:
 {
-lean_object* v___x_2223_; lean_object* v___x_2224_; lean_object* v___x_2225_; uint8_t v___x_2226_; lean_object* v___x_2227_; 
-v___x_2223_ = ((lean_object*)(l_Lake_Toml_arrayTable___closed__0));
-v___x_2224_ = ((lean_object*)(l_Lake_Toml_arrayTable___closed__1));
-v___x_2225_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__6, &l_Lake_Toml_arrayTable_formatter___closed__6_once, _init_l_Lake_Toml_arrayTable_formatter___closed__6);
-v___x_2226_ = 0;
-v___x_2227_ = l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2223_, v___x_2224_, v___x_2225_, v___x_2226_, v_a_2218_, v_a_2219_, v_a_2220_, v_a_2221_);
-return v___x_2227_;
+lean_object* v___x_2234_; lean_object* v___x_2235_; lean_object* v___x_2236_; uint8_t v___x_2237_; 
+v___x_2234_ = ((lean_object*)(l_Lake_Toml_arrayTable___closed__0));
+v___x_2235_ = ((lean_object*)(l_Lake_Toml_arrayTable___closed__1));
+v___x_2236_ = lean_obj_once(&l_Lake_Toml_arrayTable_formatter___closed__6, &l_Lake_Toml_arrayTable_formatter___closed__6_once, _init_l_Lake_Toml_arrayTable_formatter___closed__6);
+v___x_2237_ = 0;
+return l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2234_, v___x_2235_, v___x_2236_, v___x_2237_, v_a_2229_, v_a_2230_, v_a_2231_, v_a_2232_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_formatter___boxed(lean_object* v_a_2228_, lean_object* v_a_2229_, lean_object* v_a_2230_, lean_object* v_a_2231_, lean_object* v_a_2232_){
+LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_formatter___boxed(lean_object* v_a_2240_, lean_object* v_a_2241_, lean_object* v_a_2242_, lean_object* v_a_2243_, lean_object* v_a_2244_){
 _start:
 {
-lean_object* v_res_2233_; 
-v_res_2233_ = l_Lake_Toml_arrayTable_formatter(v_a_2228_, v_a_2229_, v_a_2230_, v_a_2231_);
-lean_dec(v_a_2231_);
-lean_dec_ref(v_a_2230_);
-lean_dec(v_a_2229_);
-lean_dec_ref(v_a_2228_);
-return v_res_2233_;
-}
-}
-LEAN_EXPORT lean_object* l_Lake_Toml_table_formatter(lean_object* v_a_2234_, lean_object* v_a_2235_, lean_object* v_a_2236_, lean_object* v_a_2237_){
-_start:
+lean_object* v_res_2245_; 
 {
-lean_object* v___x_2239_; lean_object* v___x_2240_; lean_object* v___x_2241_; 
-v___x_2239_ = lean_alloc_closure((void*)(l_Lake_Toml_stdTable_formatter___boxed), 5, 0);
-v___x_2240_ = lean_alloc_closure((void*)(l_Lake_Toml_arrayTable_formatter___boxed), 5, 0);
-v___x_2241_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_2239_, v___x_2240_, v_a_2234_, v_a_2235_, v_a_2236_, v_a_2237_);
-return v___x_2241_;
+struct lean_results_1 _res = l_Lake_Toml_arrayTable_formatter(v_a_2240_, v_a_2241_, v_a_2242_, v_a_2243_);
+v_res_2245_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2245_, 0, _res.v0);
 }
-}
-LEAN_EXPORT lean_object* l_Lake_Toml_table_formatter___boxed(lean_object* v_a_2242_, lean_object* v_a_2243_, lean_object* v_a_2244_, lean_object* v_a_2245_, lean_object* v_a_2246_){
-_start:
-{
-lean_object* v_res_2247_; 
-v_res_2247_ = l_Lake_Toml_table_formatter(v_a_2242_, v_a_2243_, v_a_2244_, v_a_2245_);
-lean_dec(v_a_2245_);
-lean_dec_ref(v_a_2244_);
 lean_dec(v_a_2243_);
 lean_dec_ref(v_a_2242_);
-return v_res_2247_;
+lean_dec(v_a_2241_);
+lean_dec_ref(v_a_2240_);
+return v_res_2245_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter(lean_object* v_val_2254_, lean_object* v_a_2255_, lean_object* v_a_2256_, lean_object* v_a_2257_, lean_object* v_a_2258_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_table_formatter(lean_object* v_a_2246_, lean_object* v_a_2247_, lean_object* v_a_2248_, lean_object* v_a_2249_){
 _start:
 {
-lean_object* v___x_2260_; lean_object* v___x_2261_; lean_object* v___x_2262_; lean_object* v___x_2263_; lean_object* v___x_2264_; 
-v___x_2260_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___closed__0));
-v___x_2261_ = lean_alloc_closure((void*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___boxed), 6, 1);
-lean_closure_set(v___x_2261_, 0, v_val_2254_);
-v___x_2262_ = lean_alloc_closure((void*)(l_Lake_Toml_table_formatter___boxed), 5, 0);
-v___x_2263_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2263_, 0, v___x_2261_);
-lean_closure_set(v___x_2263_, 1, v___x_2262_);
-v___x_2264_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_2260_, v___x_2263_, v_a_2255_, v_a_2256_, v_a_2257_, v_a_2258_);
-return v___x_2264_;
+lean_object* v___x_2251_; lean_object* v___x_2252_; 
+v___x_2251_ = lean_alloc_closure((void*)(l_Lake_Toml_stdTable_formatter___boxed), 5, 0);
+v___x_2252_ = lean_alloc_closure((void*)(l_Lake_Toml_arrayTable_formatter___boxed), 5, 0);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_2251_, v___x_2252_, v_a_2246_, v_a_2247_, v_a_2248_, v_a_2249_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___boxed(lean_object* v_val_2265_, lean_object* v_a_2266_, lean_object* v_a_2267_, lean_object* v_a_2268_, lean_object* v_a_2269_, lean_object* v_a_2270_){
+LEAN_EXPORT lean_object* l_Lake_Toml_table_formatter___boxed(lean_object* v_a_2255_, lean_object* v_a_2256_, lean_object* v_a_2257_, lean_object* v_a_2258_, lean_object* v_a_2259_){
 _start:
 {
-lean_object* v_res_2271_; 
-v_res_2271_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter(v_val_2265_, v_a_2266_, v_a_2267_, v_a_2268_, v_a_2269_);
-lean_dec(v_a_2269_);
-lean_dec_ref(v_a_2268_);
-lean_dec(v_a_2267_);
-lean_dec_ref(v_a_2266_);
-return v_res_2271_;
+lean_object* v_res_2260_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_table_formatter(v_a_2255_, v_a_2256_, v_a_2257_, v_a_2258_);
+v_res_2260_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2260_, 0, _res.v0);
+}
+lean_dec(v_a_2258_);
+lean_dec_ref(v_a_2257_);
+lean_dec(v_a_2256_);
+lean_dec_ref(v_a_2255_);
+return v_res_2260_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter___redArg(){
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter(lean_object* v_val_2267_, lean_object* v_a_2268_, lean_object* v_a_2269_, lean_object* v_a_2270_, lean_object* v_a_2271_){
 _start:
 {
-lean_object* v___x_2273_; 
-v___x_2273_ = l_Lake_Toml_epsilon_formatter___redArg();
-return v___x_2273_;
+lean_object* v___x_2273_; lean_object* v___x_2274_; lean_object* v___x_2275_; lean_object* v___x_2276_; 
+v___x_2273_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___closed__0));
+v___x_2274_ = lean_alloc_closure((void*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___boxed), 6, 1);
+lean_closure_set(v___x_2274_, 0, v_val_2267_);
+v___x_2275_ = lean_alloc_closure((void*)(l_Lake_Toml_table_formatter___boxed), 5, 0);
+v___x_2276_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2276_, 0, v___x_2274_);
+lean_closure_set(v___x_2276_, 1, v___x_2275_);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_2273_, v___x_2276_, v_a_2268_, v_a_2269_, v_a_2270_, v_a_2271_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter___redArg___boxed(lean_object* v_a_2274_){
+LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___boxed(lean_object* v_val_2279_, lean_object* v_a_2280_, lean_object* v_a_2281_, lean_object* v_a_2282_, lean_object* v_a_2283_, lean_object* v_a_2284_){
 _start:
 {
-lean_object* v_res_2275_; 
-v_res_2275_ = l_Lake_Toml_trailingSep_formatter___redArg();
-return v_res_2275_;
-}
-}
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter(lean_object* v_a_2276_, lean_object* v_a_2277_, lean_object* v_a_2278_, lean_object* v_a_2279_){
-_start:
+lean_object* v_res_2285_; 
 {
-lean_object* v___x_2281_; 
-v___x_2281_ = l_Lake_Toml_epsilon_formatter___redArg();
-return v___x_2281_;
+struct lean_results_1 _res = l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter(v_val_2279_, v_a_2280_, v_a_2281_, v_a_2282_, v_a_2283_);
+v_res_2285_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2285_, 0, _res.v0);
 }
-}
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter___boxed(lean_object* v_a_2282_, lean_object* v_a_2283_, lean_object* v_a_2284_, lean_object* v_a_2285_, lean_object* v_a_2286_){
-_start:
-{
-lean_object* v_res_2287_; 
-v_res_2287_ = l_Lake_Toml_trailingSep_formatter(v_a_2282_, v_a_2283_, v_a_2284_, v_a_2285_);
-lean_dec(v_a_2285_);
-lean_dec_ref(v_a_2284_);
 lean_dec(v_a_2283_);
 lean_dec_ref(v_a_2282_);
-return v_res_2287_;
+lean_dec(v_a_2281_);
+lean_dec_ref(v_a_2280_);
+return v_res_2285_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter(lean_object* v_val_2288_, lean_object* v_a_2289_, lean_object* v_a_2290_, lean_object* v_a_2291_, lean_object* v_a_2292_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingSep_formatter___redArg(){
 _start:
 {
-lean_object* v___x_2294_; lean_object* v___x_2295_; lean_object* v___x_2296_; lean_object* v___x_2297_; lean_object* v___x_2298_; lean_object* v___x_2299_; uint8_t v___x_2300_; lean_object* v___x_2301_; lean_object* v___x_2302_; lean_object* v___x_2303_; lean_object* v___x_2304_; 
-v___x_2294_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__0));
-v___x_2295_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__1));
-v___x_2296_ = lean_alloc_closure((void*)(l_Lake_Toml_header_formatter___boxed), 5, 0);
-v___x_2297_ = lean_alloc_closure((void*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___boxed), 6, 1);
-lean_closure_set(v___x_2297_, 0, v_val_2288_);
-v___x_2298_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingSep_formatter___boxed), 5, 0);
-v___x_2299_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2299_, 0, v___x_2297_);
-lean_closure_set(v___x_2299_, 1, v___x_2298_);
-v___x_2300_ = 1;
-v___x_2301_ = lean_box(v___x_2300_);
-v___x_2302_ = lean_alloc_closure((void*)(l_Lake_Toml_sepByLinebreak_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2302_, 0, v___x_2299_);
-lean_closure_set(v___x_2302_, 1, v___x_2301_);
-v___x_2303_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_2303_, 0, v___x_2296_);
-lean_closure_set(v___x_2303_, 1, v___x_2302_);
-v___x_2304_ = l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2294_, v___x_2295_, v___x_2303_, v___x_2300_, v_a_2289_, v_a_2290_, v_a_2291_, v_a_2292_);
-return v___x_2304_;
+return l_Lake_Toml_epsilon_formatter___redArg();
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter___boxed(lean_object* v_val_2305_, lean_object* v_a_2306_, lean_object* v_a_2307_, lean_object* v_a_2308_, lean_object* v_a_2309_, lean_object* v_a_2310_){
+LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter___redArg___boxed(lean_object* v_a_2289_){
 _start:
 {
-lean_object* v_res_2311_; 
-v_res_2311_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter(v_val_2305_, v_a_2306_, v_a_2307_, v_a_2308_, v_a_2309_);
-lean_dec(v_a_2309_);
-lean_dec_ref(v_a_2308_);
-lean_dec(v_a_2307_);
-lean_dec_ref(v_a_2306_);
-return v_res_2311_;
+lean_object* v_res_2290_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_trailingSep_formatter___redArg();
+v_res_2290_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2290_, 0, _res.v0);
+}
+return v_res_2290_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_val_formatter(lean_object* v_a_2312_, lean_object* v_a_2313_, lean_object* v_a_2314_, lean_object* v_a_2315_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingSep_formatter(lean_object* v_a_2291_, lean_object* v_a_2292_, lean_object* v_a_2293_, lean_object* v_a_2294_){
 _start:
 {
-lean_object* v___x_2317_; lean_object* v___x_2318_; lean_object* v___x_2319_; uint8_t v___x_2320_; lean_object* v___x_2321_; 
-v___x_2317_ = ((lean_object*)(l_Lake_Toml_val___closed__0));
-v___x_2318_ = ((lean_object*)(l_Lake_Toml_val___closed__1));
-v___x_2319_ = ((lean_object*)(l_Lake_Toml_val___closed__2));
-v___x_2320_ = 1;
-v___x_2321_ = l_Lake_Toml_recNodeWithAntiquot_formatter(v___x_2317_, v___x_2318_, v___x_2319_, v___x_2320_, v_a_2312_, v_a_2313_, v_a_2314_, v_a_2315_);
-return v___x_2321_;
+return l_Lake_Toml_epsilon_formatter___redArg();
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_val_formatter___boxed(lean_object* v_a_2322_, lean_object* v_a_2323_, lean_object* v_a_2324_, lean_object* v_a_2325_, lean_object* v_a_2326_){
+LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_formatter___boxed(lean_object* v_a_2298_, lean_object* v_a_2299_, lean_object* v_a_2300_, lean_object* v_a_2301_, lean_object* v_a_2302_){
 _start:
 {
-lean_object* v_res_2327_; 
-v_res_2327_ = l_Lake_Toml_val_formatter(v_a_2322_, v_a_2323_, v_a_2324_, v_a_2325_);
-lean_dec(v_a_2325_);
-lean_dec_ref(v_a_2324_);
-lean_dec(v_a_2323_);
-lean_dec_ref(v_a_2322_);
-return v_res_2327_;
+lean_object* v_res_2303_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_trailingSep_formatter(v_a_2298_, v_a_2299_, v_a_2300_, v_a_2301_);
+v_res_2303_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2303_, 0, _res.v0);
+}
+lean_dec(v_a_2301_);
+lean_dec_ref(v_a_2300_);
+lean_dec(v_a_2299_);
+lean_dec_ref(v_a_2298_);
+return v_res_2303_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_toml_formatter(lean_object* v_a_2328_, lean_object* v_a_2329_, lean_object* v_a_2330_, lean_object* v_a_2331_){
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter(lean_object* v_val_2304_, lean_object* v_a_2305_, lean_object* v_a_2306_, lean_object* v_a_2307_, lean_object* v_a_2308_){
 _start:
 {
-lean_object* v___x_2333_; lean_object* v___x_2334_; 
-v___x_2333_ = lean_alloc_closure((void*)(l_Lake_Toml_val_formatter___boxed), 5, 0);
-v___x_2334_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter(v___x_2333_, v_a_2328_, v_a_2329_, v_a_2330_, v_a_2331_);
-return v___x_2334_;
+lean_object* v___x_2310_; lean_object* v___x_2311_; lean_object* v___x_2312_; lean_object* v___x_2313_; lean_object* v___x_2314_; lean_object* v___x_2315_; uint8_t v___x_2316_; lean_object* v___x_2317_; lean_object* v___x_2318_; lean_object* v___x_2319_; 
+v___x_2310_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__0));
+v___x_2311_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__1));
+v___x_2312_ = lean_alloc_closure((void*)(l_Lake_Toml_header_formatter___boxed), 5, 0);
+v___x_2313_ = lean_alloc_closure((void*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_formatter___boxed), 6, 1);
+lean_closure_set(v___x_2313_, 0, v_val_2304_);
+v___x_2314_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingSep_formatter___boxed), 5, 0);
+v___x_2315_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2315_, 0, v___x_2313_);
+lean_closure_set(v___x_2315_, 1, v___x_2314_);
+v___x_2316_ = 1;
+v___x_2317_ = lean_box(v___x_2316_);
+v___x_2318_ = lean_alloc_closure((void*)(l_Lake_Toml_sepByLinebreak_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2318_, 0, v___x_2315_);
+lean_closure_set(v___x_2318_, 1, v___x_2317_);
+v___x_2319_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_2319_, 0, v___x_2312_);
+lean_closure_set(v___x_2319_, 1, v___x_2318_);
+return l_Lean_Parser_nodeWithAntiquot_formatter(v___x_2310_, v___x_2311_, v___x_2319_, v___x_2316_, v_a_2305_, v_a_2306_, v_a_2307_, v_a_2308_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_toml_formatter___boxed(lean_object* v_a_2335_, lean_object* v_a_2336_, lean_object* v_a_2337_, lean_object* v_a_2338_, lean_object* v_a_2339_){
+LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter___boxed(lean_object* v_val_2322_, lean_object* v_a_2323_, lean_object* v_a_2324_, lean_object* v_a_2325_, lean_object* v_a_2326_, lean_object* v_a_2327_){
 _start:
 {
-lean_object* v_res_2340_; 
-v_res_2340_ = l_Lake_Toml_toml_formatter(v_a_2335_, v_a_2336_, v_a_2337_, v_a_2338_);
-lean_dec(v_a_2338_);
-lean_dec_ref(v_a_2337_);
-lean_dec(v_a_2336_);
-lean_dec_ref(v_a_2335_);
-return v_res_2340_;
+lean_object* v_res_2328_; 
+{
+struct lean_results_1 _res = l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter(v_val_2322_, v_a_2323_, v_a_2324_, v_a_2325_, v_a_2326_);
+v_res_2328_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2328_, 0, _res.v0);
+}
+lean_dec(v_a_2326_);
+lean_dec_ref(v_a_2325_);
+lean_dec(v_a_2324_);
+lean_dec_ref(v_a_2323_);
+return v_res_2328_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_header_parenthesizer(lean_object* v_a_2341_, lean_object* v_a_2342_, lean_object* v_a_2343_, lean_object* v_a_2344_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_val_formatter(lean_object* v_a_2329_, lean_object* v_a_2330_, lean_object* v_a_2331_, lean_object* v_a_2332_){
 _start:
 {
-lean_object* v___x_2346_; lean_object* v___x_2347_; uint8_t v___x_2348_; lean_object* v___x_2349_; 
-v___x_2346_ = ((lean_object*)(l_Lake_Toml_header___closed__0));
-v___x_2347_ = ((lean_object*)(l_Lake_Toml_header___closed__1));
-v___x_2348_ = 0;
-v___x_2349_ = l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(v___x_2346_, v___x_2347_, v___x_2348_, v_a_2341_, v_a_2342_, v_a_2343_, v_a_2344_);
-return v___x_2349_;
+lean_object* v___x_2334_; lean_object* v___x_2335_; lean_object* v___x_2336_; uint8_t v___x_2337_; 
+v___x_2334_ = ((lean_object*)(l_Lake_Toml_val___closed__0));
+v___x_2335_ = ((lean_object*)(l_Lake_Toml_val___closed__1));
+v___x_2336_ = ((lean_object*)(l_Lake_Toml_val___closed__2));
+v___x_2337_ = 1;
+return l_Lake_Toml_recNodeWithAntiquot_formatter(v___x_2334_, v___x_2335_, v___x_2336_, v___x_2337_, v_a_2329_, v_a_2330_, v_a_2331_, v_a_2332_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_header_parenthesizer___boxed(lean_object* v_a_2350_, lean_object* v_a_2351_, lean_object* v_a_2352_, lean_object* v_a_2353_, lean_object* v_a_2354_){
+LEAN_EXPORT lean_object* l_Lake_Toml_val_formatter___boxed(lean_object* v_a_2340_, lean_object* v_a_2341_, lean_object* v_a_2342_, lean_object* v_a_2343_, lean_object* v_a_2344_){
 _start:
 {
-lean_object* v_res_2355_; 
-v_res_2355_ = l_Lake_Toml_header_parenthesizer(v_a_2350_, v_a_2351_, v_a_2352_, v_a_2353_);
-lean_dec(v_a_2353_);
-lean_dec_ref(v_a_2352_);
-lean_dec(v_a_2351_);
-lean_dec_ref(v_a_2350_);
-return v_res_2355_;
+lean_object* v_res_2345_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_val_formatter(v_a_2340_, v_a_2341_, v_a_2342_, v_a_2343_);
+v_res_2345_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2345_, 0, _res.v0);
+}
+lean_dec(v_a_2343_);
+lean_dec_ref(v_a_2342_);
+lean_dec(v_a_2341_);
+lean_dec_ref(v_a_2340_);
+return v_res_2345_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_parenthesizer(lean_object* v_a_2356_, lean_object* v_a_2357_, lean_object* v_a_2358_, lean_object* v_a_2359_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_toml_formatter(lean_object* v_a_2346_, lean_object* v_a_2347_, lean_object* v_a_2348_, lean_object* v_a_2349_){
 _start:
 {
-lean_object* v___x_2361_; lean_object* v___x_2362_; uint8_t v___x_2363_; lean_object* v___x_2364_; 
-v___x_2361_ = ((lean_object*)(l_Lake_Toml_unquotedKey___closed__0));
-v___x_2362_ = ((lean_object*)(l_Lake_Toml_unquotedKey___closed__1));
-v___x_2363_ = 0;
-v___x_2364_ = l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(v___x_2361_, v___x_2362_, v___x_2363_, v_a_2356_, v_a_2357_, v_a_2358_, v_a_2359_);
-return v___x_2364_;
+lean_object* v___x_2351_; 
+v___x_2351_ = lean_alloc_closure((void*)(l_Lake_Toml_val_formatter___boxed), 5, 0);
+return l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_formatter(v___x_2351_, v_a_2346_, v_a_2347_, v_a_2348_, v_a_2349_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_parenthesizer___boxed(lean_object* v_a_2365_, lean_object* v_a_2366_, lean_object* v_a_2367_, lean_object* v_a_2368_, lean_object* v_a_2369_){
+LEAN_EXPORT lean_object* l_Lake_Toml_toml_formatter___boxed(lean_object* v_a_2354_, lean_object* v_a_2355_, lean_object* v_a_2356_, lean_object* v_a_2357_, lean_object* v_a_2358_){
 _start:
 {
-lean_object* v_res_2370_; 
-v_res_2370_ = l_Lake_Toml_unquotedKey_parenthesizer(v_a_2365_, v_a_2366_, v_a_2367_, v_a_2368_);
-lean_dec(v_a_2368_);
-lean_dec_ref(v_a_2367_);
-lean_dec(v_a_2366_);
-lean_dec_ref(v_a_2365_);
-return v_res_2370_;
+lean_object* v_res_2359_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_toml_formatter(v_a_2354_, v_a_2355_, v_a_2356_, v_a_2357_);
+v_res_2359_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2359_, 0, _res.v0);
+}
+lean_dec(v_a_2357_);
+lean_dec_ref(v_a_2356_);
+lean_dec(v_a_2355_);
+lean_dec_ref(v_a_2354_);
+return v_res_2359_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_basicString_parenthesizer(lean_object* v_a_2371_, lean_object* v_a_2372_, lean_object* v_a_2373_, lean_object* v_a_2374_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_header_parenthesizer(lean_object* v_a_2360_, lean_object* v_a_2361_, lean_object* v_a_2362_, lean_object* v_a_2363_){
 _start:
 {
-lean_object* v___x_2376_; lean_object* v___x_2377_; uint8_t v___x_2378_; lean_object* v___x_2379_; 
-v___x_2376_ = ((lean_object*)(l_Lake_Toml_basicString___closed__0));
-v___x_2377_ = ((lean_object*)(l_Lake_Toml_basicString___closed__1));
-v___x_2378_ = 0;
-v___x_2379_ = l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(v___x_2376_, v___x_2377_, v___x_2378_, v_a_2371_, v_a_2372_, v_a_2373_, v_a_2374_);
-return v___x_2379_;
+lean_object* v___x_2365_; lean_object* v___x_2366_; uint8_t v___x_2367_; 
+v___x_2365_ = ((lean_object*)(l_Lake_Toml_header___closed__0));
+v___x_2366_ = ((lean_object*)(l_Lake_Toml_header___closed__1));
+v___x_2367_ = 0;
+return l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(v___x_2365_, v___x_2366_, v___x_2367_, v_a_2360_, v_a_2361_, v_a_2362_, v_a_2363_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_basicString_parenthesizer___boxed(lean_object* v_a_2380_, lean_object* v_a_2381_, lean_object* v_a_2382_, lean_object* v_a_2383_, lean_object* v_a_2384_){
+LEAN_EXPORT lean_object* l_Lake_Toml_header_parenthesizer___boxed(lean_object* v_a_2370_, lean_object* v_a_2371_, lean_object* v_a_2372_, lean_object* v_a_2373_, lean_object* v_a_2374_){
 _start:
 {
-lean_object* v_res_2385_; 
-v_res_2385_ = l_Lake_Toml_basicString_parenthesizer(v_a_2380_, v_a_2381_, v_a_2382_, v_a_2383_);
-lean_dec(v_a_2383_);
-lean_dec_ref(v_a_2382_);
-lean_dec(v_a_2381_);
-lean_dec_ref(v_a_2380_);
-return v_res_2385_;
+lean_object* v_res_2375_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_header_parenthesizer(v_a_2370_, v_a_2371_, v_a_2372_, v_a_2373_);
+v_res_2375_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2375_, 0, _res.v0);
+}
+lean_dec(v_a_2373_);
+lean_dec_ref(v_a_2372_);
+lean_dec(v_a_2371_);
+lean_dec_ref(v_a_2370_);
+return v_res_2375_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_literalString_parenthesizer(lean_object* v_a_2386_, lean_object* v_a_2387_, lean_object* v_a_2388_, lean_object* v_a_2389_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_unquotedKey_parenthesizer(lean_object* v_a_2376_, lean_object* v_a_2377_, lean_object* v_a_2378_, lean_object* v_a_2379_){
 _start:
 {
-lean_object* v___x_2391_; lean_object* v___x_2392_; uint8_t v___x_2393_; lean_object* v___x_2394_; 
-v___x_2391_ = ((lean_object*)(l_Lake_Toml_literalString___closed__0));
-v___x_2392_ = ((lean_object*)(l_Lake_Toml_literalString___closed__1));
-v___x_2393_ = 0;
-v___x_2394_ = l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(v___x_2391_, v___x_2392_, v___x_2393_, v_a_2386_, v_a_2387_, v_a_2388_, v_a_2389_);
-return v___x_2394_;
+lean_object* v___x_2381_; lean_object* v___x_2382_; uint8_t v___x_2383_; 
+v___x_2381_ = ((lean_object*)(l_Lake_Toml_unquotedKey___closed__0));
+v___x_2382_ = ((lean_object*)(l_Lake_Toml_unquotedKey___closed__1));
+v___x_2383_ = 0;
+return l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(v___x_2381_, v___x_2382_, v___x_2383_, v_a_2376_, v_a_2377_, v_a_2378_, v_a_2379_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_literalString_parenthesizer___boxed(lean_object* v_a_2395_, lean_object* v_a_2396_, lean_object* v_a_2397_, lean_object* v_a_2398_, lean_object* v_a_2399_){
+LEAN_EXPORT lean_object* l_Lake_Toml_unquotedKey_parenthesizer___boxed(lean_object* v_a_2386_, lean_object* v_a_2387_, lean_object* v_a_2388_, lean_object* v_a_2389_, lean_object* v_a_2390_){
 _start:
 {
-lean_object* v_res_2400_; 
-v_res_2400_ = l_Lake_Toml_literalString_parenthesizer(v_a_2395_, v_a_2396_, v_a_2397_, v_a_2398_);
-lean_dec(v_a_2398_);
-lean_dec_ref(v_a_2397_);
-lean_dec(v_a_2396_);
-lean_dec_ref(v_a_2395_);
-return v_res_2400_;
+lean_object* v_res_2391_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_unquotedKey_parenthesizer(v_a_2386_, v_a_2387_, v_a_2388_, v_a_2389_);
+v_res_2391_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2391_, 0, _res.v0);
+}
+lean_dec(v_a_2389_);
+lean_dec_ref(v_a_2388_);
+lean_dec(v_a_2387_);
+lean_dec_ref(v_a_2386_);
+return v_res_2391_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_parenthesizer(lean_object* v_a_2401_, lean_object* v_a_2402_, lean_object* v_a_2403_, lean_object* v_a_2404_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_basicString_parenthesizer(lean_object* v_a_2392_, lean_object* v_a_2393_, lean_object* v_a_2394_, lean_object* v_a_2395_){
 _start:
 {
-lean_object* v___x_2406_; lean_object* v___x_2407_; lean_object* v___x_2408_; 
-v___x_2406_ = lean_alloc_closure((void*)(l_Lake_Toml_basicString_parenthesizer___boxed), 5, 0);
-v___x_2407_ = lean_alloc_closure((void*)(l_Lake_Toml_literalString_parenthesizer___boxed), 5, 0);
-v___x_2408_ = l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(v___x_2406_, v___x_2407_, v_a_2401_, v_a_2402_, v_a_2403_, v_a_2404_);
-return v___x_2408_;
+lean_object* v___x_2397_; lean_object* v___x_2398_; uint8_t v___x_2399_; 
+v___x_2397_ = ((lean_object*)(l_Lake_Toml_basicString___closed__0));
+v___x_2398_ = ((lean_object*)(l_Lake_Toml_basicString___closed__1));
+v___x_2399_ = 0;
+return l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(v___x_2397_, v___x_2398_, v___x_2399_, v_a_2392_, v_a_2393_, v_a_2394_, v_a_2395_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_parenthesizer___boxed(lean_object* v_a_2409_, lean_object* v_a_2410_, lean_object* v_a_2411_, lean_object* v_a_2412_, lean_object* v_a_2413_){
+LEAN_EXPORT lean_object* l_Lake_Toml_basicString_parenthesizer___boxed(lean_object* v_a_2402_, lean_object* v_a_2403_, lean_object* v_a_2404_, lean_object* v_a_2405_, lean_object* v_a_2406_){
 _start:
 {
-lean_object* v_res_2414_; 
-v_res_2414_ = l_Lake_Toml_quotedKey_parenthesizer(v_a_2409_, v_a_2410_, v_a_2411_, v_a_2412_);
-lean_dec(v_a_2412_);
-lean_dec_ref(v_a_2411_);
-lean_dec(v_a_2410_);
-lean_dec_ref(v_a_2409_);
-return v_res_2414_;
+lean_object* v_res_2407_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_basicString_parenthesizer(v_a_2402_, v_a_2403_, v_a_2404_, v_a_2405_);
+v_res_2407_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2407_, 0, _res.v0);
+}
+lean_dec(v_a_2405_);
+lean_dec_ref(v_a_2404_);
+lean_dec(v_a_2403_);
+lean_dec_ref(v_a_2402_);
+return v_res_2407_;
+}
+}
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_literalString_parenthesizer(lean_object* v_a_2408_, lean_object* v_a_2409_, lean_object* v_a_2410_, lean_object* v_a_2411_){
+_start:
+{
+lean_object* v___x_2413_; lean_object* v___x_2414_; uint8_t v___x_2415_; 
+v___x_2413_ = ((lean_object*)(l_Lake_Toml_literalString___closed__0));
+v___x_2414_ = ((lean_object*)(l_Lake_Toml_literalString___closed__1));
+v___x_2415_ = 0;
+return l_Lake_Toml_litWithAntiquot_parenthesizer___redArg(v___x_2413_, v___x_2414_, v___x_2415_, v_a_2408_, v_a_2409_, v_a_2410_, v_a_2411_);
+}
+}
+LEAN_EXPORT lean_object* l_Lake_Toml_literalString_parenthesizer___boxed(lean_object* v_a_2418_, lean_object* v_a_2419_, lean_object* v_a_2420_, lean_object* v_a_2421_, lean_object* v_a_2422_){
+_start:
+{
+lean_object* v_res_2423_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_literalString_parenthesizer(v_a_2418_, v_a_2419_, v_a_2420_, v_a_2421_);
+v_res_2423_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2423_, 0, _res.v0);
+}
+lean_dec(v_a_2421_);
+lean_dec_ref(v_a_2420_);
+lean_dec(v_a_2419_);
+lean_dec_ref(v_a_2418_);
+return v_res_2423_;
+}
+}
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_quotedKey_parenthesizer(lean_object* v_a_2424_, lean_object* v_a_2425_, lean_object* v_a_2426_, lean_object* v_a_2427_){
+_start:
+{
+lean_object* v___x_2429_; lean_object* v___x_2430_; 
+v___x_2429_ = lean_alloc_closure((void*)(l_Lake_Toml_basicString_parenthesizer___boxed), 5, 0);
+v___x_2430_ = lean_alloc_closure((void*)(l_Lake_Toml_literalString_parenthesizer___boxed), 5, 0);
+return l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(v___x_2429_, v___x_2430_, v_a_2424_, v_a_2425_, v_a_2426_, v_a_2427_);
+}
+}
+LEAN_EXPORT lean_object* l_Lake_Toml_quotedKey_parenthesizer___boxed(lean_object* v_a_2433_, lean_object* v_a_2434_, lean_object* v_a_2435_, lean_object* v_a_2436_, lean_object* v_a_2437_){
+_start:
+{
+lean_object* v_res_2438_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_quotedKey_parenthesizer(v_a_2433_, v_a_2434_, v_a_2435_, v_a_2436_);
+v_res_2438_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2438_, 0, _res.v0);
+}
+lean_dec(v_a_2436_);
+lean_dec_ref(v_a_2435_);
+lean_dec(v_a_2434_);
+lean_dec_ref(v_a_2433_);
+return v_res_2438_;
 }
 }
 static lean_object* _init_l_Lake_Toml_simpleKey_parenthesizer___closed__0(void){
 _start:
 {
-lean_object* v___x_2415_; lean_object* v___x_2416_; lean_object* v___x_2417_; 
-v___x_2415_ = lean_alloc_closure((void*)(l_Lake_Toml_quotedKey_parenthesizer___boxed), 5, 0);
-v___x_2416_ = lean_alloc_closure((void*)(l_Lake_Toml_unquotedKey_parenthesizer___boxed), 5, 0);
-v___x_2417_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2417_, 0, v___x_2416_);
-lean_closure_set(v___x_2417_, 1, v___x_2415_);
-return v___x_2417_;
+lean_object* v___x_2439_; lean_object* v___x_2440_; lean_object* v___x_2441_; 
+v___x_2439_ = lean_alloc_closure((void*)(l_Lake_Toml_quotedKey_parenthesizer___boxed), 5, 0);
+v___x_2440_ = lean_alloc_closure((void*)(l_Lake_Toml_unquotedKey_parenthesizer___boxed), 5, 0);
+v___x_2441_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2441_, 0, v___x_2440_);
+lean_closure_set(v___x_2441_, 1, v___x_2439_);
+return v___x_2441_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_parenthesizer(lean_object* v_a_2418_, lean_object* v_a_2419_, lean_object* v_a_2420_, lean_object* v_a_2421_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_simpleKey_parenthesizer(lean_object* v_a_2442_, lean_object* v_a_2443_, lean_object* v_a_2444_, lean_object* v_a_2445_){
 _start:
 {
-lean_object* v___x_2423_; lean_object* v___x_2424_; lean_object* v___x_2425_; uint8_t v___x_2426_; lean_object* v___x_2427_; 
-v___x_2423_ = ((lean_object*)(l_Lake_Toml_simpleKey___closed__0));
-v___x_2424_ = ((lean_object*)(l_Lake_Toml_simpleKey___closed__1));
-v___x_2425_ = lean_obj_once(&l_Lake_Toml_simpleKey_parenthesizer___closed__0, &l_Lake_Toml_simpleKey_parenthesizer___closed__0_once, _init_l_Lake_Toml_simpleKey_parenthesizer___closed__0);
-v___x_2426_ = 1;
-v___x_2427_ = l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2423_, v___x_2424_, v___x_2425_, v___x_2426_, v_a_2418_, v_a_2419_, v_a_2420_, v_a_2421_);
-return v___x_2427_;
+lean_object* v___x_2447_; lean_object* v___x_2448_; lean_object* v___x_2449_; uint8_t v___x_2450_; 
+v___x_2447_ = ((lean_object*)(l_Lake_Toml_simpleKey___closed__0));
+v___x_2448_ = ((lean_object*)(l_Lake_Toml_simpleKey___closed__1));
+v___x_2449_ = lean_obj_once(&l_Lake_Toml_simpleKey_parenthesizer___closed__0, &l_Lake_Toml_simpleKey_parenthesizer___closed__0_once, _init_l_Lake_Toml_simpleKey_parenthesizer___closed__0);
+v___x_2450_ = 1;
+return l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2447_, v___x_2448_, v___x_2449_, v___x_2450_, v_a_2442_, v_a_2443_, v_a_2444_, v_a_2445_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_parenthesizer___boxed(lean_object* v_a_2428_, lean_object* v_a_2429_, lean_object* v_a_2430_, lean_object* v_a_2431_, lean_object* v_a_2432_){
+LEAN_EXPORT lean_object* l_Lake_Toml_simpleKey_parenthesizer___boxed(lean_object* v_a_2453_, lean_object* v_a_2454_, lean_object* v_a_2455_, lean_object* v_a_2456_, lean_object* v_a_2457_){
 _start:
 {
-lean_object* v_res_2433_; 
-v_res_2433_ = l_Lake_Toml_simpleKey_parenthesizer(v_a_2428_, v_a_2429_, v_a_2430_, v_a_2431_);
-lean_dec(v_a_2431_);
-lean_dec_ref(v_a_2430_);
-lean_dec(v_a_2429_);
-lean_dec_ref(v_a_2428_);
-return v_res_2433_;
+lean_object* v_res_2458_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_simpleKey_parenthesizer(v_a_2453_, v_a_2454_, v_a_2455_, v_a_2456_);
+v_res_2458_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2458_, 0, _res.v0);
+}
+lean_dec(v_a_2456_);
+lean_dec_ref(v_a_2455_);
+lean_dec(v_a_2454_);
+lean_dec_ref(v_a_2453_);
+return v_res_2458_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer___redArg(){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingWs_parenthesizer___redArg(){
 _start:
 {
-lean_object* v___x_2435_; 
-v___x_2435_ = l_Lake_Toml_epsilon_parenthesizer___redArg();
-return v___x_2435_;
+return l_Lake_Toml_epsilon_parenthesizer___redArg();
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer___redArg___boxed(lean_object* v_a_2436_){
+LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer___redArg___boxed(lean_object* v_a_2462_){
 _start:
 {
-lean_object* v_res_2437_; 
-v_res_2437_ = l_Lake_Toml_trailingWs_parenthesizer___redArg();
-return v_res_2437_;
+lean_object* v_res_2463_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_trailingWs_parenthesizer___redArg();
+v_res_2463_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2463_, 0, _res.v0);
+}
+return v_res_2463_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer(lean_object* v_a_2438_, lean_object* v_a_2439_, lean_object* v_a_2440_, lean_object* v_a_2441_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingWs_parenthesizer(lean_object* v_a_2464_, lean_object* v_a_2465_, lean_object* v_a_2466_, lean_object* v_a_2467_){
 _start:
 {
-lean_object* v___x_2443_; 
-v___x_2443_ = l_Lake_Toml_epsilon_parenthesizer___redArg();
-return v___x_2443_;
+return l_Lake_Toml_epsilon_parenthesizer___redArg();
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer___boxed(lean_object* v_a_2444_, lean_object* v_a_2445_, lean_object* v_a_2446_, lean_object* v_a_2447_, lean_object* v_a_2448_){
+LEAN_EXPORT lean_object* l_Lake_Toml_trailingWs_parenthesizer___boxed(lean_object* v_a_2471_, lean_object* v_a_2472_, lean_object* v_a_2473_, lean_object* v_a_2474_, lean_object* v_a_2475_){
 _start:
 {
-lean_object* v_res_2449_; 
-v_res_2449_ = l_Lake_Toml_trailingWs_parenthesizer(v_a_2444_, v_a_2445_, v_a_2446_, v_a_2447_);
-lean_dec(v_a_2447_);
-lean_dec_ref(v_a_2446_);
-lean_dec(v_a_2445_);
-lean_dec_ref(v_a_2444_);
-return v_res_2449_;
+lean_object* v_res_2476_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_trailingWs_parenthesizer(v_a_2471_, v_a_2472_, v_a_2473_, v_a_2474_);
+v_res_2476_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2476_, 0, _res.v0);
+}
+lean_dec(v_a_2474_);
+lean_dec_ref(v_a_2473_);
+lean_dec(v_a_2472_);
+lean_dec_ref(v_a_2471_);
+return v_res_2476_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_parenthesizer___closed__0(void){
 _start:
 {
-lean_object* v___x_2450_; lean_object* v___x_2451_; lean_object* v___x_2452_; lean_object* v___x_2453_; 
-v___x_2450_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2451_ = ((lean_object*)(l_Lake_Toml_key___closed__5));
-v___x_2452_ = l_Lake_Toml_key_formatter___closed__0___boxed__const__1;
-v___x_2453_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_2453_, 0, v___x_2452_);
-lean_closure_set(v___x_2453_, 1, v___x_2451_);
-lean_closure_set(v___x_2453_, 2, v___x_2450_);
-return v___x_2453_;
+lean_object* v___x_2477_; lean_object* v___x_2478_; lean_object* v___x_2479_; lean_object* v___x_2480_; 
+v___x_2477_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2478_ = ((lean_object*)(l_Lake_Toml_key___closed__5));
+v___x_2479_ = l_Lake_Toml_key_formatter___closed__0___boxed__const__1;
+v___x_2480_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_2480_, 0, v___x_2479_);
+lean_closure_set(v___x_2480_, 1, v___x_2478_);
+lean_closure_set(v___x_2480_, 2, v___x_2477_);
+return v___x_2480_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_parenthesizer___closed__1(void){
 _start:
 {
-lean_object* v___x_2454_; lean_object* v___x_2455_; lean_object* v___x_2456_; 
-v___x_2454_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
-v___x_2455_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__0, &l_Lake_Toml_key_parenthesizer___closed__0_once, _init_l_Lake_Toml_key_parenthesizer___closed__0);
-v___x_2456_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2456_, 0, v___x_2455_);
-lean_closure_set(v___x_2456_, 1, v___x_2454_);
-return v___x_2456_;
+lean_object* v___x_2481_; lean_object* v___x_2482_; lean_object* v___x_2483_; 
+v___x_2481_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
+v___x_2482_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__0, &l_Lake_Toml_key_parenthesizer___closed__0_once, _init_l_Lake_Toml_key_parenthesizer___closed__0);
+v___x_2483_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2483_, 0, v___x_2482_);
+lean_closure_set(v___x_2483_, 1, v___x_2481_);
+return v___x_2483_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_parenthesizer___closed__2(void){
 _start:
 {
-lean_object* v___x_2457_; lean_object* v___x_2458_; lean_object* v___x_2459_; 
-v___x_2457_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__1, &l_Lake_Toml_key_parenthesizer___closed__1_once, _init_l_Lake_Toml_key_parenthesizer___closed__1);
-v___x_2458_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
-v___x_2459_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2459_, 0, v___x_2458_);
-lean_closure_set(v___x_2459_, 1, v___x_2457_);
-return v___x_2459_;
+lean_object* v___x_2484_; lean_object* v___x_2485_; lean_object* v___x_2486_; 
+v___x_2484_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__1, &l_Lake_Toml_key_parenthesizer___closed__1_once, _init_l_Lake_Toml_key_parenthesizer___closed__1);
+v___x_2485_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
+v___x_2486_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2486_, 0, v___x_2485_);
+lean_closure_set(v___x_2486_, 1, v___x_2484_);
+return v___x_2486_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_parenthesizer___closed__3(void){
 _start:
 {
-uint8_t v___x_2460_; lean_object* v___x_2461_; lean_object* v___x_2462_; lean_object* v___x_2463_; lean_object* v___x_2464_; lean_object* v___x_2465_; 
-v___x_2460_ = 0;
-v___x_2461_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__2, &l_Lake_Toml_key_parenthesizer___closed__2_once, _init_l_Lake_Toml_key_parenthesizer___closed__2);
-v___x_2462_ = ((lean_object*)(l_Lake_Toml_key___closed__3));
-v___x_2463_ = lean_alloc_closure((void*)(l_Lake_Toml_simpleKey_parenthesizer___boxed), 5, 0);
-v___x_2464_ = lean_box(v___x_2460_);
-v___x_2465_ = lean_alloc_closure((void*)(l_Lean_Parser_sepBy1_parenthesizer___boxed), 9, 4);
-lean_closure_set(v___x_2465_, 0, v___x_2463_);
-lean_closure_set(v___x_2465_, 1, v___x_2462_);
-lean_closure_set(v___x_2465_, 2, v___x_2461_);
-lean_closure_set(v___x_2465_, 3, v___x_2464_);
-return v___x_2465_;
+uint8_t v___x_2487_; lean_object* v___x_2488_; lean_object* v___x_2489_; lean_object* v___x_2490_; lean_object* v___x_2491_; lean_object* v___x_2492_; 
+v___x_2487_ = 0;
+v___x_2488_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__2, &l_Lake_Toml_key_parenthesizer___closed__2_once, _init_l_Lake_Toml_key_parenthesizer___closed__2);
+v___x_2489_ = ((lean_object*)(l_Lake_Toml_key___closed__3));
+v___x_2490_ = lean_alloc_closure((void*)(l_Lake_Toml_simpleKey_parenthesizer___boxed), 5, 0);
+v___x_2491_ = lean_box(v___x_2487_);
+v___x_2492_ = lean_alloc_closure((void*)(l_Lean_Parser_sepBy1_parenthesizer___boxed), 9, 4);
+lean_closure_set(v___x_2492_, 0, v___x_2490_);
+lean_closure_set(v___x_2492_, 1, v___x_2489_);
+lean_closure_set(v___x_2492_, 2, v___x_2488_);
+lean_closure_set(v___x_2492_, 3, v___x_2491_);
+return v___x_2492_;
 }
 }
 static lean_object* _init_l_Lake_Toml_key_parenthesizer___closed__4(void){
 _start:
 {
-lean_object* v___x_2466_; lean_object* v___x_2467_; lean_object* v___x_2468_; 
-v___x_2466_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__3, &l_Lake_Toml_key_parenthesizer___closed__3_once, _init_l_Lake_Toml_key_parenthesizer___closed__3);
-v___x_2467_ = ((lean_object*)(l_Lake_Toml_key___closed__2));
-v___x_2468_ = lean_alloc_closure((void*)(l_Lean_Parser_setExpected_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2468_, 0, v___x_2467_);
-lean_closure_set(v___x_2468_, 1, v___x_2466_);
-return v___x_2468_;
+lean_object* v___x_2493_; lean_object* v___x_2494_; lean_object* v___x_2495_; 
+v___x_2493_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__3, &l_Lake_Toml_key_parenthesizer___closed__3_once, _init_l_Lake_Toml_key_parenthesizer___closed__3);
+v___x_2494_ = ((lean_object*)(l_Lake_Toml_key___closed__2));
+v___x_2495_ = lean_alloc_closure((void*)(l_Lean_Parser_setExpected_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2495_, 0, v___x_2494_);
+lean_closure_set(v___x_2495_, 1, v___x_2493_);
+return v___x_2495_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_key_parenthesizer(lean_object* v_a_2469_, lean_object* v_a_2470_, lean_object* v_a_2471_, lean_object* v_a_2472_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_key_parenthesizer(lean_object* v_a_2496_, lean_object* v_a_2497_, lean_object* v_a_2498_, lean_object* v_a_2499_){
 _start:
 {
-lean_object* v___x_2474_; lean_object* v___x_2475_; lean_object* v___x_2476_; uint8_t v___x_2477_; lean_object* v___x_2478_; 
-v___x_2474_ = ((lean_object*)(l_Lake_Toml_key___closed__0));
-v___x_2475_ = ((lean_object*)(l_Lake_Toml_key___closed__1));
-v___x_2476_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__4, &l_Lake_Toml_key_parenthesizer___closed__4_once, _init_l_Lake_Toml_key_parenthesizer___closed__4);
-v___x_2477_ = 1;
-v___x_2478_ = l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2474_, v___x_2475_, v___x_2476_, v___x_2477_, v_a_2469_, v_a_2470_, v_a_2471_, v_a_2472_);
-return v___x_2478_;
-}
-}
-LEAN_EXPORT lean_object* l_Lake_Toml_key_parenthesizer___boxed(lean_object* v_a_2479_, lean_object* v_a_2480_, lean_object* v_a_2481_, lean_object* v_a_2482_, lean_object* v_a_2483_){
-_start:
-{
-lean_object* v_res_2484_; 
-v_res_2484_ = l_Lake_Toml_key_parenthesizer(v_a_2479_, v_a_2480_, v_a_2481_, v_a_2482_);
-lean_dec(v_a_2482_);
-lean_dec_ref(v_a_2481_);
-lean_dec(v_a_2480_);
-lean_dec_ref(v_a_2479_);
-return v_res_2484_;
-}
-}
-static lean_object* _init_l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0(void){
-_start:
-{
-lean_object* v___x_2485_; lean_object* v___x_2486_; lean_object* v___x_2487_; lean_object* v___x_2488_; 
-v___x_2485_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2486_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__3));
-v___x_2487_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0___boxed__const__1;
-v___x_2488_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_2488_, 0, v___x_2487_);
-lean_closure_set(v___x_2488_, 1, v___x_2486_);
-lean_closure_set(v___x_2488_, 2, v___x_2485_);
-return v___x_2488_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer(lean_object* v_val_2489_, lean_object* v_a_2490_, lean_object* v_a_2491_, lean_object* v_a_2492_, lean_object* v_a_2493_){
-_start:
-{
-lean_object* v___x_2495_; lean_object* v___x_2496_; lean_object* v___x_2497_; lean_object* v___x_2498_; lean_object* v___x_2499_; lean_object* v___x_2500_; lean_object* v___x_2501_; lean_object* v___x_2502_; lean_object* v___x_2503_; uint8_t v___x_2504_; lean_object* v___x_2505_; 
-v___x_2495_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__0));
-v___x_2496_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__1));
-v___x_2497_ = lean_alloc_closure((void*)(l_Lake_Toml_key_parenthesizer___boxed), 5, 0);
-v___x_2498_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
-v___x_2499_ = lean_obj_once(&l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0, &l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0_once, _init_l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0);
-lean_inc_ref(v___x_2498_);
-v___x_2500_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2500_, 0, v___x_2498_);
-lean_closure_set(v___x_2500_, 1, v_val_2489_);
-v___x_2501_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2501_, 0, v___x_2499_);
-lean_closure_set(v___x_2501_, 1, v___x_2500_);
-v___x_2502_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2502_, 0, v___x_2498_);
-lean_closure_set(v___x_2502_, 1, v___x_2501_);
-v___x_2503_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2503_, 0, v___x_2497_);
-lean_closure_set(v___x_2503_, 1, v___x_2502_);
+lean_object* v___x_2501_; lean_object* v___x_2502_; lean_object* v___x_2503_; uint8_t v___x_2504_; 
+v___x_2501_ = ((lean_object*)(l_Lake_Toml_key___closed__0));
+v___x_2502_ = ((lean_object*)(l_Lake_Toml_key___closed__1));
+v___x_2503_ = lean_obj_once(&l_Lake_Toml_key_parenthesizer___closed__4, &l_Lake_Toml_key_parenthesizer___closed__4_once, _init_l_Lake_Toml_key_parenthesizer___closed__4);
 v___x_2504_ = 1;
-v___x_2505_ = l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2495_, v___x_2496_, v___x_2503_, v___x_2504_, v_a_2490_, v_a_2491_, v_a_2492_, v_a_2493_);
-return v___x_2505_;
+return l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2501_, v___x_2502_, v___x_2503_, v___x_2504_, v_a_2496_, v_a_2497_, v_a_2498_, v_a_2499_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___boxed(lean_object* v_val_2506_, lean_object* v_a_2507_, lean_object* v_a_2508_, lean_object* v_a_2509_, lean_object* v_a_2510_, lean_object* v_a_2511_){
+LEAN_EXPORT lean_object* l_Lake_Toml_key_parenthesizer___boxed(lean_object* v_a_2507_, lean_object* v_a_2508_, lean_object* v_a_2509_, lean_object* v_a_2510_, lean_object* v_a_2511_){
 _start:
 {
 lean_object* v_res_2512_; 
-v_res_2512_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer(v_val_2506_, v_a_2507_, v_a_2508_, v_a_2509_, v_a_2510_);
+{
+struct lean_results_1 _res = l_Lake_Toml_key_parenthesizer(v_a_2507_, v_a_2508_, v_a_2509_, v_a_2510_);
+v_res_2512_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2512_, 0, _res.v0);
+}
 lean_dec(v_a_2510_);
 lean_dec_ref(v_a_2509_);
 lean_dec(v_a_2508_);
@@ -6979,449 +7008,532 @@ lean_dec_ref(v_a_2507_);
 return v_res_2512_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer___lam__0(lean_object* v___x_2513_, lean_object* v___x_2514_, lean_object* v___y_2515_, lean_object* v___y_2516_, lean_object* v___y_2517_, lean_object* v___y_2518_){
+static lean_object* _init_l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0(void){
 _start:
 {
-lean_object* v___x_2520_; 
-v___x_2520_ = l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer(v___x_2513_, v___x_2514_, v___y_2515_, v___y_2516_, v___y_2517_, v___y_2518_);
-return v___x_2520_;
+lean_object* v___x_2513_; lean_object* v___x_2514_; lean_object* v___x_2515_; lean_object* v___x_2516_; 
+v___x_2513_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2514_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__3));
+v___x_2515_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_formatter___closed__0___boxed__const__1;
+v___x_2516_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_2516_, 0, v___x_2515_);
+lean_closure_set(v___x_2516_, 1, v___x_2514_);
+lean_closure_set(v___x_2516_, 2, v___x_2513_);
+return v___x_2516_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer___lam__0___boxed(lean_object* v___x_2521_, lean_object* v___x_2522_, lean_object* v___y_2523_, lean_object* v___y_2524_, lean_object* v___y_2525_, lean_object* v___y_2526_, lean_object* v___y_2527_){
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer(lean_object* v_val_2517_, lean_object* v_a_2518_, lean_object* v_a_2519_, lean_object* v_a_2520_, lean_object* v_a_2521_){
 _start:
 {
-lean_object* v_res_2528_; 
-v_res_2528_ = l_Lake_Toml_stdTable_parenthesizer___lam__0(v___x_2521_, v___x_2522_, v___y_2523_, v___y_2524_, v___y_2525_, v___y_2526_);
-lean_dec(v___y_2526_);
-lean_dec_ref(v___y_2525_);
-lean_dec(v___y_2524_);
-lean_dec_ref(v___y_2523_);
-return v_res_2528_;
+lean_object* v___x_2523_; lean_object* v___x_2524_; lean_object* v___x_2525_; lean_object* v___x_2526_; lean_object* v___x_2527_; lean_object* v___x_2528_; lean_object* v___x_2529_; lean_object* v___x_2530_; lean_object* v___x_2531_; uint8_t v___x_2532_; 
+v___x_2523_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__0));
+v___x_2524_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore___closed__1));
+v___x_2525_ = lean_alloc_closure((void*)(l_Lake_Toml_key_parenthesizer___boxed), 5, 0);
+v___x_2526_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
+v___x_2527_ = lean_obj_once(&l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0, &l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0_once, _init_l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___closed__0);
+lean_inc_ref(v___x_2526_);
+v___x_2528_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2528_, 0, v___x_2526_);
+lean_closure_set(v___x_2528_, 1, v_val_2517_);
+v___x_2529_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2529_, 0, v___x_2527_);
+lean_closure_set(v___x_2529_, 1, v___x_2528_);
+v___x_2530_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2530_, 0, v___x_2526_);
+lean_closure_set(v___x_2530_, 1, v___x_2529_);
+v___x_2531_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2531_, 0, v___x_2525_);
+lean_closure_set(v___x_2531_, 1, v___x_2530_);
+v___x_2532_ = 1;
+return l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2523_, v___x_2524_, v___x_2531_, v___x_2532_, v_a_2518_, v_a_2519_, v_a_2520_, v_a_2521_);
+}
+}
+LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___boxed(lean_object* v_val_2535_, lean_object* v_a_2536_, lean_object* v_a_2537_, lean_object* v_a_2538_, lean_object* v_a_2539_, lean_object* v_a_2540_){
+_start:
+{
+lean_object* v_res_2541_; 
+{
+struct lean_results_1 _res = l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer(v_val_2535_, v_a_2536_, v_a_2537_, v_a_2538_, v_a_2539_);
+v_res_2541_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2541_, 0, _res.v0);
+}
+lean_dec(v_a_2539_);
+lean_dec_ref(v_a_2538_);
+lean_dec(v_a_2537_);
+lean_dec_ref(v_a_2536_);
+return v_res_2541_;
+}
+}
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_stdTable_parenthesizer___lam__0(lean_object* v___x_2542_, lean_object* v___x_2543_, lean_object* v___y_2544_, lean_object* v___y_2545_, lean_object* v___y_2546_, lean_object* v___y_2547_){
+_start:
+{
+return l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer(v___x_2542_, v___x_2543_, v___y_2544_, v___y_2545_, v___y_2546_, v___y_2547_);
+}
+}
+LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer___lam__0___boxed(lean_object* v___x_2551_, lean_object* v___x_2552_, lean_object* v___y_2553_, lean_object* v___y_2554_, lean_object* v___y_2555_, lean_object* v___y_2556_, lean_object* v___y_2557_){
+_start:
+{
+lean_object* v_res_2558_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_stdTable_parenthesizer___lam__0(v___x_2551_, v___x_2552_, v___y_2553_, v___y_2554_, v___y_2555_, v___y_2556_);
+v_res_2558_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2558_, 0, _res.v0);
+}
+lean_dec(v___y_2556_);
+lean_dec_ref(v___y_2555_);
+lean_dec(v___y_2554_);
+lean_dec_ref(v___y_2553_);
+return v_res_2558_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__0(void){
 _start:
 {
-lean_object* v___x_2529_; lean_object* v___x_2530_; lean_object* v___x_2531_; lean_object* v___x_2532_; 
-v___x_2529_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2530_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__3));
-v___x_2531_ = l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1;
-v___x_2532_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_2532_, 0, v___x_2531_);
-lean_closure_set(v___x_2532_, 1, v___x_2530_);
-lean_closure_set(v___x_2532_, 2, v___x_2529_);
-return v___x_2532_;
+lean_object* v___x_2559_; lean_object* v___x_2560_; lean_object* v___x_2561_; lean_object* v___x_2562_; 
+v___x_2559_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2560_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__3));
+v___x_2561_ = l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1;
+v___x_2562_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_2562_, 0, v___x_2561_);
+lean_closure_set(v___x_2562_, 1, v___x_2560_);
+lean_closure_set(v___x_2562_, 2, v___x_2559_);
+return v___x_2562_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__1(void){
 _start:
 {
-lean_object* v___x_2533_; lean_object* v___x_2534_; lean_object* v___x_2535_; lean_object* v___x_2536_; 
-v___x_2533_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2534_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__6));
-v___x_2535_ = l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1;
-v___x_2536_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_2536_, 0, v___x_2535_);
-lean_closure_set(v___x_2536_, 1, v___x_2534_);
-lean_closure_set(v___x_2536_, 2, v___x_2533_);
-return v___x_2536_;
+lean_object* v___x_2563_; lean_object* v___x_2564_; lean_object* v___x_2565_; lean_object* v___x_2566_; 
+v___x_2563_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2564_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__6));
+v___x_2565_ = l_Lake_Toml_stdTable_formatter___closed__0___boxed__const__1;
+v___x_2566_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_2566_, 0, v___x_2565_);
+lean_closure_set(v___x_2566_, 1, v___x_2564_);
+lean_closure_set(v___x_2566_, 2, v___x_2563_);
+return v___x_2566_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__2(void){
 _start:
 {
-lean_object* v___x_2537_; lean_object* v___x_2538_; 
-v___x_2537_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__1, &l_Lake_Toml_stdTable_parenthesizer___closed__1_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__1);
-v___x_2538_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_notFollowedBy_parenthesizer___boxed), 6, 1);
-lean_closure_set(v___x_2538_, 0, v___x_2537_);
-return v___x_2538_;
+lean_object* v___x_2567_; lean_object* v___x_2568_; 
+v___x_2567_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__1, &l_Lake_Toml_stdTable_parenthesizer___closed__1_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__1);
+v___x_2568_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_notFollowedBy_parenthesizer___boxed), 6, 1);
+lean_closure_set(v___x_2568_, 0, v___x_2567_);
+return v___x_2568_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__3(void){
 _start:
 {
-lean_object* v___x_2539_; lean_object* v___x_2540_; lean_object* v___f_2541_; 
-v___x_2539_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__2, &l_Lake_Toml_stdTable_parenthesizer___closed__2_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__2);
-v___x_2540_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__0, &l_Lake_Toml_stdTable_parenthesizer___closed__0_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__0);
-v___f_2541_ = lean_alloc_closure((void*)(l_Lake_Toml_stdTable_parenthesizer___lam__0___boxed), 7, 2);
-lean_closure_set(v___f_2541_, 0, v___x_2540_);
-lean_closure_set(v___f_2541_, 1, v___x_2539_);
-return v___f_2541_;
+lean_object* v___x_2569_; lean_object* v___x_2570_; lean_object* v___f_2571_; 
+v___x_2569_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__2, &l_Lake_Toml_stdTable_parenthesizer___closed__2_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__2);
+v___x_2570_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__0, &l_Lake_Toml_stdTable_parenthesizer___closed__0_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__0);
+v___f_2571_ = lean_alloc_closure((void*)(l_Lake_Toml_stdTable_parenthesizer___lam__0___boxed), 7, 2);
+lean_closure_set(v___f_2571_, 0, v___x_2570_);
+lean_closure_set(v___f_2571_, 1, v___x_2569_);
+return v___f_2571_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__4(void){
 _start:
 {
-lean_object* v___x_2542_; lean_object* v___x_2543_; lean_object* v___x_2544_; lean_object* v___x_2545_; 
-v___x_2542_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
-v___x_2543_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__12));
-v___x_2544_ = l_Lake_Toml_stdTable_formatter___closed__5___boxed__const__1;
-v___x_2545_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_2545_, 0, v___x_2544_);
-lean_closure_set(v___x_2545_, 1, v___x_2543_);
-lean_closure_set(v___x_2545_, 2, v___x_2542_);
-return v___x_2545_;
+lean_object* v___x_2572_; lean_object* v___x_2573_; lean_object* v___x_2574_; lean_object* v___x_2575_; 
+v___x_2572_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_decNumberTailAuxFn___closed__4));
+v___x_2573_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__12));
+v___x_2574_ = l_Lake_Toml_stdTable_formatter___closed__5___boxed__const__1;
+v___x_2575_ = lean_alloc_closure((void*)(l_Lake_Toml_chAtom_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_2575_, 0, v___x_2574_);
+lean_closure_set(v___x_2575_, 1, v___x_2573_);
+lean_closure_set(v___x_2575_, 2, v___x_2572_);
+return v___x_2575_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__5(void){
 _start:
 {
-lean_object* v___x_2546_; lean_object* v___x_2547_; lean_object* v___x_2548_; 
-v___x_2546_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__4, &l_Lake_Toml_stdTable_parenthesizer___closed__4_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__4);
-v___x_2547_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
-v___x_2548_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2548_, 0, v___x_2547_);
-lean_closure_set(v___x_2548_, 1, v___x_2546_);
-return v___x_2548_;
+lean_object* v___x_2576_; lean_object* v___x_2577_; lean_object* v___x_2578_; 
+v___x_2576_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__4, &l_Lake_Toml_stdTable_parenthesizer___closed__4_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__4);
+v___x_2577_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
+v___x_2578_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2578_, 0, v___x_2577_);
+lean_closure_set(v___x_2578_, 1, v___x_2576_);
+return v___x_2578_;
 }
 }
 static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__6(void){
 _start:
 {
-lean_object* v___x_2549_; lean_object* v___x_2550_; lean_object* v___x_2551_; 
-v___x_2549_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__5, &l_Lake_Toml_stdTable_parenthesizer___closed__5_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__5);
-v___x_2550_ = lean_alloc_closure((void*)(l_Lake_Toml_key_parenthesizer___boxed), 5, 0);
-v___x_2551_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2551_, 0, v___x_2550_);
-lean_closure_set(v___x_2551_, 1, v___x_2549_);
-return v___x_2551_;
-}
-}
-static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__7(void){
-_start:
-{
-lean_object* v___x_2552_; lean_object* v___x_2553_; lean_object* v___x_2554_; 
-v___x_2552_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__6, &l_Lake_Toml_stdTable_parenthesizer___closed__6_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__6);
-v___x_2553_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
-v___x_2554_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2554_, 0, v___x_2553_);
-lean_closure_set(v___x_2554_, 1, v___x_2552_);
-return v___x_2554_;
-}
-}
-static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__8(void){
-_start:
-{
-lean_object* v___x_2555_; lean_object* v___f_2556_; lean_object* v___x_2557_; 
-v___x_2555_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__7, &l_Lake_Toml_stdTable_parenthesizer___closed__7_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__7);
-v___f_2556_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__3, &l_Lake_Toml_stdTable_parenthesizer___closed__3_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__3);
-v___x_2557_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2557_, 0, v___f_2556_);
-lean_closure_set(v___x_2557_, 1, v___x_2555_);
-return v___x_2557_;
-}
-}
-LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer(lean_object* v_a_2558_, lean_object* v_a_2559_, lean_object* v_a_2560_, lean_object* v_a_2561_){
-_start:
-{
-lean_object* v___x_2563_; lean_object* v___x_2564_; lean_object* v___x_2565_; uint8_t v___x_2566_; lean_object* v___x_2567_; 
-v___x_2563_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__0));
-v___x_2564_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__1));
-v___x_2565_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__8, &l_Lake_Toml_stdTable_parenthesizer___closed__8_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__8);
-v___x_2566_ = 0;
-v___x_2567_ = l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2563_, v___x_2564_, v___x_2565_, v___x_2566_, v_a_2558_, v_a_2559_, v_a_2560_, v_a_2561_);
-return v___x_2567_;
-}
-}
-LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer___boxed(lean_object* v_a_2568_, lean_object* v_a_2569_, lean_object* v_a_2570_, lean_object* v_a_2571_, lean_object* v_a_2572_){
-_start:
-{
-lean_object* v_res_2573_; 
-v_res_2573_ = l_Lake_Toml_stdTable_parenthesizer(v_a_2568_, v_a_2569_, v_a_2570_, v_a_2571_);
-lean_dec(v_a_2571_);
-lean_dec_ref(v_a_2570_);
-lean_dec(v_a_2569_);
-lean_dec_ref(v_a_2568_);
-return v_res_2573_;
-}
-}
-static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__0(void){
-_start:
-{
-lean_object* v___x_2574_; lean_object* v___x_2575_; lean_object* v___f_2576_; 
-v___x_2574_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__1, &l_Lake_Toml_stdTable_parenthesizer___closed__1_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__1);
-v___x_2575_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__0, &l_Lake_Toml_stdTable_parenthesizer___closed__0_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__0);
-v___f_2576_ = lean_alloc_closure((void*)(l_Lake_Toml_stdTable_parenthesizer___lam__0___boxed), 7, 2);
-lean_closure_set(v___f_2576_, 0, v___x_2575_);
-lean_closure_set(v___f_2576_, 1, v___x_2574_);
-return v___f_2576_;
-}
-}
-static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__1(void){
-_start:
-{
-lean_object* v___x_2577_; lean_object* v___x_2578_; 
-v___x_2577_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__4, &l_Lake_Toml_stdTable_parenthesizer___closed__4_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__4);
-v___x_2578_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2578_, 0, v___x_2577_);
-lean_closure_set(v___x_2578_, 1, v___x_2577_);
-return v___x_2578_;
-}
-}
-static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__2(void){
-_start:
-{
 lean_object* v___x_2579_; lean_object* v___x_2580_; lean_object* v___x_2581_; 
-v___x_2579_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__1, &l_Lake_Toml_arrayTable_parenthesizer___closed__1_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__1);
-v___x_2580_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
+v___x_2579_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__5, &l_Lake_Toml_stdTable_parenthesizer___closed__5_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__5);
+v___x_2580_ = lean_alloc_closure((void*)(l_Lake_Toml_key_parenthesizer___boxed), 5, 0);
 v___x_2581_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
 lean_closure_set(v___x_2581_, 0, v___x_2580_);
 lean_closure_set(v___x_2581_, 1, v___x_2579_);
 return v___x_2581_;
 }
 }
-static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__3(void){
+static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__7(void){
 _start:
 {
 lean_object* v___x_2582_; lean_object* v___x_2583_; lean_object* v___x_2584_; 
-v___x_2582_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__2, &l_Lake_Toml_arrayTable_parenthesizer___closed__2_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__2);
-v___x_2583_ = lean_alloc_closure((void*)(l_Lake_Toml_key_parenthesizer___boxed), 5, 0);
+v___x_2582_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__6, &l_Lake_Toml_stdTable_parenthesizer___closed__6_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__6);
+v___x_2583_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
 v___x_2584_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
 lean_closure_set(v___x_2584_, 0, v___x_2583_);
 lean_closure_set(v___x_2584_, 1, v___x_2582_);
 return v___x_2584_;
 }
 }
+static lean_object* _init_l_Lake_Toml_stdTable_parenthesizer___closed__8(void){
+_start:
+{
+lean_object* v___x_2585_; lean_object* v___f_2586_; lean_object* v___x_2587_; 
+v___x_2585_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__7, &l_Lake_Toml_stdTable_parenthesizer___closed__7_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__7);
+v___f_2586_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__3, &l_Lake_Toml_stdTable_parenthesizer___closed__3_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__3);
+v___x_2587_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2587_, 0, v___f_2586_);
+lean_closure_set(v___x_2587_, 1, v___x_2585_);
+return v___x_2587_;
+}
+}
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_stdTable_parenthesizer(lean_object* v_a_2588_, lean_object* v_a_2589_, lean_object* v_a_2590_, lean_object* v_a_2591_){
+_start:
+{
+lean_object* v___x_2593_; lean_object* v___x_2594_; lean_object* v___x_2595_; uint8_t v___x_2596_; 
+v___x_2593_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__0));
+v___x_2594_ = ((lean_object*)(l_Lake_Toml_stdTable___closed__1));
+v___x_2595_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__8, &l_Lake_Toml_stdTable_parenthesizer___closed__8_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__8);
+v___x_2596_ = 0;
+return l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2593_, v___x_2594_, v___x_2595_, v___x_2596_, v_a_2588_, v_a_2589_, v_a_2590_, v_a_2591_);
+}
+}
+LEAN_EXPORT lean_object* l_Lake_Toml_stdTable_parenthesizer___boxed(lean_object* v_a_2599_, lean_object* v_a_2600_, lean_object* v_a_2601_, lean_object* v_a_2602_, lean_object* v_a_2603_){
+_start:
+{
+lean_object* v_res_2604_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_stdTable_parenthesizer(v_a_2599_, v_a_2600_, v_a_2601_, v_a_2602_);
+v_res_2604_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2604_, 0, _res.v0);
+}
+lean_dec(v_a_2602_);
+lean_dec_ref(v_a_2601_);
+lean_dec(v_a_2600_);
+lean_dec_ref(v_a_2599_);
+return v_res_2604_;
+}
+}
+static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__0(void){
+_start:
+{
+lean_object* v___x_2605_; lean_object* v___x_2606_; lean_object* v___f_2607_; 
+v___x_2605_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__1, &l_Lake_Toml_stdTable_parenthesizer___closed__1_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__1);
+v___x_2606_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__0, &l_Lake_Toml_stdTable_parenthesizer___closed__0_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__0);
+v___f_2607_ = lean_alloc_closure((void*)(l_Lake_Toml_stdTable_parenthesizer___lam__0___boxed), 7, 2);
+lean_closure_set(v___f_2607_, 0, v___x_2606_);
+lean_closure_set(v___f_2607_, 1, v___x_2605_);
+return v___f_2607_;
+}
+}
+static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__1(void){
+_start:
+{
+lean_object* v___x_2608_; lean_object* v___x_2609_; 
+v___x_2608_ = lean_obj_once(&l_Lake_Toml_stdTable_parenthesizer___closed__4, &l_Lake_Toml_stdTable_parenthesizer___closed__4_once, _init_l_Lake_Toml_stdTable_parenthesizer___closed__4);
+v___x_2609_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2609_, 0, v___x_2608_);
+lean_closure_set(v___x_2609_, 1, v___x_2608_);
+return v___x_2609_;
+}
+}
+static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__2(void){
+_start:
+{
+lean_object* v___x_2610_; lean_object* v___x_2611_; lean_object* v___x_2612_; 
+v___x_2610_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__1, &l_Lake_Toml_arrayTable_parenthesizer___closed__1_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__1);
+v___x_2611_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
+v___x_2612_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2612_, 0, v___x_2611_);
+lean_closure_set(v___x_2612_, 1, v___x_2610_);
+return v___x_2612_;
+}
+}
+static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__3(void){
+_start:
+{
+lean_object* v___x_2613_; lean_object* v___x_2614_; lean_object* v___x_2615_; 
+v___x_2613_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__2, &l_Lake_Toml_arrayTable_parenthesizer___closed__2_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__2);
+v___x_2614_ = lean_alloc_closure((void*)(l_Lake_Toml_key_parenthesizer___boxed), 5, 0);
+v___x_2615_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2615_, 0, v___x_2614_);
+lean_closure_set(v___x_2615_, 1, v___x_2613_);
+return v___x_2615_;
+}
+}
 static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__4(void){
 _start:
 {
-lean_object* v___x_2585_; lean_object* v___x_2586_; lean_object* v___x_2587_; 
-v___x_2585_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__3, &l_Lake_Toml_arrayTable_parenthesizer___closed__3_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__3);
-v___x_2586_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
-v___x_2587_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2587_, 0, v___x_2586_);
-lean_closure_set(v___x_2587_, 1, v___x_2585_);
-return v___x_2587_;
+lean_object* v___x_2616_; lean_object* v___x_2617_; lean_object* v___x_2618_; 
+v___x_2616_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__3, &l_Lake_Toml_arrayTable_parenthesizer___closed__3_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__3);
+v___x_2617_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingWs_parenthesizer___boxed), 5, 0);
+v___x_2618_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2618_, 0, v___x_2617_);
+lean_closure_set(v___x_2618_, 1, v___x_2616_);
+return v___x_2618_;
 }
 }
 static lean_object* _init_l_Lake_Toml_arrayTable_parenthesizer___closed__5(void){
 _start:
 {
-lean_object* v___x_2588_; lean_object* v___f_2589_; lean_object* v___x_2590_; 
-v___x_2588_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__4, &l_Lake_Toml_arrayTable_parenthesizer___closed__4_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__4);
-v___f_2589_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__0, &l_Lake_Toml_arrayTable_parenthesizer___closed__0_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__0);
-v___x_2590_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2590_, 0, v___f_2589_);
-lean_closure_set(v___x_2590_, 1, v___x_2588_);
-return v___x_2590_;
+lean_object* v___x_2619_; lean_object* v___f_2620_; lean_object* v___x_2621_; 
+v___x_2619_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__4, &l_Lake_Toml_arrayTable_parenthesizer___closed__4_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__4);
+v___f_2620_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__0, &l_Lake_Toml_arrayTable_parenthesizer___closed__0_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__0);
+v___x_2621_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2621_, 0, v___f_2620_);
+lean_closure_set(v___x_2621_, 1, v___x_2619_);
+return v___x_2621_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_parenthesizer(lean_object* v_a_2591_, lean_object* v_a_2592_, lean_object* v_a_2593_, lean_object* v_a_2594_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_arrayTable_parenthesizer(lean_object* v_a_2622_, lean_object* v_a_2623_, lean_object* v_a_2624_, lean_object* v_a_2625_){
 _start:
 {
-lean_object* v___x_2596_; lean_object* v___x_2597_; lean_object* v___x_2598_; uint8_t v___x_2599_; lean_object* v___x_2600_; 
-v___x_2596_ = ((lean_object*)(l_Lake_Toml_arrayTable___closed__0));
-v___x_2597_ = ((lean_object*)(l_Lake_Toml_arrayTable___closed__1));
-v___x_2598_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__5, &l_Lake_Toml_arrayTable_parenthesizer___closed__5_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__5);
-v___x_2599_ = 0;
-v___x_2600_ = l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2596_, v___x_2597_, v___x_2598_, v___x_2599_, v_a_2591_, v_a_2592_, v_a_2593_, v_a_2594_);
-return v___x_2600_;
+lean_object* v___x_2627_; lean_object* v___x_2628_; lean_object* v___x_2629_; uint8_t v___x_2630_; 
+v___x_2627_ = ((lean_object*)(l_Lake_Toml_arrayTable___closed__0));
+v___x_2628_ = ((lean_object*)(l_Lake_Toml_arrayTable___closed__1));
+v___x_2629_ = lean_obj_once(&l_Lake_Toml_arrayTable_parenthesizer___closed__5, &l_Lake_Toml_arrayTable_parenthesizer___closed__5_once, _init_l_Lake_Toml_arrayTable_parenthesizer___closed__5);
+v___x_2630_ = 0;
+return l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2627_, v___x_2628_, v___x_2629_, v___x_2630_, v_a_2622_, v_a_2623_, v_a_2624_, v_a_2625_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_parenthesizer___boxed(lean_object* v_a_2601_, lean_object* v_a_2602_, lean_object* v_a_2603_, lean_object* v_a_2604_, lean_object* v_a_2605_){
+LEAN_EXPORT lean_object* l_Lake_Toml_arrayTable_parenthesizer___boxed(lean_object* v_a_2633_, lean_object* v_a_2634_, lean_object* v_a_2635_, lean_object* v_a_2636_, lean_object* v_a_2637_){
 _start:
 {
-lean_object* v_res_2606_; 
-v_res_2606_ = l_Lake_Toml_arrayTable_parenthesizer(v_a_2601_, v_a_2602_, v_a_2603_, v_a_2604_);
-lean_dec(v_a_2604_);
-lean_dec_ref(v_a_2603_);
-lean_dec(v_a_2602_);
-lean_dec_ref(v_a_2601_);
-return v_res_2606_;
+lean_object* v_res_2638_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_arrayTable_parenthesizer(v_a_2633_, v_a_2634_, v_a_2635_, v_a_2636_);
+v_res_2638_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2638_, 0, _res.v0);
+}
+lean_dec(v_a_2636_);
+lean_dec_ref(v_a_2635_);
+lean_dec(v_a_2634_);
+lean_dec_ref(v_a_2633_);
+return v_res_2638_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_table_parenthesizer(lean_object* v_a_2607_, lean_object* v_a_2608_, lean_object* v_a_2609_, lean_object* v_a_2610_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_table_parenthesizer(lean_object* v_a_2639_, lean_object* v_a_2640_, lean_object* v_a_2641_, lean_object* v_a_2642_){
 _start:
 {
-lean_object* v___x_2612_; lean_object* v___x_2613_; lean_object* v___x_2614_; 
-v___x_2612_ = lean_alloc_closure((void*)(l_Lake_Toml_stdTable_parenthesizer___boxed), 5, 0);
-v___x_2613_ = lean_alloc_closure((void*)(l_Lake_Toml_arrayTable_parenthesizer___boxed), 5, 0);
-v___x_2614_ = l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(v___x_2612_, v___x_2613_, v_a_2607_, v_a_2608_, v_a_2609_, v_a_2610_);
-return v___x_2614_;
+lean_object* v___x_2644_; lean_object* v___x_2645_; 
+v___x_2644_ = lean_alloc_closure((void*)(l_Lake_Toml_stdTable_parenthesizer___boxed), 5, 0);
+v___x_2645_ = lean_alloc_closure((void*)(l_Lake_Toml_arrayTable_parenthesizer___boxed), 5, 0);
+return l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(v___x_2644_, v___x_2645_, v_a_2639_, v_a_2640_, v_a_2641_, v_a_2642_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_table_parenthesizer___boxed(lean_object* v_a_2615_, lean_object* v_a_2616_, lean_object* v_a_2617_, lean_object* v_a_2618_, lean_object* v_a_2619_){
+LEAN_EXPORT lean_object* l_Lake_Toml_table_parenthesizer___boxed(lean_object* v_a_2648_, lean_object* v_a_2649_, lean_object* v_a_2650_, lean_object* v_a_2651_, lean_object* v_a_2652_){
 _start:
 {
-lean_object* v_res_2620_; 
-v_res_2620_ = l_Lake_Toml_table_parenthesizer(v_a_2615_, v_a_2616_, v_a_2617_, v_a_2618_);
-lean_dec(v_a_2618_);
-lean_dec_ref(v_a_2617_);
-lean_dec(v_a_2616_);
-lean_dec_ref(v_a_2615_);
-return v_res_2620_;
+lean_object* v_res_2653_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_table_parenthesizer(v_a_2648_, v_a_2649_, v_a_2650_, v_a_2651_);
+v_res_2653_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2653_, 0, _res.v0);
+}
+lean_dec(v_a_2651_);
+lean_dec_ref(v_a_2650_);
+lean_dec(v_a_2649_);
+lean_dec_ref(v_a_2648_);
+return v_res_2653_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer(lean_object* v_val_2627_, lean_object* v_a_2628_, lean_object* v_a_2629_, lean_object* v_a_2630_, lean_object* v_a_2631_){
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer(lean_object* v_val_2660_, lean_object* v_a_2661_, lean_object* v_a_2662_, lean_object* v_a_2663_, lean_object* v_a_2664_){
 _start:
 {
-lean_object* v___x_2633_; lean_object* v___x_2634_; lean_object* v___x_2635_; lean_object* v___x_2636_; lean_object* v___x_2637_; 
-v___x_2633_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___closed__0));
-v___x_2634_ = lean_alloc_closure((void*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___boxed), 6, 1);
-lean_closure_set(v___x_2634_, 0, v_val_2627_);
-v___x_2635_ = lean_alloc_closure((void*)(l_Lake_Toml_table_parenthesizer___boxed), 5, 0);
-v___x_2636_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2636_, 0, v___x_2634_);
-lean_closure_set(v___x_2636_, 1, v___x_2635_);
-v___x_2637_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2633_, v___x_2636_, v_a_2628_, v_a_2629_, v_a_2630_, v_a_2631_);
-return v___x_2637_;
+lean_object* v___x_2666_; lean_object* v___x_2667_; lean_object* v___x_2668_; lean_object* v___x_2669_; 
+v___x_2666_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___closed__0));
+v___x_2667_ = lean_alloc_closure((void*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_keyvalCore_parenthesizer___boxed), 6, 1);
+lean_closure_set(v___x_2667_, 0, v_val_2660_);
+v___x_2668_ = lean_alloc_closure((void*)(l_Lake_Toml_table_parenthesizer___boxed), 5, 0);
+v___x_2669_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2669_, 0, v___x_2667_);
+lean_closure_set(v___x_2669_, 1, v___x_2668_);
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2666_, v___x_2669_, v_a_2661_, v_a_2662_, v_a_2663_, v_a_2664_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___boxed(lean_object* v_val_2638_, lean_object* v_a_2639_, lean_object* v_a_2640_, lean_object* v_a_2641_, lean_object* v_a_2642_, lean_object* v_a_2643_){
+LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___boxed(lean_object* v_val_2672_, lean_object* v_a_2673_, lean_object* v_a_2674_, lean_object* v_a_2675_, lean_object* v_a_2676_, lean_object* v_a_2677_){
 _start:
 {
-lean_object* v_res_2644_; 
-v_res_2644_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer(v_val_2638_, v_a_2639_, v_a_2640_, v_a_2641_, v_a_2642_);
-lean_dec(v_a_2642_);
-lean_dec_ref(v_a_2641_);
-lean_dec(v_a_2640_);
-lean_dec_ref(v_a_2639_);
-return v_res_2644_;
+lean_object* v_res_2678_; 
+{
+struct lean_results_1 _res = l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer(v_val_2672_, v_a_2673_, v_a_2674_, v_a_2675_, v_a_2676_);
+v_res_2678_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2678_, 0, _res.v0);
+}
+lean_dec(v_a_2676_);
+lean_dec_ref(v_a_2675_);
+lean_dec(v_a_2674_);
+lean_dec_ref(v_a_2673_);
+return v_res_2678_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer___redArg(){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingSep_parenthesizer___redArg(){
 _start:
 {
-lean_object* v___x_2646_; 
-v___x_2646_ = l_Lake_Toml_epsilon_parenthesizer___redArg();
-return v___x_2646_;
+return l_Lake_Toml_epsilon_parenthesizer___redArg();
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer___redArg___boxed(lean_object* v_a_2647_){
+LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer___redArg___boxed(lean_object* v_a_2682_){
 _start:
 {
-lean_object* v_res_2648_; 
-v_res_2648_ = l_Lake_Toml_trailingSep_parenthesizer___redArg();
-return v_res_2648_;
+lean_object* v_res_2683_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_trailingSep_parenthesizer___redArg();
+v_res_2683_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2683_, 0, _res.v0);
+}
+return v_res_2683_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer(lean_object* v_a_2649_, lean_object* v_a_2650_, lean_object* v_a_2651_, lean_object* v_a_2652_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_trailingSep_parenthesizer(lean_object* v_a_2684_, lean_object* v_a_2685_, lean_object* v_a_2686_, lean_object* v_a_2687_){
 _start:
 {
-lean_object* v___x_2654_; 
-v___x_2654_ = l_Lake_Toml_epsilon_parenthesizer___redArg();
-return v___x_2654_;
+return l_Lake_Toml_epsilon_parenthesizer___redArg();
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer___boxed(lean_object* v_a_2655_, lean_object* v_a_2656_, lean_object* v_a_2657_, lean_object* v_a_2658_, lean_object* v_a_2659_){
+LEAN_EXPORT lean_object* l_Lake_Toml_trailingSep_parenthesizer___boxed(lean_object* v_a_2691_, lean_object* v_a_2692_, lean_object* v_a_2693_, lean_object* v_a_2694_, lean_object* v_a_2695_){
 _start:
 {
-lean_object* v_res_2660_; 
-v_res_2660_ = l_Lake_Toml_trailingSep_parenthesizer(v_a_2655_, v_a_2656_, v_a_2657_, v_a_2658_);
-lean_dec(v_a_2658_);
-lean_dec_ref(v_a_2657_);
-lean_dec(v_a_2656_);
-lean_dec_ref(v_a_2655_);
-return v_res_2660_;
+lean_object* v_res_2696_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_trailingSep_parenthesizer(v_a_2691_, v_a_2692_, v_a_2693_, v_a_2694_);
+v_res_2696_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2696_, 0, _res.v0);
+}
+lean_dec(v_a_2694_);
+lean_dec_ref(v_a_2693_);
+lean_dec(v_a_2692_);
+lean_dec_ref(v_a_2691_);
+return v_res_2696_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer(lean_object* v_val_2661_, lean_object* v_a_2662_, lean_object* v_a_2663_, lean_object* v_a_2664_, lean_object* v_a_2665_){
+LEAN_EXPORT struct lean_results_1 l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer(lean_object* v_val_2697_, lean_object* v_a_2698_, lean_object* v_a_2699_, lean_object* v_a_2700_, lean_object* v_a_2701_){
 _start:
 {
-lean_object* v___x_2667_; lean_object* v___x_2668_; lean_object* v___x_2669_; lean_object* v___x_2670_; lean_object* v___x_2671_; lean_object* v___x_2672_; uint8_t v___x_2673_; lean_object* v___x_2674_; lean_object* v___x_2675_; lean_object* v___x_2676_; lean_object* v___x_2677_; 
-v___x_2667_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__0));
-v___x_2668_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__1));
-v___x_2669_ = lean_alloc_closure((void*)(l_Lake_Toml_header_parenthesizer___boxed), 5, 0);
-v___x_2670_ = lean_alloc_closure((void*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___boxed), 6, 1);
-lean_closure_set(v___x_2670_, 0, v_val_2661_);
-v___x_2671_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingSep_parenthesizer___boxed), 5, 0);
-v___x_2672_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2672_, 0, v___x_2670_);
-lean_closure_set(v___x_2672_, 1, v___x_2671_);
-v___x_2673_ = 1;
-v___x_2674_ = lean_box(v___x_2673_);
-v___x_2675_ = lean_alloc_closure((void*)(l_Lake_Toml_sepByLinebreak_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2675_, 0, v___x_2672_);
-lean_closure_set(v___x_2675_, 1, v___x_2674_);
-v___x_2676_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2676_, 0, v___x_2669_);
-lean_closure_set(v___x_2676_, 1, v___x_2675_);
-v___x_2677_ = l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2667_, v___x_2668_, v___x_2676_, v___x_2673_, v_a_2662_, v_a_2663_, v_a_2664_, v_a_2665_);
-return v___x_2677_;
+lean_object* v___x_2703_; lean_object* v___x_2704_; lean_object* v___x_2705_; lean_object* v___x_2706_; lean_object* v___x_2707_; lean_object* v___x_2708_; uint8_t v___x_2709_; lean_object* v___x_2710_; lean_object* v___x_2711_; lean_object* v___x_2712_; 
+v___x_2703_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__0));
+v___x_2704_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__1));
+v___x_2705_ = lean_alloc_closure((void*)(l_Lake_Toml_header_parenthesizer___boxed), 5, 0);
+v___x_2706_ = lean_alloc_closure((void*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_expressionCore_parenthesizer___boxed), 6, 1);
+lean_closure_set(v___x_2706_, 0, v_val_2697_);
+v___x_2707_ = lean_alloc_closure((void*)(l_Lake_Toml_trailingSep_parenthesizer___boxed), 5, 0);
+v___x_2708_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2708_, 0, v___x_2706_);
+lean_closure_set(v___x_2708_, 1, v___x_2707_);
+v___x_2709_ = 1;
+v___x_2710_ = lean_box(v___x_2709_);
+v___x_2711_ = lean_alloc_closure((void*)(l_Lake_Toml_sepByLinebreak_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2711_, 0, v___x_2708_);
+lean_closure_set(v___x_2711_, 1, v___x_2710_);
+v___x_2712_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2712_, 0, v___x_2705_);
+lean_closure_set(v___x_2712_, 1, v___x_2711_);
+return l_Lean_Parser_nodeWithAntiquot_parenthesizer(v___x_2703_, v___x_2704_, v___x_2712_, v___x_2709_, v_a_2698_, v_a_2699_, v_a_2700_, v_a_2701_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer___boxed(lean_object* v_val_2678_, lean_object* v_a_2679_, lean_object* v_a_2680_, lean_object* v_a_2681_, lean_object* v_a_2682_, lean_object* v_a_2683_){
+LEAN_EXPORT lean_object* l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer___boxed(lean_object* v_val_2715_, lean_object* v_a_2716_, lean_object* v_a_2717_, lean_object* v_a_2718_, lean_object* v_a_2719_, lean_object* v_a_2720_){
 _start:
 {
-lean_object* v_res_2684_; 
-v_res_2684_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer(v_val_2678_, v_a_2679_, v_a_2680_, v_a_2681_, v_a_2682_);
-lean_dec(v_a_2682_);
-lean_dec_ref(v_a_2681_);
-lean_dec(v_a_2680_);
-lean_dec_ref(v_a_2679_);
-return v_res_2684_;
+lean_object* v_res_2721_; 
+{
+struct lean_results_1 _res = l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer(v_val_2715_, v_a_2716_, v_a_2717_, v_a_2718_, v_a_2719_);
+v_res_2721_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2721_, 0, _res.v0);
+}
+lean_dec(v_a_2719_);
+lean_dec_ref(v_a_2718_);
+lean_dec(v_a_2717_);
+lean_dec_ref(v_a_2716_);
+return v_res_2721_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_val_parenthesizer(lean_object* v_a_2685_, lean_object* v_a_2686_, lean_object* v_a_2687_, lean_object* v_a_2688_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_val_parenthesizer(lean_object* v_a_2722_, lean_object* v_a_2723_, lean_object* v_a_2724_, lean_object* v_a_2725_){
 _start:
 {
-lean_object* v___x_2690_; lean_object* v___x_2691_; lean_object* v___x_2692_; uint8_t v___x_2693_; lean_object* v___x_2694_; 
-v___x_2690_ = ((lean_object*)(l_Lake_Toml_val___closed__0));
-v___x_2691_ = ((lean_object*)(l_Lake_Toml_val___closed__1));
-v___x_2692_ = ((lean_object*)(l_Lake_Toml_val___closed__2));
-v___x_2693_ = 1;
-v___x_2694_ = l_Lake_Toml_recNodeWithAntiquot_parenthesizer(v___x_2690_, v___x_2691_, v___x_2692_, v___x_2693_, v_a_2685_, v_a_2686_, v_a_2687_, v_a_2688_);
-return v___x_2694_;
+lean_object* v___x_2727_; lean_object* v___x_2728_; lean_object* v___x_2729_; uint8_t v___x_2730_; 
+v___x_2727_ = ((lean_object*)(l_Lake_Toml_val___closed__0));
+v___x_2728_ = ((lean_object*)(l_Lake_Toml_val___closed__1));
+v___x_2729_ = ((lean_object*)(l_Lake_Toml_val___closed__2));
+v___x_2730_ = 1;
+return l_Lake_Toml_recNodeWithAntiquot_parenthesizer(v___x_2727_, v___x_2728_, v___x_2729_, v___x_2730_, v_a_2722_, v_a_2723_, v_a_2724_, v_a_2725_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_val_parenthesizer___boxed(lean_object* v_a_2695_, lean_object* v_a_2696_, lean_object* v_a_2697_, lean_object* v_a_2698_, lean_object* v_a_2699_){
+LEAN_EXPORT lean_object* l_Lake_Toml_val_parenthesizer___boxed(lean_object* v_a_2733_, lean_object* v_a_2734_, lean_object* v_a_2735_, lean_object* v_a_2736_, lean_object* v_a_2737_){
 _start:
 {
-lean_object* v_res_2700_; 
-v_res_2700_ = l_Lake_Toml_val_parenthesizer(v_a_2695_, v_a_2696_, v_a_2697_, v_a_2698_);
-lean_dec(v_a_2698_);
-lean_dec_ref(v_a_2697_);
-lean_dec(v_a_2696_);
-lean_dec_ref(v_a_2695_);
-return v_res_2700_;
+lean_object* v_res_2738_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_val_parenthesizer(v_a_2733_, v_a_2734_, v_a_2735_, v_a_2736_);
+v_res_2738_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2738_, 0, _res.v0);
+}
+lean_dec(v_a_2736_);
+lean_dec_ref(v_a_2735_);
+lean_dec(v_a_2734_);
+lean_dec_ref(v_a_2733_);
+return v_res_2738_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_toml_parenthesizer(lean_object* v_a_2701_, lean_object* v_a_2702_, lean_object* v_a_2703_, lean_object* v_a_2704_){
+LEAN_EXPORT struct lean_results_1 l_Lake_Toml_toml_parenthesizer(lean_object* v_a_2739_, lean_object* v_a_2740_, lean_object* v_a_2741_, lean_object* v_a_2742_){
 _start:
 {
-lean_object* v___x_2706_; lean_object* v___x_2707_; 
-v___x_2706_ = lean_alloc_closure((void*)(l_Lake_Toml_val_parenthesizer___boxed), 5, 0);
-v___x_2707_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer(v___x_2706_, v_a_2701_, v_a_2702_, v_a_2703_, v_a_2704_);
-return v___x_2707_;
+lean_object* v___x_2744_; 
+v___x_2744_ = lean_alloc_closure((void*)(l_Lake_Toml_val_parenthesizer___boxed), 5, 0);
+return l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore_parenthesizer(v___x_2744_, v_a_2739_, v_a_2740_, v_a_2741_, v_a_2742_);
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Toml_toml_parenthesizer___boxed(lean_object* v_a_2708_, lean_object* v_a_2709_, lean_object* v_a_2710_, lean_object* v_a_2711_, lean_object* v_a_2712_){
+LEAN_EXPORT lean_object* l_Lake_Toml_toml_parenthesizer___boxed(lean_object* v_a_2747_, lean_object* v_a_2748_, lean_object* v_a_2749_, lean_object* v_a_2750_, lean_object* v_a_2751_){
 _start:
 {
-lean_object* v_res_2713_; 
-v_res_2713_ = l_Lake_Toml_toml_parenthesizer(v_a_2708_, v_a_2709_, v_a_2710_, v_a_2711_);
-lean_dec(v_a_2711_);
-lean_dec_ref(v_a_2710_);
-lean_dec(v_a_2709_);
-lean_dec_ref(v_a_2708_);
-return v_res_2713_;
+lean_object* v_res_2752_; 
+{
+struct lean_results_1 _res = l_Lake_Toml_toml_parenthesizer(v_a_2747_, v_a_2748_, v_a_2749_, v_a_2750_);
+v_res_2752_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2752_, 0, _res.v0);
+}
+lean_dec(v_a_2750_);
+lean_dec_ref(v_a_2749_);
+lean_dec(v_a_2748_);
+lean_dec_ref(v_a_2747_);
+return v_res_2752_;
 }
 }
 static lean_object* _init_l_Lake_Toml_toml___closed__0(void){
 _start:
 {
-lean_object* v___x_2714_; lean_object* v___x_2715_; 
-v___x_2714_ = l_Lake_Toml_val;
-v___x_2715_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore(v___x_2714_);
-return v___x_2715_;
+lean_object* v___x_2753_; lean_object* v___x_2754_; 
+v___x_2753_ = l_Lake_Toml_val;
+v___x_2754_ = l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore(v___x_2753_);
+return v___x_2754_;
 }
 }
 static lean_object* _init_l_Lake_Toml_toml___closed__1(void){
 _start:
 {
-lean_object* v___x_2716_; lean_object* v___x_2717_; lean_object* v___x_2718_; 
-v___x_2716_ = lean_obj_once(&l_Lake_Toml_toml___closed__0, &l_Lake_Toml_toml___closed__0_once, _init_l_Lake_Toml_toml___closed__0);
-v___x_2717_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__1));
-v___x_2718_ = l_Lean_Parser_withCache(v___x_2717_, v___x_2716_);
-return v___x_2718_;
+lean_object* v___x_2755_; lean_object* v___x_2756_; lean_object* v___x_2757_; 
+v___x_2755_ = lean_obj_once(&l_Lake_Toml_toml___closed__0, &l_Lake_Toml_toml___closed__0_once, _init_l_Lake_Toml_toml___closed__0);
+v___x_2756_ = ((lean_object*)(l___private_Lake_Toml_Grammar_0__Lake_Toml_tomlCore___closed__1));
+v___x_2757_ = l_Lean_Parser_withCache(v___x_2756_, v___x_2755_);
+return v___x_2757_;
 }
 }
 static lean_object* _init_l_Lake_Toml_toml(void){
 _start:
 {
-lean_object* v___x_2719_; 
-v___x_2719_ = lean_obj_once(&l_Lake_Toml_toml___closed__1, &l_Lake_Toml_toml___closed__1_once, _init_l_Lake_Toml_toml___closed__1);
-return v___x_2719_;
+lean_object* v___x_2758_; 
+v___x_2758_ = lean_obj_once(&l_Lake_Toml_toml___closed__1, &l_Lake_Toml_toml___closed__1_once, _init_l_Lake_Toml_toml___closed__1);
+return v___x_2758_;
 }
 }
 lean_object* runtime_initialize_Lake_Toml_ParserUtil(uint8_t builtin);

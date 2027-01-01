@@ -1,5 +1,6 @@
 import Lean
 import Module.Basic
+import Module.UseBoxed
 import Module.Imported
 import Module.ImportedAll
 import Module.ImportedPrivateImported

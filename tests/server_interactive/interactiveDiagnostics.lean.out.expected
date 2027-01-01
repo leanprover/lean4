@@ -38,13 +38,13 @@
   {"start": {"line": 0, "character": 4}, "end": {"line": 0, "character": 7}},
   "message":
   {"append":
-   [{"tag": [{"expr": {"text": "declaration uses `"}}, {"text": ""}]},
+   [{"text": "declaration uses `"},
     {"tag":
      [{"expr":
        {"tag":
         [{"subexprPos": "/", "info": {"__rpcref": "0"}}, {"text": "sorry"}]}},
       {"text": ""}]},
-    {"tag": [{"expr": {"text": "`"}}, {"text": ""}]}]},
+    {"text": "`"}]},
   "fullRange":
   {"start": {"line": 0, "character": 4}, "end": {"line": 0, "character": 7}}},
  {"source": "Lean 4",
@@ -53,10 +53,9 @@
   {"start": {"line": 2, "character": 4}, "end": {"line": 2, "character": 7}},
   "message":
   {"append":
-   [{"tag": [{"expr": {"text": "Failed to infer type of "}}, {"text": ""}]},
-    {"tag": [{"expr": {"text": "definition `"}}, {"text": ""}]},
+   [{"text": "Failed to infer type of definition `"},
     {"tag": [{"expr": {"text": "bar"}}, {"text": ""}]},
-    {"tag": [{"expr": {"text": "`"}}, {"text": ""}]},
+    {"text": "`"},
     {"tag":
      [{"widget":
        {"wi":
@@ -66,7 +65,7 @@
           "code": "lean.inferDefTypeFailed"},
          "javascriptHash": "14043757810349425459",
          "id": "Lean.errorDescriptionWidget"},
-        "alt": {"tag": [{"expr": {"text": ""}}, {"text": ""}]}}},
+        "alt": {"text": ""}}},
       {"text": ""}]}]},
   "fullRange":
   {"start": {"line": 2, "character": 4}, "end": {"line": 2, "character": 7}},
@@ -75,7 +74,7 @@
   "severity": 3,
   "range":
   {"start": {"line": 4, "character": 0}, "end": {"line": 4, "character": 5}},
-  "message": {"tag": [{"expr": {"text": "1"}}, {"text": ""}]},
+  "message": {"text": "1"},
   "fullRange":
   {"start": {"line": 4, "character": 0}, "end": {"line": 4, "character": 5}}},
  {"source": "Lean 4",

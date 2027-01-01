@@ -20,6 +20,7 @@ public import Lean.Compiler.LCNF.ExtractClosed
 public import Lean.Compiler.LCNF.Visibility
 public import Lean.Compiler.LCNF.Simp
 public import Lean.Compiler.LCNF.ToImpure
+public import Lean.Compiler.LCNF.UnboxResults
 public import Lean.Compiler.LCNF.PushProj
 public import Lean.Compiler.LCNF.ResetReuse
 public import Lean.Compiler.LCNF.SimpCase
@@ -142,6 +143,7 @@ def builtinPassManager : PassManager := {
     toImpure,
   ]
   impurePasses := #[
+    unboxResults,
     pushProj (occurrence := 0),
     insertResetReuse,
     elimDeadVars (phase := .impure) (occurrence := 0),

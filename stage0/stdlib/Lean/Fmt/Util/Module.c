@@ -69,7 +69,12 @@ LEAN_EXPORT lean_object* l_Lean_Fmt_findAbnormalTerminalCommand_x3f(lean_object*
 LEAN_EXPORT lean_object* l_Lean_Fmt_findAbnormalTerminalCommand_x3f___boxed(lean_object*);
 static const lean_string_object l_Lean_Fmt_mkModuleSyntax___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 67, .m_capacity = 67, .m_length = 66, .m_data = "Cannot format file with early termination commands (e.g. `#exit`)."};
 static const lean_object* l_Lean_Fmt_mkModuleSyntax___closed__0 = (const lean_object*)&l_Lean_Fmt_mkModuleSyntax___closed__0_value;
-LEAN_EXPORT lean_object* l_Lean_Fmt_mkModuleSyntax(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l_Lean_Fmt_mkModuleSyntax(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_Fmt_mkModuleSyntax___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Fmt_findAbnormalTerminalCommand_x3f_spec__0(lean_object* v_as_35_, size_t v_sz_36_, size_t v_i_37_, lean_object* v_b_38_){
 _start:
 {
@@ -179,7 +184,7 @@ lean_dec_ref(v_stxs_69_);
 return v_res_70_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Fmt_mkModuleSyntax(lean_object* v_headerStx_72_, lean_object* v_cmdStxs_73_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Fmt_mkModuleSyntax(lean_object* v_headerStx_72_, lean_object* v_cmdStxs_73_){
 _start:
 {
 lean_object* v___x_74_; 
@@ -228,16 +233,16 @@ goto v_reusejp_81_;
 }
 v_reusejp_81_:
 {
-lean_object* v___x_83_; 
-v___x_83_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_83_, 0, v___x_82_);
-return v___x_83_;
+uint8_t v_tag_83_; 
+v_tag_83_ = 0;
+struct lean_results_1 _res = {v___x_82_, v_tag_83_};
+return _res;
 }
 }
 }
 else
 {
-lean_object* v___x_86_; lean_object* v___x_87_; lean_object* v___x_88_; lean_object* v___x_89_; lean_object* v___x_90_; lean_object* v___x_91_; lean_object* v___x_92_; lean_object* v___x_93_; lean_object* v___x_94_; lean_object* v___x_95_; 
+lean_object* v___x_86_; lean_object* v___x_87_; lean_object* v___x_88_; lean_object* v___x_89_; lean_object* v___x_90_; lean_object* v___x_91_; lean_object* v___x_92_; lean_object* v___x_93_; lean_object* v___x_94_; uint8_t v_tag_95_; 
 lean_dec(v___x_74_);
 v___x_86_ = ((lean_object*)(l_Lean_Fmt_moduleKind));
 v___x_87_ = ((lean_object*)(l_Lean_Fmt_cmdsKind));
@@ -254,10 +259,22 @@ v___x_94_ = lean_alloc_ctor(1, 3, 0);
 lean_ctor_set(v___x_94_, 0, v___x_88_);
 lean_ctor_set(v___x_94_, 1, v___x_86_);
 lean_ctor_set(v___x_94_, 2, v___x_93_);
-v___x_95_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_95_, 0, v___x_94_);
-return v___x_95_;
+v_tag_95_ = 1;
+struct lean_results_1 _res = {v___x_94_, v_tag_95_};
+return _res;
 }
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Fmt_mkModuleSyntax___boxed(lean_object* v_headerStx_96_, lean_object* v_cmdStxs_97_){
+_start:
+{
+lean_object* v_res_98_; 
+{
+struct lean_results_1 _res = l_Lean_Fmt_mkModuleSyntax(v_headerStx_96_, v_cmdStxs_97_);
+v_res_98_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_98_, 0, _res.v0);
+}
+return v_res_98_;
 }
 }
 lean_object* runtime_initialize_Lean_Fmt_FmtM_Error(uint8_t builtin);

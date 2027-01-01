@@ -65,7 +65,10 @@ partial def visitCode (code : Code .pure) : M (Code .pure) := do
         visitCode k
       else
         let some ctorInfo ← findStructCtorInfo? typeName | panic! "expected struct constructor"
-        let params ← mkFieldParamsForCtorType ctorInfo.type ctorInfo.numParams ctorInfo.numFields
+        let mut params ← mkFieldParamsForCtorType ctorInfo.type ctorInfo.numParams ctorInfo.numFields
+        -- The constructor type alone loses the type argument of a polymorphic field.
+        if params[i]!.type.isAny && !decl.type.isAny && !decl.type.isErased then
+          params := params.set! i (← params[i]!.update decl.type)
         let fvars := params.map (·.fvarId)
         modify fun s => { s with projMap := s.projMap.insert base fvars,
                                  fvarMap := s.fvarMap.insert decl.fvarId fvars[i]! }

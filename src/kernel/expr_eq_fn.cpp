@@ -6,6 +6,7 @@ Author: Leonardo de Moura
 */
 #include <vector>
 #include <memory>
+#include <optional>
 #include "runtime/alloc.h"
 #include "runtime/interrupt.h"
 #include "runtime/thread.h"
@@ -23,19 +24,26 @@ binder information attached to lambda and Pi expressions
 */
 template<bool CompareBinderInfo>
 class expr_eq_fn {
-    ptr_pair_set m_cache;
+    /* Most tests finish after a few nodes. Start remembering the pairs of shared subterms after this
+       number of nodes. A larger comparison may repeat some of the first ones, but no more than that. */
+    static constexpr size_t uncached_nodes = 32;
+    std::optional<ptr_pair_set> m_cache;
     size_t m_counter = 0;
-    bool check_cache(expr const & a, expr const & b) {
-        if (!is_shared(a) || !is_shared(b))
+
+    bool check_cache(b_obj_arg a, b_obj_arg b) {
+        if (lean_is_exclusive(a) || lean_is_exclusive(b))
             return false;
-        return !m_cache.insert(a.raw(), reinterpret_cast<uintptr_t>(b.raw()));
+        if (!m_cache) m_cache.emplace();
+        return !m_cache->insert(a, reinterpret_cast<uintptr_t>(b));
     }
-    bool apply(expr const & a, expr const & b) {
-        if (is_eqp(a, b))          return true;
-        if (hash(a) != hash(b))    return false;
-        return apply_core(a, b, false);
+    LEAN_ALWAYS_INLINE bool apply(b_obj_arg a, b_obj_arg b) {
+        // The cached data of structurally equal terms is the same. It includes the hash code.
+        return a == b || (get_data_core(a) == get_data_core(b) && apply_core(a, b));
     }
-    bool apply_core(expr const & a, expr const & b, bool root) {
+    __attribute__((noinline))
+    bool apply_core(b_obj_arg a_, b_obj_arg b_) {
+        expr const & a = TO_REF(expr, a_);
+        expr const & b = TO_REF(expr, b_);
         if (a.kind() != b.kind())  return false;
         switch (a.kind()) {
         case expr_kind::BVar: return bvar_idx(a) == bvar_idx(b);
@@ -45,7 +53,7 @@ class expr_eq_fn {
         case expr_kind::Sort: return sort_level(a) == sort_level(b);
         default: break;
         }
-        if (!root && check_cache(a, b)) {
+        if (m_counter >= uncached_nodes && check_cache(a_, b_)) {
             return true;
         }
         /*
@@ -63,41 +71,37 @@ class expr_eq_fn {
             lean_unreachable(); // LCOV_EXCL_LINE
         case expr_kind::MData:
             return
-                apply(mdata_expr(a), mdata_expr(b)) &&
+                apply(mdata_expr(a).raw(), mdata_expr(b).raw()) &&
                 mdata_data(a) == mdata_data(b);
         case expr_kind::Proj:
             return
-                apply(proj_expr(a), proj_expr(b)) &&
+                apply(proj_expr(a).raw(), proj_expr(b).raw()) &&
                 proj_sname(a) == proj_sname(b) &&
                 proj_idx(a) == proj_idx(b);
         case expr_kind::Const:
             return
                 const_name(a) == const_name(b) &&
-                compare(const_levels(a), const_levels(b), [](level const & l1, level const & l2) { return l1 == l2; });
-        case expr_kind::App: {
-            if (!apply(app_arg(a), app_arg(b))) return false;
-            expr const * curr_a = &app_fn(a);
-            expr const * curr_b = &app_fn(b);
+                const_levels(a) == const_levels(b);
+        case expr_kind::App:
             while (true) {
-                if (!is_app(*curr_a)) break;
-                if (!is_app(*curr_b)) return false;
-                if (!apply(app_arg(*curr_a), app_arg(*curr_b))) return false;
-                curr_a = &app_fn(*curr_a);
-                curr_b = &app_fn(*curr_b);
+                if (!apply(lean_ctor_get(a_, 1), lean_ctor_get(b_, 1))) return false;
+                a_ = lean_ctor_get(a_, 0);
+                b_ = lean_ctor_get(b_, 0);
+                if (a_ == b_) return true;
+                if (!is_app_core(a_)) return apply(a_, b_);
+                if (!is_app_core(b_)) return false;
             }
-            return apply(*curr_a, *curr_b);
-        }
         case expr_kind::Lambda: case expr_kind::Pi:
             return
-                apply(binding_domain(a), binding_domain(b)) &&
-                apply(binding_body(a), binding_body(b)) &&
+                apply(binding_domain(a).raw(), binding_domain(b).raw()) &&
+                apply(binding_body(a).raw(), binding_body(b).raw()) &&
                 (!CompareBinderInfo || binding_name(a) == binding_name(b)) &&
                 (!CompareBinderInfo || binding_info(a) == binding_info(b));
         case expr_kind::Let:
             return
-                apply(let_type(a), let_type(b)) &&
-                apply(let_value(a), let_value(b)) &&
-                apply(let_body(a), let_body(b)) &&
+                apply(let_type(a).raw(), let_type(b).raw()) &&
+                apply(let_value(a).raw(), let_value(b).raw()) &&
+                apply(let_body(a).raw(), let_body(b).raw()) &&
                 let_nondep(a) == let_nondep(b) &&
                 (!CompareBinderInfo || let_name(a) == let_name(b));
         }
@@ -111,35 +115,35 @@ public:
     // Keep the pair table out of the stack frame for trivial comparisons.
     __attribute__((noinline))
     static bool compare_root(expr const & a, expr const & b) {
-        return expr_eq_fn().apply_core(a, b, true);
+        return expr_eq_fn().apply_core(a.raw(), b.raw());
     }
 };
 
 bool is_equal(expr const & a, expr const & b, bool compare_binders) {
-    if (is_eqp(a, b))          return true;
-    if (hash(a) != hash(b))    return false;
+    if (is_eqp(a, b))               return true;
+    if (get_data(a) != get_data(b)) return false;
     return compare_binders ? expr_eq_fn<true>::compare_root(a, b) : expr_eq_fn<false>::compare_root(a, b);
 }
 
 extern "C" LEAN_EXPORT uint8 lean_expr_eqv(b_obj_arg a_, b_obj_arg b_) {
     expr const & a = TO_REF(expr, a_);
     expr const & b = TO_REF(expr, b_);
-    if (is_eqp(a, b))          return true;
-    if (hash(a) != hash(b))    return false;
+    if (is_eqp(a, b))               return true;
+    if (get_data(a) != get_data(b)) return false;
     return expr_eq_fn<false>::compare_root(a, b);
 }
 
 extern "C" LEAN_EXPORT uint8 lean_expr_equal(b_obj_arg a_, b_obj_arg b_) {
     expr const & a = TO_REF(expr, a_);
     expr const & b = TO_REF(expr, b_);
-    if (is_eqp(a, b))          return true;
-    if (hash(a) != hash(b))    return false;
+    if (is_eqp(a, b))               return true;
+    if (get_data(a) != get_data(b)) return false;
     return expr_eq_fn<true>::compare_root(a, b);
 }
 
 template<bool CompareBinderInfo>
 class budgeted_expr_eq_fn {
-    ptr_pair_set m_cache;
+    std::optional<ptr_pair_set> m_cache;
     size_t const m_initial_budget;
     size_t m_remaining;
     bool m_exhausted = false;
@@ -147,7 +151,8 @@ class budgeted_expr_eq_fn {
     bool check_cache(expr const & a, expr const & b) {
         if (!is_shared(a) || !is_shared(b))
             return false;
-        return !m_cache.insert(a.raw(), reinterpret_cast<uintptr_t>(b.raw()));
+        if (!m_cache) m_cache.emplace();
+        return !m_cache->insert(a.raw(), reinterpret_cast<uintptr_t>(b.raw()));
     }
 
     bool consume(size_t n = 1) {
@@ -239,9 +244,13 @@ class budgeted_expr_eq_fn {
         lean_unreachable(); // LCOV_EXCL_LINE
     }
 
-    bool apply(expr const & a, expr const & b, bool root = false) {
-        if (is_eqp(a, b))          return true;
-        if (hash(a) != hash(b))    return false;
+    bool apply(expr const & a, expr const & b) {
+        if (is_eqp(a, b))               return true;
+        if (get_data(a) != get_data(b)) return false;
+        return apply_core(a, b, false);
+    }
+
+    bool apply_core(expr const & a, expr const & b, bool root) {
         if (a.kind() != b.kind())  return false;
         switch (a.kind()) {
         case expr_kind::BVar: return bvar_idx(a) == bvar_idx(b);
@@ -274,12 +283,13 @@ class budgeted_expr_eq_fn {
         case expr_kind::Const:
             return
                 const_name(a) == const_name(b) &&
-                compare(const_levels(a), const_levels(b), [](level const & l1, level const & l2) { return l1 == l2; });
+                const_levels(a) == const_levels(b);
         case expr_kind::App: {
             if (!apply(app_arg(a), app_arg(b))) return false;
             expr const * curr_a = &app_fn(a);
             expr const * curr_b = &app_fn(b);
             while (true) {
+                if (is_eqp(*curr_a, *curr_b)) return true;
                 if (!is_app(*curr_a)) break;
                 if (!is_app(*curr_b)) return false;
                 if (!consume()) return false;
@@ -312,21 +322,34 @@ public:
         size_t consumed = m_initial_budget - m_remaining;
         if (consumed > 0) add_heartbeats(consumed);
     }
-    budgeted_eq_result operator()(expr const & a, expr const & b) {
-        if (apply(a, b, true)) return budgeted_eq_result::True;
-        return m_exhausted ? budgeted_eq_result::Exhausted : budgeted_eq_result::False;
+    // Keep the pair table out of the stack frame for trivial comparisons.
+    __attribute__((noinline))
+    static budgeted_eq_result compare_root(expr const & a, expr const & b, size_t budget) {
+        budgeted_expr_eq_fn cmp(budget);
+        if (cmp.apply_core(a, b, true)) return budgeted_eq_result::True;
+        return cmp.m_exhausted ? budgeted_eq_result::Exhausted : budgeted_eq_result::False;
     }
 };
 
 budgeted_eq_result is_equal_budgeted(expr const & a, expr const & b, size_t budget) {
-    return budgeted_expr_eq_fn<false>(budget)(a, b);
+    if (is_eqp(a, b))               return budgeted_eq_result::True;
+    if (get_data(a) != get_data(b)) return budgeted_eq_result::False;
+    return budgeted_expr_eq_fn<false>::compare_root(a, b, budget);
 }
 
-extern "C" LEAN_EXPORT uint8 lean_expr_eqv_budgeted(b_obj_arg a, b_obj_arg b, size_t budget) {
-    return static_cast<uint8>(is_equal_budgeted(TO_REF(expr, a), TO_REF(expr, b), budget));
+extern "C" LEAN_EXPORT uint8 lean_expr_eqv_budgeted(b_obj_arg a_, b_obj_arg b_, size_t budget) {
+    expr const & a = TO_REF(expr, a_);
+    expr const & b = TO_REF(expr, b_);
+    if (is_eqp(a, b))               return static_cast<uint8>(budgeted_eq_result::True);
+    if (get_data(a) != get_data(b)) return static_cast<uint8>(budgeted_eq_result::False);
+    return static_cast<uint8>(budgeted_expr_eq_fn<false>::compare_root(a, b, budget));
 }
 
-extern "C" LEAN_EXPORT uint8 lean_expr_equal_budgeted(b_obj_arg a, b_obj_arg b, size_t budget) {
-    return static_cast<uint8>(budgeted_expr_eq_fn<true>(budget)(TO_REF(expr, a), TO_REF(expr, b)));
+extern "C" LEAN_EXPORT uint8 lean_expr_equal_budgeted(b_obj_arg a_, b_obj_arg b_, size_t budget) {
+    expr const & a = TO_REF(expr, a_);
+    expr const & b = TO_REF(expr, b_);
+    if (is_eqp(a, b))               return static_cast<uint8>(budgeted_eq_result::True);
+    if (get_data(a) != get_data(b)) return static_cast<uint8>(budgeted_eq_result::False);
+    return static_cast<uint8>(budgeted_expr_eq_fn<true>::compare_root(a, b, budget));
 }
 }

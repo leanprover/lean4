@@ -69,7 +69,7 @@ instance {σ : Type} : MonadAttach (ST σ) where
   CanReturn x a := ∃ s s', x s = ⟨a, s'⟩
   attach x s := match h : x s with | ⟨a, s'⟩ => ⟨⟨a, s, s', h⟩, s'⟩
 
-inductive EST.Out (ε : Type) (σ : Type) (α : Type) where
+@[unbox] inductive EST.Out (ε : Type) (σ : Type) (α : Type) where
   | ok : α → ST.Internal.Void σ → EST.Out ε σ α
   | error : ε → ST.Internal.Void σ → EST.Out ε σ α
 
@@ -191,6 +191,12 @@ private noncomputable def inhabitedFromRef {σ α} (r : Ref σ α) : ST σ α :=
 opaque mkRef {σ α} (a : α) : ST σ (Ref σ α) := pure { ref := Classical.choice RefPointed.property, h := Nonempty.intro a }
 @[extern "lean_st_ref_get"]
 opaque Ref.get {σ α} (r : @& Ref σ α) : ST σ α := inhabitedFromRef r
+/--
+Compiler primitive for reading a single object field of the stored constructor.
+The field index must be valid and the field must have a boxed representation.
+-/
+@[extern "lean_st_ref_get_field"]
+unsafe opaque Ref.getField {σ α} (r : @& Ref σ α) (idx : UInt32) : ST σ NonScalar
 @[extern "lean_st_ref_swap"]
 opaque Ref.swap {σ α} (r : @& Ref σ α) (a : α) : ST σ α := inhabitedFromRef r
 @[extern "lean_st_ref_take"]

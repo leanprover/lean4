@@ -463,6 +463,50 @@ end
     | some v => whnfEasyCases v k
     | none   => return e
 
+/--
+Skips the leading lambdas of `e` that `e.betaRev revArgs (preserveMData := preserveMData)`
+consumes, where `sz` is `revArgs.size`.
+Returns the remaining body and the number of lambdas skipped.
+-/
+private def skipBetaRevLambdas (e : Expr) (sz : Nat) (preserveMData : Bool) (i : Nat := 0) : Expr × Nat :=
+  match e with
+  | .lam _ _ b _ => if i + 1 < sz then skipBetaRevLambdas b sz preserveMData (i+1) else (b, i+1)
+  | .mdata _ b => if preserveMData then (e, i) else skipBetaRevLambdas b sz preserveMData i
+  | _ => (e, i)
+
+/--
+Returns the value of `fInfo` at universe levels `us`, beta-reduced with `revArgs`.
+
+`betaRev` discards the binder domains of the lambdas it consumes. Thus, we skip these lambdas in
+the uninstantiated value, and only the remaining body needs the universe levels.
+- If the body does not contain universe level parameters, there is nothing to instantiate.
+  This is the case for projection functions.
+- If `instantiateValueLevelParams` has the value cached at `us`, we use it.
+- If it has the value cached at other universe levels, the levels of `fInfo` vary, which is common
+  when they contain universe metavariables. We instantiate only the body and keep the cached value.
+- Otherwise, we use `instantiateValueLevelParams`, which caches the instantiated value.
+-/
+private def unfoldCore (fInfo : ConstantInfo) (us : List Level) (revArgs : Array Expr) (preserveMData := false) : MetaM Expr := do
+  let sz := revArgs.size
+  if us.isEmpty || sz == 0 then
+    return (← instantiateValueLevelParams fInfo us).betaRev revArgs (preserveMData := preserveMData)
+  let (body, i) := skipBetaRevLambdas fInfo.value! sz preserveMData
+  let mut body := body
+  if body.hasLevelParam then
+    match (← getThe Core.State).cache.instLevelValue.find? fInfo.name with
+    | some (us', val) =>
+      if us == us' then
+        return val.betaRev revArgs (preserveMData := preserveMData)
+      body := body.instantiateLevelParams fInfo.levelParams us
+    | none =>
+      return (← instantiateValueLevelParams fInfo us).betaRev revArgs (preserveMData := preserveMData)
+  -- The remaining steps are the ones `betaRev` performs after skipping the lambdas.
+  if i == sz then
+    return body.instantiate revArgs
+  else
+    let n := sz - i
+    return Expr.mkAppRevRange (body.instantiateRange n sz revArgs) 0 n revArgs
+
 @[specialize] private def deltaDefinition (c : ConstantInfo) (lvls : List Level)
     (failK : Unit → MetaM α) (successK : Expr → MetaM α) : MetaM α := do
   if c.levelParams.length != lvls.length then
@@ -475,9 +519,7 @@ end
   if c.levelParams.length != lvls.length then
     failK ()
   else
-    let val ← instantiateValueLevelParams c lvls
-    let val := val.betaRev revArgs (preserveMData := preserveMData)
-    successK val
+    successK (← unfoldCore c lvls revArgs preserveMData)
 
 inductive ReduceMatcherResult where
   | reduced (val : Expr)
@@ -999,7 +1041,7 @@ private def deltaBetaCached (fInfo : ConstantInfo) (us : List Level) (e : Expr) 
     return r
   let r ← match c.old.find? key with
     | some r => pure r
-    | none => pure <| (← instantiateValueLevelParams fInfo us).betaRev e.getAppRevArgs
+    | none => unfoldCore fInfo us e.getAppRevArgs
   modifyUnfoldCache (·.insert key r)
   return r
 

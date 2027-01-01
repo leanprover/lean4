@@ -61,6 +61,7 @@ instance instMonadLiftBroadcastIO : MonadLift (EIO Broadcast.Error) IO where
 private structure Broadcast.Consumer (α : Type) where
   promise : IO.Promise Bool
   waiter : Option (Async.Waiter (Option α))
+  receiverId : Nat
 
 private def Broadcast.Consumer.resolve (c : Broadcast.Consumer α) (b : Bool) : BaseIO Unit :=
   c.promise.resolve b
@@ -318,7 +319,7 @@ private def getValueByPosition [Monad m] [MonadLiftT (ST IO.RealWorld) m]
   return some val
 
 /--
-Unsubscribes a `Receiver` from the `Bounded` channel.
+Unsubscribes a `Receiver` from the `Bounded` channel. Its pending receives resolve to `none`.
 -/
 private def unsubscribe (bd : Bounded.Receiver α) : IO Unit := do
   let id ← bd.state.atomically do
@@ -336,7 +337,23 @@ private def unsubscribe (bd : Bounded.Receiver α) : IO Unit := do
       currentSt ← get
       currentNext := currentNext + 1
 
-    set { currentSt with receivers := currentSt.receivers.erase bd.id }
+    let receivers := currentSt.receivers.erase bd.id
+
+    let waiters ← currentSt.waiters.filterM fun c => do
+      if c.receiverId == bd.id then
+        c.resolve false
+        return false
+      else
+        return true
+
+    -- Without receivers nothing frees another slot, so every blocked producer retries now.
+    let mut producers := currentSt.producers
+    if receivers.isEmpty then
+      for producer in producers.toArray do
+        producer.resolve true
+      producers := ∅
+
+    set { currentSt with receivers, waiters, producers }
 
     pure <| .ok ()
 
@@ -371,7 +388,7 @@ private partial def recv (ch : Bounded.Receiver α) : BaseIO (Task (Option α)) 
       return .pure none
     else
       let promise ← IO.Promise.new
-      modify fun st => { st with waiters := st.waiters.enqueue ⟨promise, none⟩ }
+      modify fun st => { st with waiters := st.waiters.enqueue ⟨promise, none, ch.id⟩ }
       BaseIO.bindTask promise.result? fun res => do
         if res.getD false then
           Bounded.Receiver.recv ch
@@ -395,8 +412,9 @@ private def recvReady'
   if st.closed then
     return true
 
+  -- An unsubscribed receiver yields `none` right away, as in `recv`.
   let some next := st.receivers.get? receiverId
-    | return false
+    | return true
 
   if st.size = 0 then
     return false
@@ -442,7 +460,7 @@ where
         waiter.race lose win
       else
         let promise ← IO.Promise.new
-        modify fun st => { st with waiters := st.waiters.enqueue ⟨promise, some waiter⟩ }
+        modify fun st => { st with waiters := st.waiters.enqueue ⟨promise, some waiter, ch.id⟩ }
 
         IO.chainTask promise.result? fun res? => do
           match res? with

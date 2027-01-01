@@ -31,7 +31,11 @@ lean_object* l_Lean_Parser_ident_parenthesizer___boxed(lean_object*, lean_object
 lean_object* l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_nonReservedSymbol_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_termParser(lean_object*);
 lean_object* l_Lean_Parser_checkColGe(lean_object*);
 lean_object* l_Lean_Parser_atomic(lean_object*);
@@ -45,7 +49,7 @@ extern lean_object* l_Lean_Parser_darrow;
 extern lean_object* l_Lean_Parser_Term_attrKind;
 lean_object* l_Lean_Parser_termParser_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Parenthesizer_checkColGe_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Lean_PrettyPrinter_formatterAttribute;
 lean_object* l_Lean_Parser_mkAntiquot_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_symbol_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -54,7 +58,7 @@ lean_object* l_Lean_Parser_ident_formatter___boxed(lean_object*, lean_object*, l
 lean_object* l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_nonReservedSymbol_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_leadingNode_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_PrettyPrinter_Formatter_orelse_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_PrettyPrinter_Formatter_orelse_formatter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_termParser_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Formatter_checkColGe_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_atomic_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -62,13 +66,13 @@ lean_object* l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed(lean_object
 lean_object* l_Lean_Parser_numLit_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_ppLine_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_many1Indent_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Lean_PrettyPrinter_parenthesizerAttribute;
 lean_object* l_Lean_Name_mkStr6(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_many_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_numLit_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_ppLine_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_many1Indent_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_sepBy1_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -78,10 +82,10 @@ lean_object* l_Lean_Parser_sepBy1_parenthesizer___boxed(lean_object*, lean_objec
 lean_object* l_Lean_Parser_darrow_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_Term_attrKind_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
-lean_object* l_Lean_Parser_addBuiltinLeadingParser(lean_object*, lean_object*, lean_object*, lean_object*);
+struct lean_results_1 l_Lean_Parser_addBuiltinLeadingParser(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Parser_many(lean_object*);
 lean_object* l_Lean_Parser_many_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_addBuiltinDocString(lean_object*, lean_object*);
+struct lean_results_1 l_Lean_addBuiltinDocString(lean_object*, lean_object*);
 static const lean_string_object l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isValue___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value;
 static const lean_string_object l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "Parser"};
@@ -538,11 +542,11 @@ static const lean_string_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lea
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___closed__0_value;
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___closed__0_value),LEAN_SCALAR_PTR_LITERAL(29, 69, 134, 125, 237, 175, 69, 70)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___closed__1 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___closed__1_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___boxed(lean_object*);
 static const lean_string_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 4113, .m_capacity = 4113, .m_length = 4059, .m_data = "The `grind_pattern` command can be used to manually select a pattern for theorem instantiation.\nEnabling the option `trace.grind.ematch.instance` causes `grind` to print a trace message for each\ntheorem instance it generates, which can be helpful when determining patterns.\n\nWhen multiple patterns are specified together, all of them must match in the current context before\n`grind` attempts to instantiate the theorem. This is referred to as a *multi-pattern*.\nThis is useful for theorems such as transitivity rules, where multiple premises must be simultaneously\npresent for the rule to apply.\n\nIn the following example, `R` is a transitive binary relation over `Int`.\n```\nopaque R : Int → Int → Prop\naxiom Rtrans {x y z : Int} : R x y → R y z → R x z\n```\nTo use the fact that `R` is transitive, `grind` must already be able to satisfy both premises.\nThis is represented using a multi-pattern:\n```\ngrind_pattern Rtrans => R x y, R y z\n\nexample {a b c d} : R a b → R b c → R c d → R a d := by\n  grind\n```\nThe multi-pattern `R x y`, `R y z` instructs `grind` to instantiate `Rtrans` only when both `R x y`\nand `R y z` are available in the context. In the example, `grind` applies `Rtrans` to derive `R a c`\nfrom `R a b` and `R b c`, and can then repeat the same reasoning to deduce `R a d` from `R a c` and\n`R c d`.\n\nYou can add constraints to restrict theorem instantiation. For example:\n```\ngrind_pattern extract_extract => (as.extract i j).extract k l where\n  as =/= #[]\n```\nThe constraint instructs `grind` to instantiate the theorem only if `as` is **not** definitionally equal\nto `#[]`.\n\n## Constraints\n\n- `x =/= term`: The term bound to `x` (one of the theorem parameters) is **not** definitionally equal to `term`.\n  The term may contain holes (i.e., `_`).\n\n- `x =\?= term`: The term bound to `x` is definitionally equal to `term`.\n  The term may contain holes (i.e., `_`).\n\n- `size x < n`: The term bound to `x` has size less than `n`. Implicit arguments\nand binder types are ignored when computing the size.\n\n- `depth x < n`: The term bound to `x` has depth less than `n`.\n\n- `is_ground x`: The term bound to `x` does not contain local variables or meta-variables.\n\n- `is_value x`: The term bound to `x` is a value. That is, it is a constructor fully applied to value arguments,\na literal (`Nat`, `Int`, `String`, etc.), or a lambda `fun x => t`.\n\n- `is_strict_value x`: Similar to `is_value`, but without lambdas.\n\n- `not_value x`: The term bound to `x` is a **not** value (see `is_value`).\n\n- `not_strict_value x`: Similar to `not_value`, but without lambdas.\n\n- `gen < n`: The theorem instance has generation less than `n`. Recall that each term is assigned a\ngeneration, and terms produced by theorem instantiation have a generation that is one greater than\nthe maximal generation of all the terms used to instantiate the theorem. This constraint complements\nthe `gen` option available in `grind`.\n\n- `max_insts < n`: A new instance is generated only if less than `n` instances have been generated so far.\n\n- `guard e`: The instantiation is delayed until `grind` learns that `e` is `true` in this state.\n\n- `check e`: Similar to `guard e`, but `grind` checks whether `e` is implied by its current state by\nassuming `¬ e` and trying to deduce an inconsistency.\n\n## Example\n\nConsider the following example where `f` is a monotonic function\n```\nopaque f : Nat → Nat\naxiom fMono : x ≤ y → f x ≤ f y\n```\nand you want to instruct `grind` to instantiate `fMono` for every pair of terms `f x` and `f y` when\n`x ≤ y` and `x` is **not** definitionally equal to `y`. You can use\n```\ngrind_pattern fMono => f x, f y where\n  guard x ≤ y\n  x =/= y\n```\nThen, in the following example, only three instances are generated.\n```\n/--\ntrace: [grind.ematch.instance] fMono: a ≤ f a → f a ≤ f (f a)\n[grind.ematch.instance] fMono: f a ≤ f (f a) → f (f a) ≤ f (f (f a))\n[grind.ematch.instance] fMono: a ≤ f (f a) → f a ≤ f (f (f a))\n-/\n#guard_msgs in\nexample : f b = f c → a ≤ f a → f (f a) ≤ f (f (f a)) := by\n  set_option trace.grind.ematch.instance true in\n  grind\n```"};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__4_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__5_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__0_value;
@@ -560,7 +564,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isValue_format
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__6 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__6_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__7_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__5_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__6_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__7 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__7_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isValue_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 10, .m_capacity = 10, .m_length = 9, .m_data = "formatter"};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value;
@@ -571,7 +575,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__1_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__1_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__4_value),LEAN_SCALAR_PTR_LITERAL(142, 127, 91, 31, 152, 192, 239, 0)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__1_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(175, 207, 54, 209, 125, 235, 59, 215)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__1 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__1_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__0_value;
@@ -581,7 +585,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isStrictValue_
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -590,7 +594,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(80, 167, 118, 192, 170, 54, 174, 22)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(241, 109, 181, 159, 253, 28, 20, 27)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__0_value;
@@ -600,7 +604,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notValue_forma
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notValue_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -609,7 +613,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(5, 180, 19, 60, 251, 16, 248, 4)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(24, 3, 137, 225, 191, 109, 15, 246)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__0_value;
@@ -619,7 +623,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notStrictValue
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -628,7 +632,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(36, 251, 19, 154, 122, 46, 102, 83)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(13, 181, 50, 148, 147, 18, 116, 120)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__0_value;
@@ -638,7 +642,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isGround_forma
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isGround_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -647,7 +651,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround___closed__0_value),LEAN_SCALAR_PTR_LITERAL(97, 99, 47, 57, 220, 158, 80, 177)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(12, 255, 184, 86, 170, 101, 94, 119)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__0_value;
@@ -667,7 +671,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_sizeLt_formatt
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__7 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__7_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__8_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__7_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__8 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__8_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -676,7 +680,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__0_value),LEAN_SCALAR_PTR_LITERAL(210, 251, 30, 194, 200, 196, 155, 146)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(155, 98, 91, 194, 218, 242, 81, 250)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__0_value;
@@ -686,7 +690,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_depthLt_format
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_depthLt_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -695,7 +699,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt___closed__0_value),LEAN_SCALAR_PTR_LITERAL(184, 13, 145, 164, 157, 20, 85, 11)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(233, 28, 63, 140, 60, 95, 49, 228)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__0_value;
@@ -705,7 +709,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_genLt_formatte
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_genLt_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -714,7 +718,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt___closed__0_value),LEAN_SCALAR_PTR_LITERAL(52, 6, 178, 35, 133, 139, 189, 47)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(189, 122, 227, 73, 240, 180, 209, 166)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__0_value;
@@ -724,7 +728,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_maxInsts_forma
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -733,7 +737,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__0_value),LEAN_SCALAR_PTR_LITERAL(148, 108, 68, 184, 240, 212, 209, 21)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(221, 64, 163, 182, 89, 157, 60, 238)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_guard___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_guard___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__0_value;
@@ -749,7 +753,7 @@ static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_guard_formatter___close
 static lean_object* l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__5;
 static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__6_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__6;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_guard_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -758,7 +762,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_guard___closed__0_value),LEAN_SCALAR_PTR_LITERAL(227, 187, 126, 138, 230, 109, 238, 75)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(182, 159, 37, 255, 126, 171, 5, 31)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_check___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_check___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__0_value;
@@ -768,7 +772,7 @@ static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_check_formatter___close
 static lean_object* l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__2;
 static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__3_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__3;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_check_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -777,7 +781,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_check___closed__0_value),LEAN_SCALAR_PTR_LITERAL(206, 211, 65, 46, 115, 168, 222, 235)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(239, 192, 36, 119, 203, 72, 32, 130)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__0_value;
@@ -791,7 +795,7 @@ static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___cl
 static lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__4;
 static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__5_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__5;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -800,7 +804,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__0_value),LEAN_SCALAR_PTR_LITERAL(183, 71, 120, 134, 181, 74, 206, 169)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(210, 110, 209, 235, 108, 250, 182, 90)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_defEq___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_defEq___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__0_value;
@@ -814,7 +818,7 @@ static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_defEq_formatter___close
 static lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__4;
 static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__5_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__5;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_defEq_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -823,7 +827,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_defEq___closed__0_value),LEAN_SCALAR_PTR_LITERAL(94, 16, 176, 15, 194, 80, 158, 173)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(31, 115, 19, 158, 125, 134, 158, 181)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___boxed(lean_object*);
 static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__0;
@@ -847,7 +851,7 @@ static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstr_formatter___clos
 static lean_object* l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__9;
 static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__10_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__10;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPatternCnstr_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_grindPatternCnstrs___closed__0_value),((lean_object*)&l_Lean_Parser_Command_grindPatternCnstrs___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__0_value;
@@ -861,7 +865,7 @@ static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstrs_formatter___clo
 static lean_object* l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__4;
 static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__5_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__5;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPatternCnstrs_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -869,7 +873,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0_value_aux_3 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0_value_aux_2),((lean_object*)&l_Lean_Parser_Command_grindPatternCnstrs___closed__0_value),LEAN_SCALAR_PTR_LITERAL(9, 242, 154, 125, 67, 48, 229, 39)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0_value_aux_3),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(196, 26, 141, 127, 162, 11, 105, 107)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_grindPattern_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_grindPattern___closed__0_value),((lean_object*)&l_Lean_Parser_Command_grindPattern___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_grindPattern_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_grindPattern_formatter___closed__0_value;
@@ -909,7 +913,7 @@ static lean_once_cell_t l_Lean_Parser_Command_grindPattern_formatter___closed__1
 static lean_object* l_Lean_Parser_Command_grindPattern_formatter___closed__17;
 static lean_once_cell_t l_Lean_Parser_Command_grindPattern_formatter___closed__18_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_grindPattern_formatter___closed__18;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPattern_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -917,7 +921,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0_value_aux_3 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0_value_aux_2),((lean_object*)&l_Lean_Parser_Command_grindPattern___closed__0_value),LEAN_SCALAR_PTR_LITERAL(231, 150, 72, 45, 239, 118, 187, 30)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0_value_aux_3),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(98, 200, 156, 71, 131, 6, 95, 148)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__4_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__5_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__0_value;
@@ -935,7 +939,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isValue_parent
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__6 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__6_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__7_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__5_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__6_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__7 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__7_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 14, .m_capacity = 14, .m_length = 13, .m_data = "parenthesizer"};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value;
@@ -946,7 +950,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__1_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__1_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__4_value),LEAN_SCALAR_PTR_LITERAL(142, 127, 91, 31, 152, 192, 239, 0)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__1_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(203, 84, 118, 176, 132, 117, 92, 26)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__1 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__1_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__0_value;
@@ -956,7 +960,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isStrictValue_
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -965,7 +969,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(80, 167, 118, 192, 170, 54, 174, 22)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(149, 173, 46, 61, 60, 73, 66, 33)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__0_value;
@@ -975,7 +979,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notValue_paren
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -984,7 +988,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(5, 180, 19, 60, 251, 16, 248, 4)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(228, 215, 233, 47, 129, 189, 148, 31)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__0_value;
@@ -994,7 +998,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notStrictValue
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1003,7 +1007,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(36, 251, 19, 154, 122, 46, 102, 83)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(25, 201, 71, 176, 97, 157, 208, 167)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__0_value;
@@ -1013,7 +1017,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isGround_paren
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1022,7 +1026,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isGround___closed__0_value),LEAN_SCALAR_PTR_LITERAL(97, 99, 47, 57, 220, 158, 80, 177)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(240, 251, 121, 136, 184, 127, 75, 18)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__0_value;
@@ -1042,7 +1046,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_sizeLt_parenth
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__7 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__7_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__8_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__7_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__8 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__8_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1051,7 +1055,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__0_value),LEAN_SCALAR_PTR_LITERAL(210, 251, 30, 194, 200, 196, 155, 146)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(63, 143, 129, 42, 205, 242, 84, 219)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__0_value;
@@ -1061,7 +1065,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_depthLt_parent
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1070,7 +1074,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_depthLt___closed__0_value),LEAN_SCALAR_PTR_LITERAL(184, 13, 145, 164, 157, 20, 85, 11)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(157, 14, 192, 203, 142, 140, 191, 180)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__0_value;
@@ -1080,7 +1084,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_genLt_parenthe
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1089,7 +1093,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_genLt___closed__0_value),LEAN_SCALAR_PTR_LITERAL(52, 6, 178, 35, 133, 139, 189, 47)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(201, 96, 46, 27, 86, 180, 255, 246)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__0_value;
@@ -1099,7 +1103,7 @@ static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_maxInsts_paren
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__2 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__2_value;
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__2_value)} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__3 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__3_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1108,7 +1112,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__0_value),LEAN_SCALAR_PTR_LITERAL(148, 108, 68, 184, 240, 212, 209, 21)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(169, 170, 99, 54, 1, 237, 179, 141)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_guard___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_guard___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__0_value;
@@ -1124,7 +1128,7 @@ static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___c
 static lean_object* l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__5;
 static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__6_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__6;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1133,7 +1137,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_guard___closed__0_value),LEAN_SCALAR_PTR_LITERAL(227, 187, 126, 138, 230, 109, 238, 75)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(154, 49, 6, 241, 143, 192, 236, 75)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_check___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_check___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__0_value;
@@ -1143,7 +1147,7 @@ static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___c
 static lean_object* l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__2;
 static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__3_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__3;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_check_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1152,9 +1156,9 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_check___closed__0_value),LEAN_SCALAR_PTR_LITERAL(206, 211, 65, 46, 115, 168, 222, 235)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(139, 211, 114, 23, 49, 18, 80, 102)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___lam__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___lam__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__0_value;
@@ -1166,7 +1170,7 @@ static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer_
 static lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__3;
 static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__4;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1175,7 +1179,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__0_value),LEAN_SCALAR_PTR_LITERAL(183, 71, 120, 134, 181, 74, 206, 169)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(222, 191, 130, 132, 64, 159, 49, 2)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_GrindCnstr_defEq___closed__0_value),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_defEq___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__0_value;
@@ -1187,7 +1191,7 @@ static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___c
 static lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__3;
 static lean_once_cell_t l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__4;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1196,7 +1200,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0_value_aux_4 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0_value_aux_3),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_defEq___closed__0_value),LEAN_SCALAR_PTR_LITERAL(94, 16, 176, 15, 194, 80, 158, 173)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0_value_aux_4),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(187, 110, 103, 183, 49, 129, 106, 221)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___boxed(lean_object*);
 static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__0;
@@ -1220,7 +1224,7 @@ static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___
 static lean_object* l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__9;
 static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__10_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__10;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPatternCnstr_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_grindPatternCnstrs___closed__0_value),((lean_object*)&l_Lean_Parser_Command_grindPatternCnstrs___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__0_value;
@@ -1236,7 +1240,7 @@ static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__
 static lean_object* l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__5;
 static lean_once_cell_t l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__6_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__6;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1244,7 +1248,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0_value_aux_3 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0_value_aux_2),((lean_object*)&l_Lean_Parser_Command_grindPatternCnstrs___closed__0_value),LEAN_SCALAR_PTR_LITERAL(9, 242, 154, 125, 67, 48, 229, 39)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0_value_aux_3),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(56, 64, 176, 27, 209, 1, 173, 199)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_grindPattern_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_grindPattern___closed__0_value),((lean_object*)&l_Lean_Parser_Command_grindPattern___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_grindPattern_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__0_value;
@@ -1284,7 +1288,7 @@ static lean_once_cell_t l_Lean_Parser_Command_grindPattern_parenthesizer___close
 static lean_object* l_Lean_Parser_Command_grindPattern_parenthesizer___closed__17;
 static lean_once_cell_t l_Lean_Parser_Command_grindPattern_parenthesizer___closed__18_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_grindPattern_parenthesizer___closed__18;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPattern_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1292,7 +1296,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0_value_aux_3 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0_value_aux_2),((lean_object*)&l_Lean_Parser_Command_grindPattern___closed__0_value),LEAN_SCALAR_PTR_LITERAL(231, 150, 72, 45, 239, 118, 187, 30)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0_value_aux_3),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(238, 120, 140, 196, 156, 187, 222, 74)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___boxed(lean_object*);
 static const lean_string_object l_Lean_Parser_Command_initGrindNorm___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 14, .m_capacity = 14, .m_length = 13, .m_data = "initGrindNorm"};
 static const lean_object* l_Lean_Parser_Command_initGrindNorm___closed__0 = (const lean_object*)&l_Lean_Parser_Command_initGrindNorm___closed__0_value;
@@ -1326,7 +1330,7 @@ static lean_object* l_Lean_Parser_Command_initGrindNorm___closed__12;
 static lean_once_cell_t l_Lean_Parser_Command_initGrindNorm___closed__13_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_Parser_Command_initGrindNorm___closed__13;
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_initGrindNorm_formatter___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_formatter___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_initGrindNorm___closed__0_value),((lean_object*)&l_Lean_Parser_Command_initGrindNorm___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_initGrindNorm_formatter___closed__0 = (const lean_object*)&l_Lean_Parser_Command_initGrindNorm_formatter___closed__0_value;
@@ -1344,7 +1348,7 @@ static const lean_closure_object l_Lean_Parser_Command_initGrindNorm_formatter__
 static const lean_object* l_Lean_Parser_Command_initGrindNorm_formatter___closed__6 = (const lean_object*)&l_Lean_Parser_Command_initGrindNorm_formatter___closed__6_value;
 static const lean_closure_object l_Lean_Parser_Command_initGrindNorm_formatter___closed__7_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_leadingNode_formatter___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_initGrindNorm___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_initGrindNorm_formatter___closed__6_value)} };
 static const lean_object* l_Lean_Parser_Command_initGrindNorm_formatter___closed__7 = (const lean_object*)&l_Lean_Parser_Command_initGrindNorm_formatter___closed__7_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_initGrindNorm_formatter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_formatter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1352,7 +1356,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0_value_aux_3 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0_value_aux_2),((lean_object*)&l_Lean_Parser_Command_initGrindNorm___closed__0_value),LEAN_SCALAR_PTR_LITERAL(252, 56, 244, 141, 180, 41, 47, 38)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0_value_aux_3),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__0_value),LEAN_SCALAR_PTR_LITERAL(213, 234, 40, 238, 223, 8, 255, 128)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___boxed(lean_object*);
 static const lean_closure_object l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*4, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Parser_mkAntiquot_parenthesizer___boxed, .m_arity = 9, .m_num_fixed = 4, .m_objs = {((lean_object*)&l_Lean_Parser_Command_initGrindNorm___closed__0_value),((lean_object*)&l_Lean_Parser_Command_initGrindNorm___closed__1_value),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__0 = (const lean_object*)&l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__0_value;
@@ -1370,7 +1374,7 @@ static const lean_closure_object l_Lean_Parser_Command_initGrindNorm_parenthesiz
 static const lean_object* l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__6 = (const lean_object*)&l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__6_value;
 static const lean_closure_object l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__7_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed, .m_arity = 8, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Lean_Parser_Command_initGrindNorm___closed__1_value),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__6_value)} };
 static const lean_object* l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__7 = (const lean_object*)&l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__7_value;
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_initGrindNorm_parenthesizer(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_parenthesizer___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0_value_aux_0),((lean_object*)&l_Lean_Parser_Command_GrindCnstr_isValue___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
@@ -1378,7 +1382,7 @@ static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0_value_aux_3 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0_value_aux_2),((lean_object*)&l_Lean_Parser_Command_initGrindNorm___closed__0_value),LEAN_SCALAR_PTR_LITERAL(252, 56, 244, 141, 180, 41, 47, 38)}};
 static const lean_ctor_object l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0_value_aux_3),((lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__0_value),LEAN_SCALAR_PTR_LITERAL(177, 224, 224, 121, 79, 210, 11, 33)}};
 static const lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0 = (const lean_object*)&l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9();
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9();
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___boxed(lean_object*);
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_isValue___closed__6(void){
 _start:
@@ -2877,2362 +2881,2571 @@ v___x_575_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern___closed__24, &l_
 return v___x_575_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1(){
 _start:
 {
-lean_object* v___x_580_; lean_object* v___x_581_; lean_object* v___x_582_; lean_object* v___x_583_; lean_object* v___x_584_; 
+lean_object* v___x_580_; lean_object* v___x_581_; lean_object* v___x_582_; lean_object* v___x_583_; 
 v___x_580_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___closed__1));
 v___x_581_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
 v___x_582_ = l_Lean_Parser_Command_grindPattern;
 v___x_583_ = lean_unsigned_to_nat(1000u);
-v___x_584_ = l_Lean_Parser_addBuiltinLeadingParser(v___x_580_, v___x_581_, v___x_582_, v___x_583_);
-return v___x_584_;
+return l_Lean_Parser_addBuiltinLeadingParser(v___x_580_, v___x_581_, v___x_582_, v___x_583_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___boxed(lean_object* v_a_585_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___boxed(lean_object* v_a_586_){
 _start:
 {
-lean_object* v_res_586_; 
-v_res_586_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1();
-return v_res_586_;
+lean_object* v_res_587_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1();
+v_res_587_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_587_, 0, _res.v0);
+}
+return v_res_587_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3(){
 _start:
 {
-lean_object* v___x_589_; lean_object* v___x_590_; lean_object* v___x_591_; 
-v___x_589_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
-v___x_590_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3___closed__0));
-v___x_591_ = l_Lean_addBuiltinDocString(v___x_589_, v___x_590_);
-return v___x_591_;
+lean_object* v___x_590_; lean_object* v___x_591_; 
+v___x_590_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
+v___x_591_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3___closed__0));
+return l_Lean_addBuiltinDocString(v___x_590_, v___x_591_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3___boxed(lean_object* v_a_592_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3___boxed(lean_object* v_a_594_){
 _start:
 {
-lean_object* v_res_593_; 
-v_res_593_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3();
-return v_res_593_;
+lean_object* v_res_595_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3();
+v_res_595_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_595_, 0, _res.v0);
+}
+return v_res_595_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_formatter(lean_object* v_a_620_, lean_object* v_a_621_, lean_object* v_a_622_, lean_object* v_a_623_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isValue_formatter(lean_object* v_a_622_, lean_object* v_a_623_, lean_object* v_a_624_, lean_object* v_a_625_){
 _start:
 {
-lean_object* v___x_625_; lean_object* v___x_626_; lean_object* v___x_627_; 
-v___x_625_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__0));
-v___x_626_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__7));
-v___x_627_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_625_, v___x_626_, v_a_620_, v_a_621_, v_a_622_, v_a_623_);
-return v___x_627_;
+lean_object* v___x_627_; lean_object* v___x_628_; 
+v___x_627_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__0));
+v___x_628_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__7));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_627_, v___x_628_, v_a_622_, v_a_623_, v_a_624_, v_a_625_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_formatter___boxed(lean_object* v_a_628_, lean_object* v_a_629_, lean_object* v_a_630_, lean_object* v_a_631_, lean_object* v_a_632_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_formatter___boxed(lean_object* v_a_631_, lean_object* v_a_632_, lean_object* v_a_633_, lean_object* v_a_634_, lean_object* v_a_635_){
 _start:
 {
-lean_object* v_res_633_; 
-v_res_633_ = l_Lean_Parser_Command_GrindCnstr_isValue_formatter(v_a_628_, v_a_629_, v_a_630_, v_a_631_);
-lean_dec(v_a_631_);
-lean_dec_ref(v_a_630_);
-lean_dec(v_a_629_);
-lean_dec_ref(v_a_628_);
-return v_res_633_;
+lean_object* v_res_636_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_isValue_formatter(v_a_631_, v_a_632_, v_a_633_, v_a_634_);
+v_res_636_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_636_, 0, _res.v0);
+}
+lean_dec(v_a_634_);
+lean_dec_ref(v_a_633_);
+lean_dec(v_a_632_);
+lean_dec_ref(v_a_631_);
+return v_res_636_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7(){
 _start:
 {
-lean_object* v___x_643_; lean_object* v___x_644_; lean_object* v___x_645_; lean_object* v___x_646_; lean_object* v___x_647_; 
-v___x_643_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_644_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue___closed__5));
-v___x_645_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__1));
-v___x_646_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___boxed), 5, 0);
-v___x_647_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_643_, v___x_644_, v___x_645_, v___x_646_);
-return v___x_647_;
+lean_object* v___x_646_; lean_object* v___x_647_; lean_object* v___x_648_; lean_object* v___x_649_; 
+v___x_646_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_647_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue___closed__5));
+v___x_648_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___closed__1));
+v___x_649_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_646_, v___x_647_, v___x_648_, v___x_649_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___boxed(lean_object* v_a_648_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___boxed(lean_object* v_a_652_){
 _start:
 {
-lean_object* v_res_649_; 
-v_res_649_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7();
-return v_res_649_;
+lean_object* v_res_653_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7();
+v_res_653_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_653_, 0, _res.v0);
+}
+return v_res_653_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter(lean_object* v_a_668_, lean_object* v_a_669_, lean_object* v_a_670_, lean_object* v_a_671_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter(lean_object* v_a_672_, lean_object* v_a_673_, lean_object* v_a_674_, lean_object* v_a_675_){
 _start:
 {
-lean_object* v___x_673_; lean_object* v___x_674_; lean_object* v___x_675_; 
-v___x_673_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__0));
-v___x_674_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__3));
-v___x_675_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_673_, v___x_674_, v_a_668_, v_a_669_, v_a_670_, v_a_671_);
-return v___x_675_;
+lean_object* v___x_677_; lean_object* v___x_678_; 
+v___x_677_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__0));
+v___x_678_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___closed__3));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_677_, v___x_678_, v_a_672_, v_a_673_, v_a_674_, v_a_675_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___boxed(lean_object* v_a_676_, lean_object* v_a_677_, lean_object* v_a_678_, lean_object* v_a_679_, lean_object* v_a_680_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___boxed(lean_object* v_a_681_, lean_object* v_a_682_, lean_object* v_a_683_, lean_object* v_a_684_, lean_object* v_a_685_){
 _start:
 {
-lean_object* v_res_681_; 
-v_res_681_ = l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter(v_a_676_, v_a_677_, v_a_678_, v_a_679_);
-lean_dec(v_a_679_);
-lean_dec_ref(v_a_678_);
-lean_dec(v_a_677_);
-lean_dec_ref(v_a_676_);
-return v_res_681_;
+lean_object* v_res_686_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter(v_a_681_, v_a_682_, v_a_683_, v_a_684_);
+v_res_686_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_686_, 0, _res.v0);
+}
+lean_dec(v_a_684_);
+lean_dec_ref(v_a_683_);
+lean_dec(v_a_682_);
+lean_dec_ref(v_a_681_);
+return v_res_686_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11(){
 _start:
 {
-lean_object* v___x_690_; lean_object* v___x_691_; lean_object* v___x_692_; lean_object* v___x_693_; lean_object* v___x_694_; 
-v___x_690_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_691_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__1));
-v___x_692_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0));
-v___x_693_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___boxed), 5, 0);
-v___x_694_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_690_, v___x_691_, v___x_692_, v___x_693_);
-return v___x_694_;
+lean_object* v___x_695_; lean_object* v___x_696_; lean_object* v___x_697_; lean_object* v___x_698_; 
+v___x_695_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_696_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__1));
+v___x_697_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___closed__0));
+v___x_698_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_695_, v___x_696_, v___x_697_, v___x_698_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___boxed(lean_object* v_a_695_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___boxed(lean_object* v_a_701_){
 _start:
 {
-lean_object* v_res_696_; 
-v_res_696_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11();
-return v_res_696_;
+lean_object* v_res_702_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11();
+v_res_702_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_702_, 0, _res.v0);
+}
+return v_res_702_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_formatter(lean_object* v_a_715_, lean_object* v_a_716_, lean_object* v_a_717_, lean_object* v_a_718_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notValue_formatter(lean_object* v_a_721_, lean_object* v_a_722_, lean_object* v_a_723_, lean_object* v_a_724_){
 _start:
 {
-lean_object* v___x_720_; lean_object* v___x_721_; lean_object* v___x_722_; 
-v___x_720_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__0));
-v___x_721_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__3));
-v___x_722_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_720_, v___x_721_, v_a_715_, v_a_716_, v_a_717_, v_a_718_);
-return v___x_722_;
+lean_object* v___x_726_; lean_object* v___x_727_; 
+v___x_726_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__0));
+v___x_727_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue_formatter___closed__3));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_726_, v___x_727_, v_a_721_, v_a_722_, v_a_723_, v_a_724_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_formatter___boxed(lean_object* v_a_723_, lean_object* v_a_724_, lean_object* v_a_725_, lean_object* v_a_726_, lean_object* v_a_727_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_formatter___boxed(lean_object* v_a_730_, lean_object* v_a_731_, lean_object* v_a_732_, lean_object* v_a_733_, lean_object* v_a_734_){
 _start:
 {
-lean_object* v_res_728_; 
-v_res_728_ = l_Lean_Parser_Command_GrindCnstr_notValue_formatter(v_a_723_, v_a_724_, v_a_725_, v_a_726_);
-lean_dec(v_a_726_);
-lean_dec_ref(v_a_725_);
-lean_dec(v_a_724_);
-lean_dec_ref(v_a_723_);
-return v_res_728_;
+lean_object* v_res_735_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_notValue_formatter(v_a_730_, v_a_731_, v_a_732_, v_a_733_);
+v_res_735_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_735_, 0, _res.v0);
+}
+lean_dec(v_a_733_);
+lean_dec_ref(v_a_732_);
+lean_dec(v_a_731_);
+lean_dec_ref(v_a_730_);
+return v_res_735_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15(){
 _start:
 {
-lean_object* v___x_737_; lean_object* v___x_738_; lean_object* v___x_739_; lean_object* v___x_740_; lean_object* v___x_741_; 
-v___x_737_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_738_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue___closed__1));
-v___x_739_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0));
-v___x_740_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notValue_formatter___boxed), 5, 0);
-v___x_741_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_737_, v___x_738_, v___x_739_, v___x_740_);
-return v___x_741_;
+lean_object* v___x_744_; lean_object* v___x_745_; lean_object* v___x_746_; lean_object* v___x_747_; 
+v___x_744_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_745_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue___closed__1));
+v___x_746_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___closed__0));
+v___x_747_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notValue_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_744_, v___x_745_, v___x_746_, v___x_747_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___boxed(lean_object* v_a_742_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___boxed(lean_object* v_a_750_){
 _start:
 {
-lean_object* v_res_743_; 
-v_res_743_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15();
-return v_res_743_;
+lean_object* v_res_751_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15();
+v_res_751_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_751_, 0, _res.v0);
+}
+return v_res_751_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter(lean_object* v_a_762_, lean_object* v_a_763_, lean_object* v_a_764_, lean_object* v_a_765_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter(lean_object* v_a_770_, lean_object* v_a_771_, lean_object* v_a_772_, lean_object* v_a_773_){
 _start:
 {
-lean_object* v___x_767_; lean_object* v___x_768_; lean_object* v___x_769_; 
-v___x_767_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__0));
-v___x_768_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__3));
-v___x_769_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_767_, v___x_768_, v_a_762_, v_a_763_, v_a_764_, v_a_765_);
-return v___x_769_;
+lean_object* v___x_775_; lean_object* v___x_776_; 
+v___x_775_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__0));
+v___x_776_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___closed__3));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_775_, v___x_776_, v_a_770_, v_a_771_, v_a_772_, v_a_773_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___boxed(lean_object* v_a_770_, lean_object* v_a_771_, lean_object* v_a_772_, lean_object* v_a_773_, lean_object* v_a_774_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___boxed(lean_object* v_a_779_, lean_object* v_a_780_, lean_object* v_a_781_, lean_object* v_a_782_, lean_object* v_a_783_){
 _start:
 {
-lean_object* v_res_775_; 
-v_res_775_ = l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter(v_a_770_, v_a_771_, v_a_772_, v_a_773_);
-lean_dec(v_a_773_);
-lean_dec_ref(v_a_772_);
-lean_dec(v_a_771_);
-lean_dec_ref(v_a_770_);
-return v_res_775_;
+lean_object* v_res_784_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter(v_a_779_, v_a_780_, v_a_781_, v_a_782_);
+v_res_784_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_784_, 0, _res.v0);
+}
+lean_dec(v_a_782_);
+lean_dec_ref(v_a_781_);
+lean_dec(v_a_780_);
+lean_dec_ref(v_a_779_);
+return v_res_784_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19(){
 _start:
 {
-lean_object* v___x_784_; lean_object* v___x_785_; lean_object* v___x_786_; lean_object* v___x_787_; lean_object* v___x_788_; 
-v___x_784_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_785_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__1));
-v___x_786_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0));
-v___x_787_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___boxed), 5, 0);
-v___x_788_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_784_, v___x_785_, v___x_786_, v___x_787_);
-return v___x_788_;
+lean_object* v___x_793_; lean_object* v___x_794_; lean_object* v___x_795_; lean_object* v___x_796_; 
+v___x_793_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_794_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__1));
+v___x_795_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___closed__0));
+v___x_796_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_793_, v___x_794_, v___x_795_, v___x_796_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___boxed(lean_object* v_a_789_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___boxed(lean_object* v_a_799_){
 _start:
 {
-lean_object* v_res_790_; 
-v_res_790_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19();
-return v_res_790_;
+lean_object* v_res_800_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19();
+v_res_800_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_800_, 0, _res.v0);
+}
+return v_res_800_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_formatter(lean_object* v_a_809_, lean_object* v_a_810_, lean_object* v_a_811_, lean_object* v_a_812_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isGround_formatter(lean_object* v_a_819_, lean_object* v_a_820_, lean_object* v_a_821_, lean_object* v_a_822_){
 _start:
 {
-lean_object* v___x_814_; lean_object* v___x_815_; lean_object* v___x_816_; 
-v___x_814_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__0));
-v___x_815_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__3));
-v___x_816_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_814_, v___x_815_, v_a_809_, v_a_810_, v_a_811_, v_a_812_);
-return v___x_816_;
+lean_object* v___x_824_; lean_object* v___x_825_; 
+v___x_824_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__0));
+v___x_825_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround_formatter___closed__3));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_824_, v___x_825_, v_a_819_, v_a_820_, v_a_821_, v_a_822_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_formatter___boxed(lean_object* v_a_817_, lean_object* v_a_818_, lean_object* v_a_819_, lean_object* v_a_820_, lean_object* v_a_821_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_formatter___boxed(lean_object* v_a_828_, lean_object* v_a_829_, lean_object* v_a_830_, lean_object* v_a_831_, lean_object* v_a_832_){
 _start:
 {
-lean_object* v_res_822_; 
-v_res_822_ = l_Lean_Parser_Command_GrindCnstr_isGround_formatter(v_a_817_, v_a_818_, v_a_819_, v_a_820_);
-lean_dec(v_a_820_);
-lean_dec_ref(v_a_819_);
-lean_dec(v_a_818_);
-lean_dec_ref(v_a_817_);
-return v_res_822_;
+lean_object* v_res_833_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_isGround_formatter(v_a_828_, v_a_829_, v_a_830_, v_a_831_);
+v_res_833_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_833_, 0, _res.v0);
+}
+lean_dec(v_a_831_);
+lean_dec_ref(v_a_830_);
+lean_dec(v_a_829_);
+lean_dec_ref(v_a_828_);
+return v_res_833_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23(){
 _start:
 {
-lean_object* v___x_831_; lean_object* v___x_832_; lean_object* v___x_833_; lean_object* v___x_834_; lean_object* v___x_835_; 
-v___x_831_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_832_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround___closed__1));
-v___x_833_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0));
-v___x_834_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isGround_formatter___boxed), 5, 0);
-v___x_835_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_831_, v___x_832_, v___x_833_, v___x_834_);
-return v___x_835_;
+lean_object* v___x_842_; lean_object* v___x_843_; lean_object* v___x_844_; lean_object* v___x_845_; 
+v___x_842_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_843_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround___closed__1));
+v___x_844_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___closed__0));
+v___x_845_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isGround_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_842_, v___x_843_, v___x_844_, v___x_845_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___boxed(lean_object* v_a_836_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___boxed(lean_object* v_a_848_){
 _start:
 {
-lean_object* v_res_837_; 
-v_res_837_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23();
-return v_res_837_;
+lean_object* v_res_849_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23();
+v_res_849_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_849_, 0, _res.v0);
+}
+return v_res_849_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter(lean_object* v_a_868_, lean_object* v_a_869_, lean_object* v_a_870_, lean_object* v_a_871_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter(lean_object* v_a_880_, lean_object* v_a_881_, lean_object* v_a_882_, lean_object* v_a_883_){
 _start:
 {
-lean_object* v___x_873_; lean_object* v___x_874_; lean_object* v___x_875_; 
-v___x_873_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__0));
-v___x_874_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__8));
-v___x_875_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_873_, v___x_874_, v_a_868_, v_a_869_, v_a_870_, v_a_871_);
-return v___x_875_;
+lean_object* v___x_885_; lean_object* v___x_886_; 
+v___x_885_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__0));
+v___x_886_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___closed__8));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_885_, v___x_886_, v_a_880_, v_a_881_, v_a_882_, v_a_883_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___boxed(lean_object* v_a_876_, lean_object* v_a_877_, lean_object* v_a_878_, lean_object* v_a_879_, lean_object* v_a_880_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___boxed(lean_object* v_a_889_, lean_object* v_a_890_, lean_object* v_a_891_, lean_object* v_a_892_, lean_object* v_a_893_){
 _start:
 {
-lean_object* v_res_881_; 
-v_res_881_ = l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter(v_a_876_, v_a_877_, v_a_878_, v_a_879_);
-lean_dec(v_a_879_);
-lean_dec_ref(v_a_878_);
-lean_dec(v_a_877_);
-lean_dec_ref(v_a_876_);
-return v_res_881_;
+lean_object* v_res_894_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter(v_a_889_, v_a_890_, v_a_891_, v_a_892_);
+v_res_894_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_894_, 0, _res.v0);
+}
+lean_dec(v_a_892_);
+lean_dec_ref(v_a_891_);
+lean_dec(v_a_890_);
+lean_dec_ref(v_a_889_);
+return v_res_894_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27(){
 _start:
 {
-lean_object* v___x_890_; lean_object* v___x_891_; lean_object* v___x_892_; lean_object* v___x_893_; lean_object* v___x_894_; 
-v___x_890_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_891_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__1));
-v___x_892_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0));
-v___x_893_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___boxed), 5, 0);
-v___x_894_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_890_, v___x_891_, v___x_892_, v___x_893_);
-return v___x_894_;
+lean_object* v___x_903_; lean_object* v___x_904_; lean_object* v___x_905_; lean_object* v___x_906_; 
+v___x_903_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_904_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__1));
+v___x_905_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___closed__0));
+v___x_906_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_903_, v___x_904_, v___x_905_, v___x_906_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___boxed(lean_object* v_a_895_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___boxed(lean_object* v_a_909_){
 _start:
 {
-lean_object* v_res_896_; 
-v_res_896_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27();
-return v_res_896_;
+lean_object* v_res_910_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27();
+v_res_910_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_910_, 0, _res.v0);
+}
+return v_res_910_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_formatter(lean_object* v_a_915_, lean_object* v_a_916_, lean_object* v_a_917_, lean_object* v_a_918_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_depthLt_formatter(lean_object* v_a_929_, lean_object* v_a_930_, lean_object* v_a_931_, lean_object* v_a_932_){
 _start:
 {
-lean_object* v___x_920_; lean_object* v___x_921_; lean_object* v___x_922_; 
-v___x_920_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__0));
-v___x_921_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__3));
-v___x_922_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_920_, v___x_921_, v_a_915_, v_a_916_, v_a_917_, v_a_918_);
-return v___x_922_;
+lean_object* v___x_934_; lean_object* v___x_935_; 
+v___x_934_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__0));
+v___x_935_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___closed__3));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_934_, v___x_935_, v_a_929_, v_a_930_, v_a_931_, v_a_932_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___boxed(lean_object* v_a_923_, lean_object* v_a_924_, lean_object* v_a_925_, lean_object* v_a_926_, lean_object* v_a_927_){
-_start:
-{
-lean_object* v_res_928_; 
-v_res_928_ = l_Lean_Parser_Command_GrindCnstr_depthLt_formatter(v_a_923_, v_a_924_, v_a_925_, v_a_926_);
-lean_dec(v_a_926_);
-lean_dec_ref(v_a_925_);
-lean_dec(v_a_924_);
-lean_dec_ref(v_a_923_);
-return v_res_928_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31(){
-_start:
-{
-lean_object* v___x_937_; lean_object* v___x_938_; lean_object* v___x_939_; lean_object* v___x_940_; lean_object* v___x_941_; 
-v___x_937_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_938_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt___closed__1));
-v___x_939_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0));
-v___x_940_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___boxed), 5, 0);
-v___x_941_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_937_, v___x_938_, v___x_939_, v___x_940_);
-return v___x_941_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___boxed(lean_object* v_a_942_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___boxed(lean_object* v_a_938_, lean_object* v_a_939_, lean_object* v_a_940_, lean_object* v_a_941_, lean_object* v_a_942_){
 _start:
 {
 lean_object* v_res_943_; 
-v_res_943_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31();
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_depthLt_formatter(v_a_938_, v_a_939_, v_a_940_, v_a_941_);
+v_res_943_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_943_, 0, _res.v0);
+}
+lean_dec(v_a_941_);
+lean_dec_ref(v_a_940_);
+lean_dec(v_a_939_);
+lean_dec_ref(v_a_938_);
 return v_res_943_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_formatter(lean_object* v_a_962_, lean_object* v_a_963_, lean_object* v_a_964_, lean_object* v_a_965_){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31(){
 _start:
 {
-lean_object* v___x_967_; lean_object* v___x_968_; lean_object* v___x_969_; 
-v___x_967_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__0));
-v___x_968_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__3));
-v___x_969_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_967_, v___x_968_, v_a_962_, v_a_963_, v_a_964_, v_a_965_);
-return v___x_969_;
+lean_object* v___x_952_; lean_object* v___x_953_; lean_object* v___x_954_; lean_object* v___x_955_; 
+v___x_952_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_953_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt___closed__1));
+v___x_954_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___closed__0));
+v___x_955_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_952_, v___x_953_, v___x_954_, v___x_955_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_formatter___boxed(lean_object* v_a_970_, lean_object* v_a_971_, lean_object* v_a_972_, lean_object* v_a_973_, lean_object* v_a_974_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___boxed(lean_object* v_a_958_){
 _start:
 {
-lean_object* v_res_975_; 
-v_res_975_ = l_Lean_Parser_Command_GrindCnstr_genLt_formatter(v_a_970_, v_a_971_, v_a_972_, v_a_973_);
-lean_dec(v_a_973_);
-lean_dec_ref(v_a_972_);
-lean_dec(v_a_971_);
-lean_dec_ref(v_a_970_);
-return v_res_975_;
+lean_object* v_res_959_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31();
+v_res_959_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_959_, 0, _res.v0);
+}
+return v_res_959_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35(){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_genLt_formatter(lean_object* v_a_978_, lean_object* v_a_979_, lean_object* v_a_980_, lean_object* v_a_981_){
 _start:
 {
-lean_object* v___x_984_; lean_object* v___x_985_; lean_object* v___x_986_; lean_object* v___x_987_; lean_object* v___x_988_; 
-v___x_984_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_985_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt___closed__1));
-v___x_986_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0));
-v___x_987_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_genLt_formatter___boxed), 5, 0);
-v___x_988_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_984_, v___x_985_, v___x_986_, v___x_987_);
-return v___x_988_;
+lean_object* v___x_983_; lean_object* v___x_984_; 
+v___x_983_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__0));
+v___x_984_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt_formatter___closed__3));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_983_, v___x_984_, v_a_978_, v_a_979_, v_a_980_, v_a_981_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___boxed(lean_object* v_a_989_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_formatter___boxed(lean_object* v_a_987_, lean_object* v_a_988_, lean_object* v_a_989_, lean_object* v_a_990_, lean_object* v_a_991_){
 _start:
 {
-lean_object* v_res_990_; 
-v_res_990_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35();
-return v_res_990_;
+lean_object* v_res_992_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_genLt_formatter(v_a_987_, v_a_988_, v_a_989_, v_a_990_);
+v_res_992_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_992_, 0, _res.v0);
+}
+lean_dec(v_a_990_);
+lean_dec_ref(v_a_989_);
+lean_dec(v_a_988_);
+lean_dec_ref(v_a_987_);
+return v_res_992_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter(lean_object* v_a_1009_, lean_object* v_a_1010_, lean_object* v_a_1011_, lean_object* v_a_1012_){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35(){
 _start:
 {
-lean_object* v___x_1014_; lean_object* v___x_1015_; lean_object* v___x_1016_; 
-v___x_1014_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__0));
-v___x_1015_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__3));
-v___x_1016_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1014_, v___x_1015_, v_a_1009_, v_a_1010_, v_a_1011_, v_a_1012_);
-return v___x_1016_;
+lean_object* v___x_1001_; lean_object* v___x_1002_; lean_object* v___x_1003_; lean_object* v___x_1004_; 
+v___x_1001_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_1002_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt___closed__1));
+v___x_1003_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___closed__0));
+v___x_1004_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_genLt_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1001_, v___x_1002_, v___x_1003_, v___x_1004_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___boxed(lean_object* v_a_1017_, lean_object* v_a_1018_, lean_object* v_a_1019_, lean_object* v_a_1020_, lean_object* v_a_1021_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___boxed(lean_object* v_a_1007_){
 _start:
 {
-lean_object* v_res_1022_; 
-v_res_1022_ = l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter(v_a_1017_, v_a_1018_, v_a_1019_, v_a_1020_);
-lean_dec(v_a_1020_);
-lean_dec_ref(v_a_1019_);
-lean_dec(v_a_1018_);
-lean_dec_ref(v_a_1017_);
-return v_res_1022_;
+lean_object* v_res_1008_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35();
+v_res_1008_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1008_, 0, _res.v0);
+}
+return v_res_1008_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39(){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter(lean_object* v_a_1027_, lean_object* v_a_1028_, lean_object* v_a_1029_, lean_object* v_a_1030_){
 _start:
 {
-lean_object* v___x_1031_; lean_object* v___x_1032_; lean_object* v___x_1033_; lean_object* v___x_1034_; lean_object* v___x_1035_; 
-v___x_1031_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_1032_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__1));
-v___x_1033_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0));
-v___x_1034_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___boxed), 5, 0);
-v___x_1035_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1031_, v___x_1032_, v___x_1033_, v___x_1034_);
-return v___x_1035_;
+lean_object* v___x_1032_; lean_object* v___x_1033_; 
+v___x_1032_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__0));
+v___x_1033_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___closed__3));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1032_, v___x_1033_, v_a_1027_, v_a_1028_, v_a_1029_, v_a_1030_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___boxed(lean_object* v_a_1036_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___boxed(lean_object* v_a_1036_, lean_object* v_a_1037_, lean_object* v_a_1038_, lean_object* v_a_1039_, lean_object* v_a_1040_){
 _start:
 {
-lean_object* v_res_1037_; 
-v_res_1037_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39();
-return v_res_1037_;
+lean_object* v_res_1041_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter(v_a_1036_, v_a_1037_, v_a_1038_, v_a_1039_);
+v_res_1041_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1041_, 0, _res.v0);
+}
+lean_dec(v_a_1039_);
+lean_dec_ref(v_a_1038_);
+lean_dec(v_a_1037_);
+lean_dec_ref(v_a_1036_);
+return v_res_1041_;
+}
+}
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39(){
+_start:
+{
+lean_object* v___x_1050_; lean_object* v___x_1051_; lean_object* v___x_1052_; lean_object* v___x_1053_; 
+v___x_1050_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_1051_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__1));
+v___x_1052_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___closed__0));
+v___x_1053_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1050_, v___x_1051_, v___x_1052_, v___x_1053_);
+}
+}
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___boxed(lean_object* v_a_1056_){
+_start:
+{
+lean_object* v_res_1057_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39();
+v_res_1057_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1057_, 0, _res.v0);
+}
+return v_res_1057_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4(void){
 _start:
 {
-lean_object* v___x_1054_; lean_object* v___x_1055_; lean_object* v___x_1056_; 
-v___x_1054_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__3));
-v___x_1055_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_checkColGe_formatter___boxed), 5, 0);
-v___x_1056_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1056_, 0, v___x_1055_);
-lean_closure_set(v___x_1056_, 1, v___x_1054_);
-return v___x_1056_;
+lean_object* v___x_1074_; lean_object* v___x_1075_; lean_object* v___x_1076_; 
+v___x_1074_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__3));
+v___x_1075_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_checkColGe_formatter___boxed), 5, 0);
+v___x_1076_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1076_, 0, v___x_1075_);
+lean_closure_set(v___x_1076_, 1, v___x_1074_);
+return v___x_1076_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__5(void){
 _start:
 {
-lean_object* v___x_1057_; lean_object* v___x_1058_; lean_object* v___x_1059_; 
-v___x_1057_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4);
-v___x_1058_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__1));
-v___x_1059_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1059_, 0, v___x_1058_);
-lean_closure_set(v___x_1059_, 1, v___x_1057_);
-return v___x_1059_;
+lean_object* v___x_1077_; lean_object* v___x_1078_; lean_object* v___x_1079_; 
+v___x_1077_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4);
+v___x_1078_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__1));
+v___x_1079_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1079_, 0, v___x_1078_);
+lean_closure_set(v___x_1079_, 1, v___x_1077_);
+return v___x_1079_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__6(void){
 _start:
 {
-lean_object* v___x_1060_; lean_object* v___x_1061_; lean_object* v___x_1062_; lean_object* v___x_1063_; 
-v___x_1060_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__5, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__5_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__5);
-v___x_1061_ = lean_unsigned_to_nat(1024u);
-v___x_1062_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard___closed__1));
-v___x_1063_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
-lean_closure_set(v___x_1063_, 0, v___x_1062_);
-lean_closure_set(v___x_1063_, 1, v___x_1061_);
-lean_closure_set(v___x_1063_, 2, v___x_1060_);
-return v___x_1063_;
+lean_object* v___x_1080_; lean_object* v___x_1081_; lean_object* v___x_1082_; lean_object* v___x_1083_; 
+v___x_1080_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__5, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__5_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__5);
+v___x_1081_ = lean_unsigned_to_nat(1024u);
+v___x_1082_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard___closed__1));
+v___x_1083_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
+lean_closure_set(v___x_1083_, 0, v___x_1082_);
+lean_closure_set(v___x_1083_, 1, v___x_1081_);
+lean_closure_set(v___x_1083_, 2, v___x_1080_);
+return v___x_1083_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_formatter(lean_object* v_a_1064_, lean_object* v_a_1065_, lean_object* v_a_1066_, lean_object* v_a_1067_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_guard_formatter(lean_object* v_a_1084_, lean_object* v_a_1085_, lean_object* v_a_1086_, lean_object* v_a_1087_){
 _start:
 {
-lean_object* v___x_1069_; lean_object* v___x_1070_; lean_object* v___x_1071_; 
-v___x_1069_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__0));
-v___x_1070_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__6, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__6_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__6);
-v___x_1071_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1069_, v___x_1070_, v_a_1064_, v_a_1065_, v_a_1066_, v_a_1067_);
-return v___x_1071_;
+lean_object* v___x_1089_; lean_object* v___x_1090_; 
+v___x_1089_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__0));
+v___x_1090_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__6, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__6_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__6);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1089_, v___x_1090_, v_a_1084_, v_a_1085_, v_a_1086_, v_a_1087_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_formatter___boxed(lean_object* v_a_1072_, lean_object* v_a_1073_, lean_object* v_a_1074_, lean_object* v_a_1075_, lean_object* v_a_1076_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_formatter___boxed(lean_object* v_a_1093_, lean_object* v_a_1094_, lean_object* v_a_1095_, lean_object* v_a_1096_, lean_object* v_a_1097_){
 _start:
 {
-lean_object* v_res_1077_; 
-v_res_1077_ = l_Lean_Parser_Command_GrindCnstr_guard_formatter(v_a_1072_, v_a_1073_, v_a_1074_, v_a_1075_);
-lean_dec(v_a_1075_);
-lean_dec_ref(v_a_1074_);
-lean_dec(v_a_1073_);
-lean_dec_ref(v_a_1072_);
-return v_res_1077_;
+lean_object* v_res_1098_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_guard_formatter(v_a_1093_, v_a_1094_, v_a_1095_, v_a_1096_);
+v_res_1098_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1098_, 0, _res.v0);
+}
+lean_dec(v_a_1096_);
+lean_dec_ref(v_a_1095_);
+lean_dec(v_a_1094_);
+lean_dec_ref(v_a_1093_);
+return v_res_1098_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43(){
 _start:
 {
-lean_object* v___x_1086_; lean_object* v___x_1087_; lean_object* v___x_1088_; lean_object* v___x_1089_; lean_object* v___x_1090_; 
-v___x_1086_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_1087_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard___closed__1));
-v___x_1088_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0));
-v___x_1089_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___boxed), 5, 0);
-v___x_1090_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1086_, v___x_1087_, v___x_1088_, v___x_1089_);
-return v___x_1090_;
+lean_object* v___x_1107_; lean_object* v___x_1108_; lean_object* v___x_1109_; lean_object* v___x_1110_; 
+v___x_1107_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_1108_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard___closed__1));
+v___x_1109_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___closed__0));
+v___x_1110_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1107_, v___x_1108_, v___x_1109_, v___x_1110_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___boxed(lean_object* v_a_1091_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___boxed(lean_object* v_a_1113_){
 _start:
 {
-lean_object* v_res_1092_; 
-v_res_1092_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43();
-return v_res_1092_;
+lean_object* v_res_1114_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43();
+v_res_1114_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1114_, 0, _res.v0);
+}
+return v_res_1114_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__2(void){
 _start:
 {
-lean_object* v___x_1104_; lean_object* v___x_1105_; lean_object* v___x_1106_; 
-v___x_1104_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4);
-v___x_1105_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__1));
-v___x_1106_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1106_, 0, v___x_1105_);
-lean_closure_set(v___x_1106_, 1, v___x_1104_);
-return v___x_1106_;
+lean_object* v___x_1126_; lean_object* v___x_1127_; lean_object* v___x_1128_; 
+v___x_1126_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4);
+v___x_1127_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__1));
+v___x_1128_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1128_, 0, v___x_1127_);
+lean_closure_set(v___x_1128_, 1, v___x_1126_);
+return v___x_1128_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__3(void){
 _start:
 {
-lean_object* v___x_1107_; lean_object* v___x_1108_; lean_object* v___x_1109_; lean_object* v___x_1110_; 
-v___x_1107_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__2, &l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__2_once, _init_l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__2);
-v___x_1108_ = lean_unsigned_to_nat(1024u);
-v___x_1109_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check___closed__1));
-v___x_1110_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
-lean_closure_set(v___x_1110_, 0, v___x_1109_);
-lean_closure_set(v___x_1110_, 1, v___x_1108_);
-lean_closure_set(v___x_1110_, 2, v___x_1107_);
-return v___x_1110_;
+lean_object* v___x_1129_; lean_object* v___x_1130_; lean_object* v___x_1131_; lean_object* v___x_1132_; 
+v___x_1129_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__2, &l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__2_once, _init_l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__2);
+v___x_1130_ = lean_unsigned_to_nat(1024u);
+v___x_1131_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check___closed__1));
+v___x_1132_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
+lean_closure_set(v___x_1132_, 0, v___x_1131_);
+lean_closure_set(v___x_1132_, 1, v___x_1130_);
+lean_closure_set(v___x_1132_, 2, v___x_1129_);
+return v___x_1132_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_formatter(lean_object* v_a_1111_, lean_object* v_a_1112_, lean_object* v_a_1113_, lean_object* v_a_1114_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_check_formatter(lean_object* v_a_1133_, lean_object* v_a_1134_, lean_object* v_a_1135_, lean_object* v_a_1136_){
 _start:
 {
-lean_object* v___x_1116_; lean_object* v___x_1117_; lean_object* v___x_1118_; 
-v___x_1116_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__0));
-v___x_1117_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__3, &l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__3_once, _init_l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__3);
-v___x_1118_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1116_, v___x_1117_, v_a_1111_, v_a_1112_, v_a_1113_, v_a_1114_);
-return v___x_1118_;
+lean_object* v___x_1138_; lean_object* v___x_1139_; 
+v___x_1138_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__0));
+v___x_1139_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__3, &l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__3_once, _init_l_Lean_Parser_Command_GrindCnstr_check_formatter___closed__3);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1138_, v___x_1139_, v_a_1133_, v_a_1134_, v_a_1135_, v_a_1136_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_formatter___boxed(lean_object* v_a_1119_, lean_object* v_a_1120_, lean_object* v_a_1121_, lean_object* v_a_1122_, lean_object* v_a_1123_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_formatter___boxed(lean_object* v_a_1142_, lean_object* v_a_1143_, lean_object* v_a_1144_, lean_object* v_a_1145_, lean_object* v_a_1146_){
 _start:
 {
-lean_object* v_res_1124_; 
-v_res_1124_ = l_Lean_Parser_Command_GrindCnstr_check_formatter(v_a_1119_, v_a_1120_, v_a_1121_, v_a_1122_);
-lean_dec(v_a_1122_);
-lean_dec_ref(v_a_1121_);
-lean_dec(v_a_1120_);
-lean_dec_ref(v_a_1119_);
-return v_res_1124_;
+lean_object* v_res_1147_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_check_formatter(v_a_1142_, v_a_1143_, v_a_1144_, v_a_1145_);
+v_res_1147_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1147_, 0, _res.v0);
+}
+lean_dec(v_a_1145_);
+lean_dec_ref(v_a_1144_);
+lean_dec(v_a_1143_);
+lean_dec_ref(v_a_1142_);
+return v_res_1147_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47(){
 _start:
 {
-lean_object* v___x_1133_; lean_object* v___x_1134_; lean_object* v___x_1135_; lean_object* v___x_1136_; lean_object* v___x_1137_; 
-v___x_1133_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_1134_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check___closed__1));
-v___x_1135_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0));
-v___x_1136_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_check_formatter___boxed), 5, 0);
-v___x_1137_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1133_, v___x_1134_, v___x_1135_, v___x_1136_);
-return v___x_1137_;
+lean_object* v___x_1156_; lean_object* v___x_1157_; lean_object* v___x_1158_; lean_object* v___x_1159_; 
+v___x_1156_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_1157_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check___closed__1));
+v___x_1158_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___closed__0));
+v___x_1159_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_check_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1156_, v___x_1157_, v___x_1158_, v___x_1159_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___boxed(lean_object* v_a_1138_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___boxed(lean_object* v_a_1162_){
 _start:
 {
-lean_object* v_res_1139_; 
-v_res_1139_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47();
-return v_res_1139_;
+lean_object* v_res_1163_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47();
+v_res_1163_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1163_, 0, _res.v0);
+}
+return v_res_1163_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__4(void){
 _start:
 {
-lean_object* v___x_1154_; lean_object* v___x_1155_; lean_object* v___x_1156_; 
-v___x_1154_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4);
-v___x_1155_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__3));
-v___x_1156_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1156_, 0, v___x_1155_);
-lean_closure_set(v___x_1156_, 1, v___x_1154_);
-return v___x_1156_;
+lean_object* v___x_1178_; lean_object* v___x_1179_; lean_object* v___x_1180_; 
+v___x_1178_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4);
+v___x_1179_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__3));
+v___x_1180_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1180_, 0, v___x_1179_);
+lean_closure_set(v___x_1180_, 1, v___x_1178_);
+return v___x_1180_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__5(void){
 _start:
 {
-lean_object* v___x_1157_; lean_object* v___x_1158_; lean_object* v___x_1159_; lean_object* v___x_1160_; 
-v___x_1157_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__4);
-v___x_1158_ = lean_unsigned_to_nat(1024u);
-v___x_1159_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1));
-v___x_1160_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
-lean_closure_set(v___x_1160_, 0, v___x_1159_);
-lean_closure_set(v___x_1160_, 1, v___x_1158_);
-lean_closure_set(v___x_1160_, 2, v___x_1157_);
-return v___x_1160_;
+lean_object* v___x_1181_; lean_object* v___x_1182_; lean_object* v___x_1183_; lean_object* v___x_1184_; 
+v___x_1181_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__4);
+v___x_1182_ = lean_unsigned_to_nat(1024u);
+v___x_1183_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1));
+v___x_1184_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
+lean_closure_set(v___x_1184_, 0, v___x_1183_);
+lean_closure_set(v___x_1184_, 1, v___x_1182_);
+lean_closure_set(v___x_1184_, 2, v___x_1181_);
+return v___x_1184_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter(lean_object* v_a_1161_, lean_object* v_a_1162_, lean_object* v_a_1163_, lean_object* v_a_1164_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter(lean_object* v_a_1185_, lean_object* v_a_1186_, lean_object* v_a_1187_, lean_object* v_a_1188_){
 _start:
 {
-lean_object* v___x_1166_; lean_object* v___x_1167_; lean_object* v___x_1168_; 
-v___x_1166_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__0));
-v___x_1167_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__5, &l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__5_once, _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__5);
-v___x_1168_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1166_, v___x_1167_, v_a_1161_, v_a_1162_, v_a_1163_, v_a_1164_);
-return v___x_1168_;
+lean_object* v___x_1190_; lean_object* v___x_1191_; 
+v___x_1190_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__0));
+v___x_1191_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__5, &l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__5_once, _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___closed__5);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1190_, v___x_1191_, v_a_1185_, v_a_1186_, v_a_1187_, v_a_1188_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___boxed(lean_object* v_a_1169_, lean_object* v_a_1170_, lean_object* v_a_1171_, lean_object* v_a_1172_, lean_object* v_a_1173_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___boxed(lean_object* v_a_1194_, lean_object* v_a_1195_, lean_object* v_a_1196_, lean_object* v_a_1197_, lean_object* v_a_1198_){
 _start:
 {
-lean_object* v_res_1174_; 
-v_res_1174_ = l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter(v_a_1169_, v_a_1170_, v_a_1171_, v_a_1172_);
-lean_dec(v_a_1172_);
-lean_dec_ref(v_a_1171_);
-lean_dec(v_a_1170_);
-lean_dec_ref(v_a_1169_);
-return v_res_1174_;
+lean_object* v_res_1199_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter(v_a_1194_, v_a_1195_, v_a_1196_, v_a_1197_);
+v_res_1199_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1199_, 0, _res.v0);
+}
+lean_dec(v_a_1197_);
+lean_dec_ref(v_a_1196_);
+lean_dec(v_a_1195_);
+lean_dec_ref(v_a_1194_);
+return v_res_1199_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51(){
 _start:
 {
-lean_object* v___x_1183_; lean_object* v___x_1184_; lean_object* v___x_1185_; lean_object* v___x_1186_; lean_object* v___x_1187_; 
-v___x_1183_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_1184_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1));
-v___x_1185_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0));
-v___x_1186_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___boxed), 5, 0);
-v___x_1187_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1183_, v___x_1184_, v___x_1185_, v___x_1186_);
-return v___x_1187_;
+lean_object* v___x_1208_; lean_object* v___x_1209_; lean_object* v___x_1210_; lean_object* v___x_1211_; 
+v___x_1208_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_1209_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1));
+v___x_1210_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___closed__0));
+v___x_1211_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1208_, v___x_1209_, v___x_1210_, v___x_1211_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___boxed(lean_object* v_a_1188_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___boxed(lean_object* v_a_1214_){
 _start:
 {
-lean_object* v_res_1189_; 
-v_res_1189_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51();
-return v_res_1189_;
+lean_object* v_res_1215_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51();
+v_res_1215_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1215_, 0, _res.v0);
+}
+return v_res_1215_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__4(void){
 _start:
 {
-lean_object* v___x_1204_; lean_object* v___x_1205_; lean_object* v___x_1206_; 
-v___x_1204_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4);
-v___x_1205_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__3));
-v___x_1206_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1206_, 0, v___x_1205_);
-lean_closure_set(v___x_1206_, 1, v___x_1204_);
-return v___x_1206_;
+lean_object* v___x_1230_; lean_object* v___x_1231_; lean_object* v___x_1232_; 
+v___x_1230_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_formatter___closed__4);
+v___x_1231_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__3));
+v___x_1232_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1232_, 0, v___x_1231_);
+lean_closure_set(v___x_1232_, 1, v___x_1230_);
+return v___x_1232_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__5(void){
 _start:
 {
-lean_object* v___x_1207_; lean_object* v___x_1208_; lean_object* v___x_1209_; lean_object* v___x_1210_; 
-v___x_1207_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__4);
-v___x_1208_ = lean_unsigned_to_nat(1024u);
-v___x_1209_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq___closed__1));
-v___x_1210_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
-lean_closure_set(v___x_1210_, 0, v___x_1209_);
-lean_closure_set(v___x_1210_, 1, v___x_1208_);
-lean_closure_set(v___x_1210_, 2, v___x_1207_);
-return v___x_1210_;
+lean_object* v___x_1233_; lean_object* v___x_1234_; lean_object* v___x_1235_; lean_object* v___x_1236_; 
+v___x_1233_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__4, &l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__4);
+v___x_1234_ = lean_unsigned_to_nat(1024u);
+v___x_1235_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq___closed__1));
+v___x_1236_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
+lean_closure_set(v___x_1236_, 0, v___x_1235_);
+lean_closure_set(v___x_1236_, 1, v___x_1234_);
+lean_closure_set(v___x_1236_, 2, v___x_1233_);
+return v___x_1236_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_formatter(lean_object* v_a_1211_, lean_object* v_a_1212_, lean_object* v_a_1213_, lean_object* v_a_1214_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_defEq_formatter(lean_object* v_a_1237_, lean_object* v_a_1238_, lean_object* v_a_1239_, lean_object* v_a_1240_){
 _start:
 {
-lean_object* v___x_1216_; lean_object* v___x_1217_; lean_object* v___x_1218_; 
-v___x_1216_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__0));
-v___x_1217_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__5, &l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__5_once, _init_l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__5);
-v___x_1218_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1216_, v___x_1217_, v_a_1211_, v_a_1212_, v_a_1213_, v_a_1214_);
-return v___x_1218_;
+lean_object* v___x_1242_; lean_object* v___x_1243_; 
+v___x_1242_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__0));
+v___x_1243_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__5, &l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__5_once, _init_l_Lean_Parser_Command_GrindCnstr_defEq_formatter___closed__5);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1242_, v___x_1243_, v_a_1237_, v_a_1238_, v_a_1239_, v_a_1240_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_formatter___boxed(lean_object* v_a_1219_, lean_object* v_a_1220_, lean_object* v_a_1221_, lean_object* v_a_1222_, lean_object* v_a_1223_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_formatter___boxed(lean_object* v_a_1246_, lean_object* v_a_1247_, lean_object* v_a_1248_, lean_object* v_a_1249_, lean_object* v_a_1250_){
 _start:
 {
-lean_object* v_res_1224_; 
-v_res_1224_ = l_Lean_Parser_Command_GrindCnstr_defEq_formatter(v_a_1219_, v_a_1220_, v_a_1221_, v_a_1222_);
-lean_dec(v_a_1222_);
-lean_dec_ref(v_a_1221_);
-lean_dec(v_a_1220_);
-lean_dec_ref(v_a_1219_);
-return v_res_1224_;
+lean_object* v_res_1251_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_defEq_formatter(v_a_1246_, v_a_1247_, v_a_1248_, v_a_1249_);
+v_res_1251_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1251_, 0, _res.v0);
+}
+lean_dec(v_a_1249_);
+lean_dec_ref(v_a_1248_);
+lean_dec(v_a_1247_);
+lean_dec_ref(v_a_1246_);
+return v_res_1251_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55(){
 _start:
 {
-lean_object* v___x_1233_; lean_object* v___x_1234_; lean_object* v___x_1235_; lean_object* v___x_1236_; lean_object* v___x_1237_; 
-v___x_1233_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_1234_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq___closed__1));
-v___x_1235_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0));
-v___x_1236_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_defEq_formatter___boxed), 5, 0);
-v___x_1237_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1233_, v___x_1234_, v___x_1235_, v___x_1236_);
-return v___x_1237_;
+lean_object* v___x_1260_; lean_object* v___x_1261_; lean_object* v___x_1262_; lean_object* v___x_1263_; 
+v___x_1260_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_1261_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq___closed__1));
+v___x_1262_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___closed__0));
+v___x_1263_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_defEq_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1260_, v___x_1261_, v___x_1262_, v___x_1263_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___boxed(lean_object* v_a_1238_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___boxed(lean_object* v_a_1266_){
 _start:
 {
-lean_object* v_res_1239_; 
-v_res_1239_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55();
-return v_res_1239_;
+lean_object* v_res_1267_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55();
+v_res_1267_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1267_, 0, _res.v0);
+}
+return v_res_1267_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__0(void){
 _start:
 {
-lean_object* v___x_1240_; lean_object* v___x_1241_; lean_object* v___x_1242_; 
-v___x_1240_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_defEq_formatter___boxed), 5, 0);
-v___x_1241_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___boxed), 5, 0);
-v___x_1242_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1242_, 0, v___x_1241_);
-lean_closure_set(v___x_1242_, 1, v___x_1240_);
-return v___x_1242_;
+lean_object* v___x_1268_; lean_object* v___x_1269_; lean_object* v___x_1270_; 
+v___x_1268_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_defEq_formatter___boxed), 5, 0);
+v___x_1269_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_formatter___boxed), 5, 0);
+v___x_1270_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1270_, 0, v___x_1269_);
+lean_closure_set(v___x_1270_, 1, v___x_1268_);
+return v___x_1270_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__1(void){
 _start:
 {
-lean_object* v___x_1243_; lean_object* v___x_1244_; lean_object* v___x_1245_; 
-v___x_1243_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__0, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__0_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__0);
-v___x_1244_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_check_formatter___boxed), 5, 0);
-v___x_1245_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1245_, 0, v___x_1244_);
-lean_closure_set(v___x_1245_, 1, v___x_1243_);
-return v___x_1245_;
+lean_object* v___x_1271_; lean_object* v___x_1272_; lean_object* v___x_1273_; 
+v___x_1271_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__0, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__0_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__0);
+v___x_1272_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_check_formatter___boxed), 5, 0);
+v___x_1273_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1273_, 0, v___x_1272_);
+lean_closure_set(v___x_1273_, 1, v___x_1271_);
+return v___x_1273_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__2(void){
 _start:
 {
-lean_object* v___x_1246_; lean_object* v___x_1247_; lean_object* v___x_1248_; 
-v___x_1246_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__1, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__1_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__1);
-v___x_1247_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___boxed), 5, 0);
-v___x_1248_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1248_, 0, v___x_1247_);
-lean_closure_set(v___x_1248_, 1, v___x_1246_);
-return v___x_1248_;
+lean_object* v___x_1274_; lean_object* v___x_1275_; lean_object* v___x_1276_; 
+v___x_1274_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__1, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__1_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__1);
+v___x_1275_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_guard_formatter___boxed), 5, 0);
+v___x_1276_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1276_, 0, v___x_1275_);
+lean_closure_set(v___x_1276_, 1, v___x_1274_);
+return v___x_1276_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__3(void){
 _start:
 {
-lean_object* v___x_1249_; lean_object* v___x_1250_; lean_object* v___x_1251_; 
-v___x_1249_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__2, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__2_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__2);
-v___x_1250_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___boxed), 5, 0);
-v___x_1251_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1251_, 0, v___x_1250_);
-lean_closure_set(v___x_1251_, 1, v___x_1249_);
-return v___x_1251_;
+lean_object* v___x_1277_; lean_object* v___x_1278_; lean_object* v___x_1279_; 
+v___x_1277_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__2, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__2_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__2);
+v___x_1278_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_formatter___boxed), 5, 0);
+v___x_1279_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1279_, 0, v___x_1278_);
+lean_closure_set(v___x_1279_, 1, v___x_1277_);
+return v___x_1279_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__4(void){
 _start:
 {
-lean_object* v___x_1252_; lean_object* v___x_1253_; lean_object* v___x_1254_; 
-v___x_1252_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__3, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__3_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__3);
-v___x_1253_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_genLt_formatter___boxed), 5, 0);
-v___x_1254_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1254_, 0, v___x_1253_);
-lean_closure_set(v___x_1254_, 1, v___x_1252_);
-return v___x_1254_;
+lean_object* v___x_1280_; lean_object* v___x_1281_; lean_object* v___x_1282_; 
+v___x_1280_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__3, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__3_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__3);
+v___x_1281_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_genLt_formatter___boxed), 5, 0);
+v___x_1282_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1282_, 0, v___x_1281_);
+lean_closure_set(v___x_1282_, 1, v___x_1280_);
+return v___x_1282_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__5(void){
 _start:
 {
-lean_object* v___x_1255_; lean_object* v___x_1256_; lean_object* v___x_1257_; 
-v___x_1255_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__4, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__4_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__4);
-v___x_1256_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___boxed), 5, 0);
-v___x_1257_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1257_, 0, v___x_1256_);
-lean_closure_set(v___x_1257_, 1, v___x_1255_);
-return v___x_1257_;
+lean_object* v___x_1283_; lean_object* v___x_1284_; lean_object* v___x_1285_; 
+v___x_1283_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__4, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__4_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__4);
+v___x_1284_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_depthLt_formatter___boxed), 5, 0);
+v___x_1285_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1285_, 0, v___x_1284_);
+lean_closure_set(v___x_1285_, 1, v___x_1283_);
+return v___x_1285_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__6(void){
 _start:
 {
-lean_object* v___x_1258_; lean_object* v___x_1259_; lean_object* v___x_1260_; 
-v___x_1258_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__5, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__5_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__5);
-v___x_1259_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___boxed), 5, 0);
-v___x_1260_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1260_, 0, v___x_1259_);
-lean_closure_set(v___x_1260_, 1, v___x_1258_);
-return v___x_1260_;
+lean_object* v___x_1286_; lean_object* v___x_1287_; lean_object* v___x_1288_; 
+v___x_1286_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__5, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__5_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__5);
+v___x_1287_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_formatter___boxed), 5, 0);
+v___x_1288_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1288_, 0, v___x_1287_);
+lean_closure_set(v___x_1288_, 1, v___x_1286_);
+return v___x_1288_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__7(void){
 _start:
 {
-lean_object* v___x_1261_; lean_object* v___x_1262_; lean_object* v___x_1263_; 
-v___x_1261_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__6, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__6_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__6);
-v___x_1262_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isGround_formatter___boxed), 5, 0);
-v___x_1263_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1263_, 0, v___x_1262_);
-lean_closure_set(v___x_1263_, 1, v___x_1261_);
-return v___x_1263_;
+lean_object* v___x_1289_; lean_object* v___x_1290_; lean_object* v___x_1291_; 
+v___x_1289_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__6, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__6_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__6);
+v___x_1290_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isGround_formatter___boxed), 5, 0);
+v___x_1291_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1291_, 0, v___x_1290_);
+lean_closure_set(v___x_1291_, 1, v___x_1289_);
+return v___x_1291_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__8(void){
 _start:
 {
-lean_object* v___x_1264_; lean_object* v___x_1265_; lean_object* v___x_1266_; 
-v___x_1264_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__7, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__7_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__7);
-v___x_1265_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___boxed), 5, 0);
-v___x_1266_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1266_, 0, v___x_1265_);
-lean_closure_set(v___x_1266_, 1, v___x_1264_);
-return v___x_1266_;
+lean_object* v___x_1292_; lean_object* v___x_1293_; lean_object* v___x_1294_; 
+v___x_1292_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__7, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__7_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__7);
+v___x_1293_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter___boxed), 5, 0);
+v___x_1294_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1294_, 0, v___x_1293_);
+lean_closure_set(v___x_1294_, 1, v___x_1292_);
+return v___x_1294_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__9(void){
 _start:
 {
-lean_object* v___x_1267_; lean_object* v___x_1268_; lean_object* v___x_1269_; 
-v___x_1267_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__8, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__8_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__8);
-v___x_1268_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notValue_formatter___boxed), 5, 0);
-v___x_1269_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1269_, 0, v___x_1268_);
-lean_closure_set(v___x_1269_, 1, v___x_1267_);
-return v___x_1269_;
+lean_object* v___x_1295_; lean_object* v___x_1296_; lean_object* v___x_1297_; 
+v___x_1295_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__8, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__8_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__8);
+v___x_1296_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notValue_formatter___boxed), 5, 0);
+v___x_1297_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1297_, 0, v___x_1296_);
+lean_closure_set(v___x_1297_, 1, v___x_1295_);
+return v___x_1297_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__10(void){
 _start:
 {
-lean_object* v___x_1270_; lean_object* v___x_1271_; lean_object* v___x_1272_; 
-v___x_1270_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__9, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__9_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__9);
-v___x_1271_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___boxed), 5, 0);
-v___x_1272_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1272_, 0, v___x_1271_);
-lean_closure_set(v___x_1272_, 1, v___x_1270_);
-return v___x_1272_;
+lean_object* v___x_1298_; lean_object* v___x_1299_; lean_object* v___x_1300_; 
+v___x_1298_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__9, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__9_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__9);
+v___x_1299_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter___boxed), 5, 0);
+v___x_1300_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_orelse_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1300_, 0, v___x_1299_);
+lean_closure_set(v___x_1300_, 1, v___x_1298_);
+return v___x_1300_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_formatter(lean_object* v_a_1273_, lean_object* v_a_1274_, lean_object* v_a_1275_, lean_object* v_a_1276_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPatternCnstr_formatter(lean_object* v_a_1301_, lean_object* v_a_1302_, lean_object* v_a_1303_, lean_object* v_a_1304_){
 _start:
 {
-lean_object* v___x_1278_; lean_object* v___x_1279_; lean_object* v___x_1280_; 
-v___x_1278_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___boxed), 5, 0);
-v___x_1279_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__10, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__10_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__10);
-v___x_1280_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1278_, v___x_1279_, v_a_1273_, v_a_1274_, v_a_1275_, v_a_1276_);
-return v___x_1280_;
+lean_object* v___x_1306_; lean_object* v___x_1307_; 
+v___x_1306_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___boxed), 5, 0);
+v___x_1307_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__10, &l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__10_once, _init_l_Lean_Parser_Command_grindPatternCnstr_formatter___closed__10);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1306_, v___x_1307_, v_a_1301_, v_a_1302_, v_a_1303_, v_a_1304_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_formatter___boxed(lean_object* v_a_1281_, lean_object* v_a_1282_, lean_object* v_a_1283_, lean_object* v_a_1284_, lean_object* v_a_1285_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_formatter___boxed(lean_object* v_a_1310_, lean_object* v_a_1311_, lean_object* v_a_1312_, lean_object* v_a_1313_, lean_object* v_a_1314_){
 _start:
 {
-lean_object* v_res_1286_; 
-v_res_1286_ = l_Lean_Parser_Command_grindPatternCnstr_formatter(v_a_1281_, v_a_1282_, v_a_1283_, v_a_1284_);
-lean_dec(v_a_1284_);
-lean_dec_ref(v_a_1283_);
-lean_dec(v_a_1282_);
-lean_dec_ref(v_a_1281_);
-return v_res_1286_;
+lean_object* v_res_1315_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_grindPatternCnstr_formatter(v_a_1310_, v_a_1311_, v_a_1312_, v_a_1313_);
+v_res_1315_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1315_, 0, _res.v0);
+}
+lean_dec(v_a_1313_);
+lean_dec_ref(v_a_1312_);
+lean_dec(v_a_1311_);
+lean_dec_ref(v_a_1310_);
+return v_res_1315_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__2(void){
 _start:
 {
-lean_object* v___x_1296_; lean_object* v___x_1297_; lean_object* v___x_1298_; 
-v___x_1296_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstr_formatter___boxed), 5, 0);
-v___x_1297_ = lean_alloc_closure((void*)(l_Lean_ppLine_formatter___boxed), 5, 0);
-v___x_1298_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1298_, 0, v___x_1297_);
-lean_closure_set(v___x_1298_, 1, v___x_1296_);
-return v___x_1298_;
+lean_object* v___x_1325_; lean_object* v___x_1326_; lean_object* v___x_1327_; 
+v___x_1325_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstr_formatter___boxed), 5, 0);
+v___x_1326_ = lean_alloc_closure((void*)(l_Lean_ppLine_formatter___boxed), 5, 0);
+v___x_1327_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1327_, 0, v___x_1326_);
+lean_closure_set(v___x_1327_, 1, v___x_1325_);
+return v___x_1327_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__3(void){
 _start:
 {
-lean_object* v___x_1299_; lean_object* v___x_1300_; 
-v___x_1299_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__2, &l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__2_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__2);
-v___x_1300_ = lean_alloc_closure((void*)(l_Lean_Parser_many1Indent_formatter___boxed), 6, 1);
-lean_closure_set(v___x_1300_, 0, v___x_1299_);
-return v___x_1300_;
+lean_object* v___x_1328_; lean_object* v___x_1329_; 
+v___x_1328_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__2, &l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__2_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__2);
+v___x_1329_ = lean_alloc_closure((void*)(l_Lean_Parser_many1Indent_formatter___boxed), 6, 1);
+lean_closure_set(v___x_1329_, 0, v___x_1328_);
+return v___x_1329_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__4(void){
 _start:
 {
-lean_object* v___x_1301_; lean_object* v___x_1302_; lean_object* v___x_1303_; 
-v___x_1301_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__3, &l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__3_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__3);
-v___x_1302_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__1));
-v___x_1303_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1303_, 0, v___x_1302_);
-lean_closure_set(v___x_1303_, 1, v___x_1301_);
-return v___x_1303_;
+lean_object* v___x_1330_; lean_object* v___x_1331_; lean_object* v___x_1332_; 
+v___x_1330_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__3, &l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__3_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__3);
+v___x_1331_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__1));
+v___x_1332_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1332_, 0, v___x_1331_);
+lean_closure_set(v___x_1332_, 1, v___x_1330_);
+return v___x_1332_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__5(void){
 _start:
 {
-lean_object* v___x_1304_; lean_object* v___x_1305_; lean_object* v___x_1306_; lean_object* v___x_1307_; 
-v___x_1304_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__4, &l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__4_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__4);
-v___x_1305_ = lean_unsigned_to_nat(1024u);
-v___x_1306_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs___closed__1));
-v___x_1307_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
-lean_closure_set(v___x_1307_, 0, v___x_1306_);
-lean_closure_set(v___x_1307_, 1, v___x_1305_);
-lean_closure_set(v___x_1307_, 2, v___x_1304_);
-return v___x_1307_;
+lean_object* v___x_1333_; lean_object* v___x_1334_; lean_object* v___x_1335_; lean_object* v___x_1336_; 
+v___x_1333_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__4, &l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__4_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__4);
+v___x_1334_ = lean_unsigned_to_nat(1024u);
+v___x_1335_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs___closed__1));
+v___x_1336_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
+lean_closure_set(v___x_1336_, 0, v___x_1335_);
+lean_closure_set(v___x_1336_, 1, v___x_1334_);
+lean_closure_set(v___x_1336_, 2, v___x_1333_);
+return v___x_1336_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_formatter(lean_object* v_a_1308_, lean_object* v_a_1309_, lean_object* v_a_1310_, lean_object* v_a_1311_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPatternCnstrs_formatter(lean_object* v_a_1337_, lean_object* v_a_1338_, lean_object* v_a_1339_, lean_object* v_a_1340_){
 _start:
 {
-lean_object* v___x_1313_; lean_object* v___x_1314_; lean_object* v___x_1315_; 
-v___x_1313_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__0));
-v___x_1314_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__5, &l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__5_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__5);
-v___x_1315_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1313_, v___x_1314_, v_a_1308_, v_a_1309_, v_a_1310_, v_a_1311_);
-return v___x_1315_;
+lean_object* v___x_1342_; lean_object* v___x_1343_; 
+v___x_1342_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__0));
+v___x_1343_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__5, &l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__5_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_formatter___closed__5);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1342_, v___x_1343_, v_a_1337_, v_a_1338_, v_a_1339_, v_a_1340_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_formatter___boxed(lean_object* v_a_1316_, lean_object* v_a_1317_, lean_object* v_a_1318_, lean_object* v_a_1319_, lean_object* v_a_1320_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_formatter___boxed(lean_object* v_a_1346_, lean_object* v_a_1347_, lean_object* v_a_1348_, lean_object* v_a_1349_, lean_object* v_a_1350_){
 _start:
 {
-lean_object* v_res_1321_; 
-v_res_1321_ = l_Lean_Parser_Command_grindPatternCnstrs_formatter(v_a_1316_, v_a_1317_, v_a_1318_, v_a_1319_);
-lean_dec(v_a_1319_);
-lean_dec_ref(v_a_1318_);
-lean_dec(v_a_1317_);
-lean_dec_ref(v_a_1316_);
-return v_res_1321_;
+lean_object* v_res_1351_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_grindPatternCnstrs_formatter(v_a_1346_, v_a_1347_, v_a_1348_, v_a_1349_);
+v_res_1351_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1351_, 0, _res.v0);
+}
+lean_dec(v_a_1349_);
+lean_dec_ref(v_a_1348_);
+lean_dec(v_a_1347_);
+lean_dec_ref(v_a_1346_);
+return v_res_1351_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61(){
 _start:
 {
-lean_object* v___x_1329_; lean_object* v___x_1330_; lean_object* v___x_1331_; lean_object* v___x_1332_; lean_object* v___x_1333_; 
-v___x_1329_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_1330_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs___closed__1));
-v___x_1331_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0));
-v___x_1332_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstrs_formatter___boxed), 5, 0);
-v___x_1333_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1329_, v___x_1330_, v___x_1331_, v___x_1332_);
-return v___x_1333_;
+lean_object* v___x_1359_; lean_object* v___x_1360_; lean_object* v___x_1361_; lean_object* v___x_1362_; 
+v___x_1359_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_1360_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs___closed__1));
+v___x_1361_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___closed__0));
+v___x_1362_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstrs_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1359_, v___x_1360_, v___x_1361_, v___x_1362_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___boxed(lean_object* v_a_1334_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___boxed(lean_object* v_a_1365_){
 _start:
 {
-lean_object* v_res_1335_; 
-v_res_1335_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61();
-return v_res_1335_;
+lean_object* v_res_1366_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61();
+v_res_1366_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1366_, 0, _res.v0);
+}
+return v_res_1366_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_formatter___closed__11(void){
 _start:
 {
-lean_object* v___x_1367_; lean_object* v___x_1368_; 
-v___x_1367_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstrs_formatter___boxed), 5, 0);
-v___x_1368_ = lean_alloc_closure((void*)(l_Lean_Parser_optional_formatter___boxed), 6, 1);
-lean_closure_set(v___x_1368_, 0, v___x_1367_);
-return v___x_1368_;
+lean_object* v___x_1398_; lean_object* v___x_1399_; 
+v___x_1398_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstrs_formatter___boxed), 5, 0);
+v___x_1399_ = lean_alloc_closure((void*)(l_Lean_Parser_optional_formatter___boxed), 6, 1);
+lean_closure_set(v___x_1399_, 0, v___x_1398_);
+return v___x_1399_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_formatter___closed__12(void){
 _start:
 {
-lean_object* v___x_1369_; lean_object* v___x_1370_; lean_object* v___x_1371_; 
-v___x_1369_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__11, &l_Lean_Parser_Command_grindPattern_formatter___closed__11_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__11);
-v___x_1370_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__10));
-v___x_1371_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1371_, 0, v___x_1370_);
-lean_closure_set(v___x_1371_, 1, v___x_1369_);
-return v___x_1371_;
+lean_object* v___x_1400_; lean_object* v___x_1401_; lean_object* v___x_1402_; 
+v___x_1400_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__11, &l_Lean_Parser_Command_grindPattern_formatter___closed__11_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__11);
+v___x_1401_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__10));
+v___x_1402_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1402_, 0, v___x_1401_);
+lean_closure_set(v___x_1402_, 1, v___x_1400_);
+return v___x_1402_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_formatter___closed__13(void){
 _start:
 {
-lean_object* v___x_1372_; lean_object* v___x_1373_; lean_object* v___x_1374_; 
-v___x_1372_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__12, &l_Lean_Parser_Command_grindPattern_formatter___closed__12_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__12);
-v___x_1373_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__8));
-v___x_1374_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1374_, 0, v___x_1373_);
-lean_closure_set(v___x_1374_, 1, v___x_1372_);
-return v___x_1374_;
+lean_object* v___x_1403_; lean_object* v___x_1404_; lean_object* v___x_1405_; 
+v___x_1403_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__12, &l_Lean_Parser_Command_grindPattern_formatter___closed__12_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__12);
+v___x_1404_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__8));
+v___x_1405_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1405_, 0, v___x_1404_);
+lean_closure_set(v___x_1405_, 1, v___x_1403_);
+return v___x_1405_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_formatter___closed__14(void){
 _start:
 {
-lean_object* v___x_1375_; lean_object* v___x_1376_; lean_object* v___x_1377_; 
-v___x_1375_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__13, &l_Lean_Parser_Command_grindPattern_formatter___closed__13_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__13);
-v___x_1376_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__2));
-v___x_1377_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1377_, 0, v___x_1376_);
-lean_closure_set(v___x_1377_, 1, v___x_1375_);
-return v___x_1377_;
+lean_object* v___x_1406_; lean_object* v___x_1407_; lean_object* v___x_1408_; 
+v___x_1406_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__13, &l_Lean_Parser_Command_grindPattern_formatter___closed__13_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__13);
+v___x_1407_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_formatter___closed__2));
+v___x_1408_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1408_, 0, v___x_1407_);
+lean_closure_set(v___x_1408_, 1, v___x_1406_);
+return v___x_1408_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_formatter___closed__15(void){
 _start:
 {
-lean_object* v___x_1378_; lean_object* v___x_1379_; lean_object* v___x_1380_; 
-v___x_1378_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__14, &l_Lean_Parser_Command_grindPattern_formatter___closed__14_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__14);
-v___x_1379_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__7));
-v___x_1380_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1380_, 0, v___x_1379_);
-lean_closure_set(v___x_1380_, 1, v___x_1378_);
-return v___x_1380_;
+lean_object* v___x_1409_; lean_object* v___x_1410_; lean_object* v___x_1411_; 
+v___x_1409_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__14, &l_Lean_Parser_Command_grindPattern_formatter___closed__14_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__14);
+v___x_1410_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__7));
+v___x_1411_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1411_, 0, v___x_1410_);
+lean_closure_set(v___x_1411_, 1, v___x_1409_);
+return v___x_1411_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_formatter___closed__16(void){
 _start:
 {
-lean_object* v___x_1381_; lean_object* v___x_1382_; lean_object* v___x_1383_; 
-v___x_1381_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__15, &l_Lean_Parser_Command_grindPattern_formatter___closed__15_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__15);
-v___x_1382_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__2));
-v___x_1383_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1383_, 0, v___x_1382_);
-lean_closure_set(v___x_1383_, 1, v___x_1381_);
-return v___x_1383_;
+lean_object* v___x_1412_; lean_object* v___x_1413_; lean_object* v___x_1414_; 
+v___x_1412_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__15, &l_Lean_Parser_Command_grindPattern_formatter___closed__15_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__15);
+v___x_1413_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__2));
+v___x_1414_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1414_, 0, v___x_1413_);
+lean_closure_set(v___x_1414_, 1, v___x_1412_);
+return v___x_1414_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_formatter___closed__17(void){
 _start:
 {
-lean_object* v___x_1384_; lean_object* v___x_1385_; lean_object* v___x_1386_; 
-v___x_1384_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__16, &l_Lean_Parser_Command_grindPattern_formatter___closed__16_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__16);
-v___x_1385_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__1));
-v___x_1386_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
-lean_closure_set(v___x_1386_, 0, v___x_1385_);
-lean_closure_set(v___x_1386_, 1, v___x_1384_);
-return v___x_1386_;
+lean_object* v___x_1415_; lean_object* v___x_1416_; lean_object* v___x_1417_; 
+v___x_1415_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__16, &l_Lean_Parser_Command_grindPattern_formatter___closed__16_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__16);
+v___x_1416_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__1));
+v___x_1417_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Formatter_andthen_formatter___boxed), 7, 2);
+lean_closure_set(v___x_1417_, 0, v___x_1416_);
+lean_closure_set(v___x_1417_, 1, v___x_1415_);
+return v___x_1417_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_formatter___closed__18(void){
 _start:
 {
-lean_object* v___x_1387_; lean_object* v___x_1388_; lean_object* v___x_1389_; lean_object* v___x_1390_; 
-v___x_1387_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__17, &l_Lean_Parser_Command_grindPattern_formatter___closed__17_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__17);
-v___x_1388_ = lean_unsigned_to_nat(1024u);
-v___x_1389_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
-v___x_1390_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
-lean_closure_set(v___x_1390_, 0, v___x_1389_);
-lean_closure_set(v___x_1390_, 1, v___x_1388_);
-lean_closure_set(v___x_1390_, 2, v___x_1387_);
-return v___x_1390_;
+lean_object* v___x_1418_; lean_object* v___x_1419_; lean_object* v___x_1420_; lean_object* v___x_1421_; 
+v___x_1418_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__17, &l_Lean_Parser_Command_grindPattern_formatter___closed__17_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__17);
+v___x_1419_ = lean_unsigned_to_nat(1024u);
+v___x_1420_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
+v___x_1421_ = lean_alloc_closure((void*)(l_Lean_Parser_leadingNode_formatter___boxed), 8, 3);
+lean_closure_set(v___x_1421_, 0, v___x_1420_);
+lean_closure_set(v___x_1421_, 1, v___x_1419_);
+lean_closure_set(v___x_1421_, 2, v___x_1418_);
+return v___x_1421_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_formatter(lean_object* v_a_1391_, lean_object* v_a_1392_, lean_object* v_a_1393_, lean_object* v_a_1394_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPattern_formatter(lean_object* v_a_1422_, lean_object* v_a_1423_, lean_object* v_a_1424_, lean_object* v_a_1425_){
 _start:
 {
-lean_object* v___x_1396_; lean_object* v___x_1397_; lean_object* v___x_1398_; 
-v___x_1396_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__0));
-v___x_1397_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__18, &l_Lean_Parser_Command_grindPattern_formatter___closed__18_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__18);
-v___x_1398_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1396_, v___x_1397_, v_a_1391_, v_a_1392_, v_a_1393_, v_a_1394_);
-return v___x_1398_;
+lean_object* v___x_1427_; lean_object* v___x_1428_; 
+v___x_1427_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_formatter___closed__0));
+v___x_1428_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_formatter___closed__18, &l_Lean_Parser_Command_grindPattern_formatter___closed__18_once, _init_l_Lean_Parser_Command_grindPattern_formatter___closed__18);
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_1427_, v___x_1428_, v_a_1422_, v_a_1423_, v_a_1424_, v_a_1425_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_formatter___boxed(lean_object* v_a_1399_, lean_object* v_a_1400_, lean_object* v_a_1401_, lean_object* v_a_1402_, lean_object* v_a_1403_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_formatter___boxed(lean_object* v_a_1431_, lean_object* v_a_1432_, lean_object* v_a_1433_, lean_object* v_a_1434_, lean_object* v_a_1435_){
 _start:
 {
-lean_object* v_res_1404_; 
-v_res_1404_ = l_Lean_Parser_Command_grindPattern_formatter(v_a_1399_, v_a_1400_, v_a_1401_, v_a_1402_);
-lean_dec(v_a_1402_);
-lean_dec_ref(v_a_1401_);
-lean_dec(v_a_1400_);
-lean_dec_ref(v_a_1399_);
-return v_res_1404_;
+lean_object* v_res_1436_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_grindPattern_formatter(v_a_1431_, v_a_1432_, v_a_1433_, v_a_1434_);
+v_res_1436_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1436_, 0, _res.v0);
+}
+lean_dec(v_a_1434_);
+lean_dec_ref(v_a_1433_);
+lean_dec(v_a_1432_);
+lean_dec_ref(v_a_1431_);
+return v_res_1436_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65(){
 _start:
 {
-lean_object* v___x_1412_; lean_object* v___x_1413_; lean_object* v___x_1414_; lean_object* v___x_1415_; lean_object* v___x_1416_; 
-v___x_1412_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_1413_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
-v___x_1414_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0));
-v___x_1415_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPattern_formatter___boxed), 5, 0);
-v___x_1416_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1412_, v___x_1413_, v___x_1414_, v___x_1415_);
-return v___x_1416_;
+lean_object* v___x_1444_; lean_object* v___x_1445_; lean_object* v___x_1446_; lean_object* v___x_1447_; 
+v___x_1444_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_1445_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
+v___x_1446_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___closed__0));
+v___x_1447_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPattern_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1444_, v___x_1445_, v___x_1446_, v___x_1447_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___boxed(lean_object* v_a_1417_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___boxed(lean_object* v_a_1450_){
 _start:
 {
-lean_object* v_res_1418_; 
-v_res_1418_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65();
-return v_res_1418_;
+lean_object* v_res_1451_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65();
+v_res_1451_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1451_, 0, _res.v0);
+}
+return v_res_1451_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer(lean_object* v_a_1445_, lean_object* v_a_1446_, lean_object* v_a_1447_, lean_object* v_a_1448_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer(lean_object* v_a_1478_, lean_object* v_a_1479_, lean_object* v_a_1480_, lean_object* v_a_1481_){
 _start:
 {
-lean_object* v___x_1450_; lean_object* v___x_1451_; lean_object* v___x_1452_; 
-v___x_1450_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__0));
-v___x_1451_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__7));
-v___x_1452_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1450_, v___x_1451_, v_a_1445_, v_a_1446_, v_a_1447_, v_a_1448_);
-return v___x_1452_;
+lean_object* v___x_1483_; lean_object* v___x_1484_; 
+v___x_1483_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__0));
+v___x_1484_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__7));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1483_, v___x_1484_, v_a_1478_, v_a_1479_, v_a_1480_, v_a_1481_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___boxed(lean_object* v_a_1453_, lean_object* v_a_1454_, lean_object* v_a_1455_, lean_object* v_a_1456_, lean_object* v_a_1457_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___boxed(lean_object* v_a_1487_, lean_object* v_a_1488_, lean_object* v_a_1489_, lean_object* v_a_1490_, lean_object* v_a_1491_){
 _start:
 {
-lean_object* v_res_1458_; 
-v_res_1458_ = l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer(v_a_1453_, v_a_1454_, v_a_1455_, v_a_1456_);
-lean_dec(v_a_1456_);
-lean_dec_ref(v_a_1455_);
-lean_dec(v_a_1454_);
-lean_dec_ref(v_a_1453_);
-return v_res_1458_;
+lean_object* v_res_1492_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer(v_a_1487_, v_a_1488_, v_a_1489_, v_a_1490_);
+v_res_1492_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1492_, 0, _res.v0);
+}
+lean_dec(v_a_1490_);
+lean_dec_ref(v_a_1489_);
+lean_dec(v_a_1488_);
+lean_dec_ref(v_a_1487_);
+return v_res_1492_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69(){
 _start:
 {
-lean_object* v___x_1468_; lean_object* v___x_1469_; lean_object* v___x_1470_; lean_object* v___x_1471_; lean_object* v___x_1472_; 
-v___x_1468_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1469_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue___closed__5));
-v___x_1470_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__1));
-v___x_1471_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___boxed), 5, 0);
-v___x_1472_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1468_, v___x_1469_, v___x_1470_, v___x_1471_);
-return v___x_1472_;
+lean_object* v___x_1502_; lean_object* v___x_1503_; lean_object* v___x_1504_; lean_object* v___x_1505_; 
+v___x_1502_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1503_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue___closed__5));
+v___x_1504_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___closed__1));
+v___x_1505_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1502_, v___x_1503_, v___x_1504_, v___x_1505_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___boxed(lean_object* v_a_1473_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___boxed(lean_object* v_a_1508_){
 _start:
 {
-lean_object* v_res_1474_; 
-v_res_1474_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69();
-return v_res_1474_;
+lean_object* v_res_1509_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69();
+v_res_1509_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1509_, 0, _res.v0);
+}
+return v_res_1509_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer(lean_object* v_a_1493_, lean_object* v_a_1494_, lean_object* v_a_1495_, lean_object* v_a_1496_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer(lean_object* v_a_1528_, lean_object* v_a_1529_, lean_object* v_a_1530_, lean_object* v_a_1531_){
 _start:
 {
-lean_object* v___x_1498_; lean_object* v___x_1499_; lean_object* v___x_1500_; 
-v___x_1498_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__0));
-v___x_1499_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__3));
-v___x_1500_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1498_, v___x_1499_, v_a_1493_, v_a_1494_, v_a_1495_, v_a_1496_);
-return v___x_1500_;
+lean_object* v___x_1533_; lean_object* v___x_1534_; 
+v___x_1533_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__0));
+v___x_1534_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___closed__3));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1533_, v___x_1534_, v_a_1528_, v_a_1529_, v_a_1530_, v_a_1531_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___boxed(lean_object* v_a_1501_, lean_object* v_a_1502_, lean_object* v_a_1503_, lean_object* v_a_1504_, lean_object* v_a_1505_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___boxed(lean_object* v_a_1537_, lean_object* v_a_1538_, lean_object* v_a_1539_, lean_object* v_a_1540_, lean_object* v_a_1541_){
 _start:
 {
-lean_object* v_res_1506_; 
-v_res_1506_ = l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer(v_a_1501_, v_a_1502_, v_a_1503_, v_a_1504_);
-lean_dec(v_a_1504_);
-lean_dec_ref(v_a_1503_);
-lean_dec(v_a_1502_);
-lean_dec_ref(v_a_1501_);
-return v_res_1506_;
+lean_object* v_res_1542_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer(v_a_1537_, v_a_1538_, v_a_1539_, v_a_1540_);
+v_res_1542_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1542_, 0, _res.v0);
+}
+lean_dec(v_a_1540_);
+lean_dec_ref(v_a_1539_);
+lean_dec(v_a_1538_);
+lean_dec_ref(v_a_1537_);
+return v_res_1542_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73(){
 _start:
 {
-lean_object* v___x_1515_; lean_object* v___x_1516_; lean_object* v___x_1517_; lean_object* v___x_1518_; lean_object* v___x_1519_; 
-v___x_1515_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1516_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__1));
-v___x_1517_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0));
-v___x_1518_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___boxed), 5, 0);
-v___x_1519_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1515_, v___x_1516_, v___x_1517_, v___x_1518_);
-return v___x_1519_;
+lean_object* v___x_1551_; lean_object* v___x_1552_; lean_object* v___x_1553_; lean_object* v___x_1554_; 
+v___x_1551_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1552_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue___closed__1));
+v___x_1553_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___closed__0));
+v___x_1554_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1551_, v___x_1552_, v___x_1553_, v___x_1554_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___boxed(lean_object* v_a_1520_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___boxed(lean_object* v_a_1557_){
 _start:
 {
-lean_object* v_res_1521_; 
-v_res_1521_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73();
-return v_res_1521_;
+lean_object* v_res_1558_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73();
+v_res_1558_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1558_, 0, _res.v0);
+}
+return v_res_1558_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer(lean_object* v_a_1540_, lean_object* v_a_1541_, lean_object* v_a_1542_, lean_object* v_a_1543_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer(lean_object* v_a_1577_, lean_object* v_a_1578_, lean_object* v_a_1579_, lean_object* v_a_1580_){
 _start:
 {
-lean_object* v___x_1545_; lean_object* v___x_1546_; lean_object* v___x_1547_; 
-v___x_1545_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__0));
-v___x_1546_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__3));
-v___x_1547_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1545_, v___x_1546_, v_a_1540_, v_a_1541_, v_a_1542_, v_a_1543_);
-return v___x_1547_;
+lean_object* v___x_1582_; lean_object* v___x_1583_; 
+v___x_1582_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__0));
+v___x_1583_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___closed__3));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1582_, v___x_1583_, v_a_1577_, v_a_1578_, v_a_1579_, v_a_1580_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___boxed(lean_object* v_a_1548_, lean_object* v_a_1549_, lean_object* v_a_1550_, lean_object* v_a_1551_, lean_object* v_a_1552_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___boxed(lean_object* v_a_1586_, lean_object* v_a_1587_, lean_object* v_a_1588_, lean_object* v_a_1589_, lean_object* v_a_1590_){
 _start:
 {
-lean_object* v_res_1553_; 
-v_res_1553_ = l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer(v_a_1548_, v_a_1549_, v_a_1550_, v_a_1551_);
-lean_dec(v_a_1551_);
-lean_dec_ref(v_a_1550_);
-lean_dec(v_a_1549_);
-lean_dec_ref(v_a_1548_);
-return v_res_1553_;
+lean_object* v_res_1591_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer(v_a_1586_, v_a_1587_, v_a_1588_, v_a_1589_);
+v_res_1591_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1591_, 0, _res.v0);
+}
+lean_dec(v_a_1589_);
+lean_dec_ref(v_a_1588_);
+lean_dec(v_a_1587_);
+lean_dec_ref(v_a_1586_);
+return v_res_1591_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77(){
 _start:
 {
-lean_object* v___x_1562_; lean_object* v___x_1563_; lean_object* v___x_1564_; lean_object* v___x_1565_; lean_object* v___x_1566_; 
-v___x_1562_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1563_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue___closed__1));
-v___x_1564_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0));
-v___x_1565_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___boxed), 5, 0);
-v___x_1566_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1562_, v___x_1563_, v___x_1564_, v___x_1565_);
-return v___x_1566_;
+lean_object* v___x_1600_; lean_object* v___x_1601_; lean_object* v___x_1602_; lean_object* v___x_1603_; 
+v___x_1600_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1601_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notValue___closed__1));
+v___x_1602_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___closed__0));
+v___x_1603_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1600_, v___x_1601_, v___x_1602_, v___x_1603_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___boxed(lean_object* v_a_1567_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___boxed(lean_object* v_a_1606_){
 _start:
 {
-lean_object* v_res_1568_; 
-v_res_1568_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77();
-return v_res_1568_;
+lean_object* v_res_1607_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77();
+v_res_1607_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1607_, 0, _res.v0);
+}
+return v_res_1607_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer(lean_object* v_a_1587_, lean_object* v_a_1588_, lean_object* v_a_1589_, lean_object* v_a_1590_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer(lean_object* v_a_1626_, lean_object* v_a_1627_, lean_object* v_a_1628_, lean_object* v_a_1629_){
 _start:
 {
-lean_object* v___x_1592_; lean_object* v___x_1593_; lean_object* v___x_1594_; 
-v___x_1592_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__0));
-v___x_1593_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__3));
-v___x_1594_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1592_, v___x_1593_, v_a_1587_, v_a_1588_, v_a_1589_, v_a_1590_);
-return v___x_1594_;
+lean_object* v___x_1631_; lean_object* v___x_1632_; 
+v___x_1631_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__0));
+v___x_1632_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___closed__3));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1631_, v___x_1632_, v_a_1626_, v_a_1627_, v_a_1628_, v_a_1629_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___boxed(lean_object* v_a_1595_, lean_object* v_a_1596_, lean_object* v_a_1597_, lean_object* v_a_1598_, lean_object* v_a_1599_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___boxed(lean_object* v_a_1635_, lean_object* v_a_1636_, lean_object* v_a_1637_, lean_object* v_a_1638_, lean_object* v_a_1639_){
 _start:
 {
-lean_object* v_res_1600_; 
-v_res_1600_ = l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer(v_a_1595_, v_a_1596_, v_a_1597_, v_a_1598_);
-lean_dec(v_a_1598_);
-lean_dec_ref(v_a_1597_);
-lean_dec(v_a_1596_);
-lean_dec_ref(v_a_1595_);
-return v_res_1600_;
+lean_object* v_res_1640_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer(v_a_1635_, v_a_1636_, v_a_1637_, v_a_1638_);
+v_res_1640_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1640_, 0, _res.v0);
+}
+lean_dec(v_a_1638_);
+lean_dec_ref(v_a_1637_);
+lean_dec(v_a_1636_);
+lean_dec_ref(v_a_1635_);
+return v_res_1640_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81(){
 _start:
 {
-lean_object* v___x_1609_; lean_object* v___x_1610_; lean_object* v___x_1611_; lean_object* v___x_1612_; lean_object* v___x_1613_; 
-v___x_1609_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1610_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__1));
-v___x_1611_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0));
-v___x_1612_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___boxed), 5, 0);
-v___x_1613_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1609_, v___x_1610_, v___x_1611_, v___x_1612_);
-return v___x_1613_;
+lean_object* v___x_1649_; lean_object* v___x_1650_; lean_object* v___x_1651_; lean_object* v___x_1652_; 
+v___x_1649_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1650_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue___closed__1));
+v___x_1651_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___closed__0));
+v___x_1652_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1649_, v___x_1650_, v___x_1651_, v___x_1652_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___boxed(lean_object* v_a_1614_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___boxed(lean_object* v_a_1655_){
 _start:
 {
-lean_object* v_res_1615_; 
-v_res_1615_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81();
-return v_res_1615_;
+lean_object* v_res_1656_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81();
+v_res_1656_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1656_, 0, _res.v0);
+}
+return v_res_1656_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer(lean_object* v_a_1634_, lean_object* v_a_1635_, lean_object* v_a_1636_, lean_object* v_a_1637_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer(lean_object* v_a_1675_, lean_object* v_a_1676_, lean_object* v_a_1677_, lean_object* v_a_1678_){
 _start:
 {
-lean_object* v___x_1639_; lean_object* v___x_1640_; lean_object* v___x_1641_; 
-v___x_1639_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__0));
-v___x_1640_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__3));
-v___x_1641_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1639_, v___x_1640_, v_a_1634_, v_a_1635_, v_a_1636_, v_a_1637_);
-return v___x_1641_;
+lean_object* v___x_1680_; lean_object* v___x_1681_; 
+v___x_1680_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__0));
+v___x_1681_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___closed__3));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1680_, v___x_1681_, v_a_1675_, v_a_1676_, v_a_1677_, v_a_1678_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___boxed(lean_object* v_a_1642_, lean_object* v_a_1643_, lean_object* v_a_1644_, lean_object* v_a_1645_, lean_object* v_a_1646_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___boxed(lean_object* v_a_1684_, lean_object* v_a_1685_, lean_object* v_a_1686_, lean_object* v_a_1687_, lean_object* v_a_1688_){
 _start:
 {
-lean_object* v_res_1647_; 
-v_res_1647_ = l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer(v_a_1642_, v_a_1643_, v_a_1644_, v_a_1645_);
-lean_dec(v_a_1645_);
-lean_dec_ref(v_a_1644_);
-lean_dec(v_a_1643_);
-lean_dec_ref(v_a_1642_);
-return v_res_1647_;
+lean_object* v_res_1689_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer(v_a_1684_, v_a_1685_, v_a_1686_, v_a_1687_);
+v_res_1689_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1689_, 0, _res.v0);
+}
+lean_dec(v_a_1687_);
+lean_dec_ref(v_a_1686_);
+lean_dec(v_a_1685_);
+lean_dec_ref(v_a_1684_);
+return v_res_1689_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85(){
 _start:
 {
-lean_object* v___x_1656_; lean_object* v___x_1657_; lean_object* v___x_1658_; lean_object* v___x_1659_; lean_object* v___x_1660_; 
-v___x_1656_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1657_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround___closed__1));
-v___x_1658_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0));
-v___x_1659_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___boxed), 5, 0);
-v___x_1660_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1656_, v___x_1657_, v___x_1658_, v___x_1659_);
-return v___x_1660_;
+lean_object* v___x_1698_; lean_object* v___x_1699_; lean_object* v___x_1700_; lean_object* v___x_1701_; 
+v___x_1698_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1699_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isGround___closed__1));
+v___x_1700_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___closed__0));
+v___x_1701_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1698_, v___x_1699_, v___x_1700_, v___x_1701_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___boxed(lean_object* v_a_1661_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___boxed(lean_object* v_a_1704_){
 _start:
 {
-lean_object* v_res_1662_; 
-v_res_1662_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85();
-return v_res_1662_;
+lean_object* v_res_1705_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85();
+v_res_1705_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1705_, 0, _res.v0);
+}
+return v_res_1705_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer(lean_object* v_a_1693_, lean_object* v_a_1694_, lean_object* v_a_1695_, lean_object* v_a_1696_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer(lean_object* v_a_1736_, lean_object* v_a_1737_, lean_object* v_a_1738_, lean_object* v_a_1739_){
 _start:
 {
-lean_object* v___x_1698_; lean_object* v___x_1699_; lean_object* v___x_1700_; 
-v___x_1698_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__0));
-v___x_1699_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__8));
-v___x_1700_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1698_, v___x_1699_, v_a_1693_, v_a_1694_, v_a_1695_, v_a_1696_);
-return v___x_1700_;
+lean_object* v___x_1741_; lean_object* v___x_1742_; 
+v___x_1741_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__0));
+v___x_1742_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___closed__8));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1741_, v___x_1742_, v_a_1736_, v_a_1737_, v_a_1738_, v_a_1739_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___boxed(lean_object* v_a_1701_, lean_object* v_a_1702_, lean_object* v_a_1703_, lean_object* v_a_1704_, lean_object* v_a_1705_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___boxed(lean_object* v_a_1745_, lean_object* v_a_1746_, lean_object* v_a_1747_, lean_object* v_a_1748_, lean_object* v_a_1749_){
 _start:
 {
-lean_object* v_res_1706_; 
-v_res_1706_ = l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer(v_a_1701_, v_a_1702_, v_a_1703_, v_a_1704_);
-lean_dec(v_a_1704_);
-lean_dec_ref(v_a_1703_);
-lean_dec(v_a_1702_);
-lean_dec_ref(v_a_1701_);
-return v_res_1706_;
+lean_object* v_res_1750_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer(v_a_1745_, v_a_1746_, v_a_1747_, v_a_1748_);
+v_res_1750_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1750_, 0, _res.v0);
+}
+lean_dec(v_a_1748_);
+lean_dec_ref(v_a_1747_);
+lean_dec(v_a_1746_);
+lean_dec_ref(v_a_1745_);
+return v_res_1750_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89(){
 _start:
 {
-lean_object* v___x_1715_; lean_object* v___x_1716_; lean_object* v___x_1717_; lean_object* v___x_1718_; lean_object* v___x_1719_; 
-v___x_1715_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1716_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__1));
-v___x_1717_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0));
-v___x_1718_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___boxed), 5, 0);
-v___x_1719_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1715_, v___x_1716_, v___x_1717_, v___x_1718_);
-return v___x_1719_;
+lean_object* v___x_1759_; lean_object* v___x_1760_; lean_object* v___x_1761_; lean_object* v___x_1762_; 
+v___x_1759_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1760_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_sizeLt___closed__1));
+v___x_1761_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___closed__0));
+v___x_1762_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1759_, v___x_1760_, v___x_1761_, v___x_1762_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___boxed(lean_object* v_a_1720_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___boxed(lean_object* v_a_1765_){
 _start:
 {
-lean_object* v_res_1721_; 
-v_res_1721_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89();
-return v_res_1721_;
+lean_object* v_res_1766_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89();
+v_res_1766_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1766_, 0, _res.v0);
+}
+return v_res_1766_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer(lean_object* v_a_1740_, lean_object* v_a_1741_, lean_object* v_a_1742_, lean_object* v_a_1743_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer(lean_object* v_a_1785_, lean_object* v_a_1786_, lean_object* v_a_1787_, lean_object* v_a_1788_){
 _start:
 {
-lean_object* v___x_1745_; lean_object* v___x_1746_; lean_object* v___x_1747_; 
-v___x_1745_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__0));
-v___x_1746_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__3));
-v___x_1747_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1745_, v___x_1746_, v_a_1740_, v_a_1741_, v_a_1742_, v_a_1743_);
-return v___x_1747_;
+lean_object* v___x_1790_; lean_object* v___x_1791_; 
+v___x_1790_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__0));
+v___x_1791_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___closed__3));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1790_, v___x_1791_, v_a_1785_, v_a_1786_, v_a_1787_, v_a_1788_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___boxed(lean_object* v_a_1748_, lean_object* v_a_1749_, lean_object* v_a_1750_, lean_object* v_a_1751_, lean_object* v_a_1752_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___boxed(lean_object* v_a_1794_, lean_object* v_a_1795_, lean_object* v_a_1796_, lean_object* v_a_1797_, lean_object* v_a_1798_){
 _start:
 {
-lean_object* v_res_1753_; 
-v_res_1753_ = l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer(v_a_1748_, v_a_1749_, v_a_1750_, v_a_1751_);
-lean_dec(v_a_1751_);
-lean_dec_ref(v_a_1750_);
-lean_dec(v_a_1749_);
-lean_dec_ref(v_a_1748_);
-return v_res_1753_;
+lean_object* v_res_1799_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer(v_a_1794_, v_a_1795_, v_a_1796_, v_a_1797_);
+v_res_1799_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1799_, 0, _res.v0);
+}
+lean_dec(v_a_1797_);
+lean_dec_ref(v_a_1796_);
+lean_dec(v_a_1795_);
+lean_dec_ref(v_a_1794_);
+return v_res_1799_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93(){
 _start:
 {
-lean_object* v___x_1762_; lean_object* v___x_1763_; lean_object* v___x_1764_; lean_object* v___x_1765_; lean_object* v___x_1766_; 
-v___x_1762_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1763_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt___closed__1));
-v___x_1764_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0));
-v___x_1765_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___boxed), 5, 0);
-v___x_1766_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1762_, v___x_1763_, v___x_1764_, v___x_1765_);
-return v___x_1766_;
+lean_object* v___x_1808_; lean_object* v___x_1809_; lean_object* v___x_1810_; lean_object* v___x_1811_; 
+v___x_1808_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1809_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_depthLt___closed__1));
+v___x_1810_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___closed__0));
+v___x_1811_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1808_, v___x_1809_, v___x_1810_, v___x_1811_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___boxed(lean_object* v_a_1767_){
-_start:
-{
-lean_object* v_res_1768_; 
-v_res_1768_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93();
-return v_res_1768_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer(lean_object* v_a_1787_, lean_object* v_a_1788_, lean_object* v_a_1789_, lean_object* v_a_1790_){
-_start:
-{
-lean_object* v___x_1792_; lean_object* v___x_1793_; lean_object* v___x_1794_; 
-v___x_1792_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__0));
-v___x_1793_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__3));
-v___x_1794_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1792_, v___x_1793_, v_a_1787_, v_a_1788_, v_a_1789_, v_a_1790_);
-return v___x_1794_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___boxed(lean_object* v_a_1795_, lean_object* v_a_1796_, lean_object* v_a_1797_, lean_object* v_a_1798_, lean_object* v_a_1799_){
-_start:
-{
-lean_object* v_res_1800_; 
-v_res_1800_ = l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer(v_a_1795_, v_a_1796_, v_a_1797_, v_a_1798_);
-lean_dec(v_a_1798_);
-lean_dec_ref(v_a_1797_);
-lean_dec(v_a_1796_);
-lean_dec_ref(v_a_1795_);
-return v_res_1800_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97(){
-_start:
-{
-lean_object* v___x_1809_; lean_object* v___x_1810_; lean_object* v___x_1811_; lean_object* v___x_1812_; lean_object* v___x_1813_; 
-v___x_1809_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1810_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt___closed__1));
-v___x_1811_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0));
-v___x_1812_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___boxed), 5, 0);
-v___x_1813_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1809_, v___x_1810_, v___x_1811_, v___x_1812_);
-return v___x_1813_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___boxed(lean_object* v_a_1814_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___boxed(lean_object* v_a_1814_){
 _start:
 {
 lean_object* v_res_1815_; 
-v_res_1815_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97();
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93();
+v_res_1815_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1815_, 0, _res.v0);
+}
 return v_res_1815_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer(lean_object* v_a_1834_, lean_object* v_a_1835_, lean_object* v_a_1836_, lean_object* v_a_1837_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer(lean_object* v_a_1834_, lean_object* v_a_1835_, lean_object* v_a_1836_, lean_object* v_a_1837_){
 _start:
 {
-lean_object* v___x_1839_; lean_object* v___x_1840_; lean_object* v___x_1841_; 
-v___x_1839_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__0));
-v___x_1840_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__3));
-v___x_1841_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1839_, v___x_1840_, v_a_1834_, v_a_1835_, v_a_1836_, v_a_1837_);
-return v___x_1841_;
+lean_object* v___x_1839_; lean_object* v___x_1840_; 
+v___x_1839_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__0));
+v___x_1840_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___closed__3));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1839_, v___x_1840_, v_a_1834_, v_a_1835_, v_a_1836_, v_a_1837_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___boxed(lean_object* v_a_1842_, lean_object* v_a_1843_, lean_object* v_a_1844_, lean_object* v_a_1845_, lean_object* v_a_1846_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___boxed(lean_object* v_a_1843_, lean_object* v_a_1844_, lean_object* v_a_1845_, lean_object* v_a_1846_, lean_object* v_a_1847_){
 _start:
 {
-lean_object* v_res_1847_; 
-v_res_1847_ = l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer(v_a_1842_, v_a_1843_, v_a_1844_, v_a_1845_);
-lean_dec(v_a_1845_);
-lean_dec_ref(v_a_1844_);
-lean_dec(v_a_1843_);
-lean_dec_ref(v_a_1842_);
-return v_res_1847_;
+lean_object* v_res_1848_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer(v_a_1843_, v_a_1844_, v_a_1845_, v_a_1846_);
+v_res_1848_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1848_, 0, _res.v0);
+}
+lean_dec(v_a_1846_);
+lean_dec_ref(v_a_1845_);
+lean_dec(v_a_1844_);
+lean_dec_ref(v_a_1843_);
+return v_res_1848_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97(){
 _start:
 {
-lean_object* v___x_1856_; lean_object* v___x_1857_; lean_object* v___x_1858_; lean_object* v___x_1859_; lean_object* v___x_1860_; 
-v___x_1856_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1857_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__1));
-v___x_1858_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0));
-v___x_1859_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___boxed), 5, 0);
-v___x_1860_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1856_, v___x_1857_, v___x_1858_, v___x_1859_);
-return v___x_1860_;
+lean_object* v___x_1857_; lean_object* v___x_1858_; lean_object* v___x_1859_; lean_object* v___x_1860_; 
+v___x_1857_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1858_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_genLt___closed__1));
+v___x_1859_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___closed__0));
+v___x_1860_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1857_, v___x_1858_, v___x_1859_, v___x_1860_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___boxed(lean_object* v_a_1861_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___boxed(lean_object* v_a_1863_){
 _start:
 {
-lean_object* v_res_1862_; 
-v_res_1862_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101();
-return v_res_1862_;
+lean_object* v_res_1864_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97();
+v_res_1864_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1864_, 0, _res.v0);
+}
+return v_res_1864_;
+}
+}
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer(lean_object* v_a_1883_, lean_object* v_a_1884_, lean_object* v_a_1885_, lean_object* v_a_1886_){
+_start:
+{
+lean_object* v___x_1888_; lean_object* v___x_1889_; 
+v___x_1888_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__0));
+v___x_1889_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___closed__3));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1888_, v___x_1889_, v_a_1883_, v_a_1884_, v_a_1885_, v_a_1886_);
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___boxed(lean_object* v_a_1892_, lean_object* v_a_1893_, lean_object* v_a_1894_, lean_object* v_a_1895_, lean_object* v_a_1896_){
+_start:
+{
+lean_object* v_res_1897_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer(v_a_1892_, v_a_1893_, v_a_1894_, v_a_1895_);
+v_res_1897_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1897_, 0, _res.v0);
+}
+lean_dec(v_a_1895_);
+lean_dec_ref(v_a_1894_);
+lean_dec(v_a_1893_);
+lean_dec_ref(v_a_1892_);
+return v_res_1897_;
+}
+}
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101(){
+_start:
+{
+lean_object* v___x_1906_; lean_object* v___x_1907_; lean_object* v___x_1908_; lean_object* v___x_1909_; 
+v___x_1906_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1907_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_maxInsts___closed__1));
+v___x_1908_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___closed__0));
+v___x_1909_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1906_, v___x_1907_, v___x_1908_, v___x_1909_);
+}
+}
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___boxed(lean_object* v_a_1912_){
+_start:
+{
+lean_object* v_res_1913_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101();
+v_res_1913_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1913_, 0, _res.v0);
+}
+return v_res_1913_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4(void){
 _start:
 {
-lean_object* v___x_1879_; lean_object* v___x_1880_; lean_object* v___x_1881_; 
-v___x_1879_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__3));
-v___x_1880_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_checkColGe_parenthesizer___boxed), 5, 0);
-v___x_1881_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_1881_, 0, v___x_1880_);
-lean_closure_set(v___x_1881_, 1, v___x_1879_);
-return v___x_1881_;
+lean_object* v___x_1930_; lean_object* v___x_1931_; lean_object* v___x_1932_; 
+v___x_1930_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__3));
+v___x_1931_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_checkColGe_parenthesizer___boxed), 5, 0);
+v___x_1932_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_1932_, 0, v___x_1931_);
+lean_closure_set(v___x_1932_, 1, v___x_1930_);
+return v___x_1932_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__5(void){
 _start:
 {
-lean_object* v___x_1882_; lean_object* v___x_1883_; lean_object* v___x_1884_; 
-v___x_1882_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4);
-v___x_1883_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__1));
-v___x_1884_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_1884_, 0, v___x_1883_);
-lean_closure_set(v___x_1884_, 1, v___x_1882_);
-return v___x_1884_;
+lean_object* v___x_1933_; lean_object* v___x_1934_; lean_object* v___x_1935_; 
+v___x_1933_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4);
+v___x_1934_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__1));
+v___x_1935_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_1935_, 0, v___x_1934_);
+lean_closure_set(v___x_1935_, 1, v___x_1933_);
+return v___x_1935_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__6(void){
 _start:
 {
-lean_object* v___x_1885_; lean_object* v___x_1886_; lean_object* v___x_1887_; lean_object* v___x_1888_; 
-v___x_1885_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__5, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__5_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__5);
-v___x_1886_ = lean_unsigned_to_nat(1024u);
-v___x_1887_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard___closed__1));
-v___x_1888_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_1888_, 0, v___x_1887_);
-lean_closure_set(v___x_1888_, 1, v___x_1886_);
-lean_closure_set(v___x_1888_, 2, v___x_1885_);
-return v___x_1888_;
+lean_object* v___x_1936_; lean_object* v___x_1937_; lean_object* v___x_1938_; lean_object* v___x_1939_; 
+v___x_1936_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__5, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__5_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__5);
+v___x_1937_ = lean_unsigned_to_nat(1024u);
+v___x_1938_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard___closed__1));
+v___x_1939_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_1939_, 0, v___x_1938_);
+lean_closure_set(v___x_1939_, 1, v___x_1937_);
+lean_closure_set(v___x_1939_, 2, v___x_1936_);
+return v___x_1939_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer(lean_object* v_a_1889_, lean_object* v_a_1890_, lean_object* v_a_1891_, lean_object* v_a_1892_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer(lean_object* v_a_1940_, lean_object* v_a_1941_, lean_object* v_a_1942_, lean_object* v_a_1943_){
 _start:
 {
-lean_object* v___x_1894_; lean_object* v___x_1895_; lean_object* v___x_1896_; 
-v___x_1894_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__0));
-v___x_1895_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__6, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__6_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__6);
-v___x_1896_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1894_, v___x_1895_, v_a_1889_, v_a_1890_, v_a_1891_, v_a_1892_);
-return v___x_1896_;
+lean_object* v___x_1945_; lean_object* v___x_1946_; 
+v___x_1945_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__0));
+v___x_1946_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__6, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__6_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__6);
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1945_, v___x_1946_, v_a_1940_, v_a_1941_, v_a_1942_, v_a_1943_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___boxed(lean_object* v_a_1897_, lean_object* v_a_1898_, lean_object* v_a_1899_, lean_object* v_a_1900_, lean_object* v_a_1901_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___boxed(lean_object* v_a_1949_, lean_object* v_a_1950_, lean_object* v_a_1951_, lean_object* v_a_1952_, lean_object* v_a_1953_){
 _start:
 {
-lean_object* v_res_1902_; 
-v_res_1902_ = l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer(v_a_1897_, v_a_1898_, v_a_1899_, v_a_1900_);
-lean_dec(v_a_1900_);
-lean_dec_ref(v_a_1899_);
-lean_dec(v_a_1898_);
-lean_dec_ref(v_a_1897_);
-return v_res_1902_;
+lean_object* v_res_1954_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer(v_a_1949_, v_a_1950_, v_a_1951_, v_a_1952_);
+v_res_1954_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1954_, 0, _res.v0);
+}
+lean_dec(v_a_1952_);
+lean_dec_ref(v_a_1951_);
+lean_dec(v_a_1950_);
+lean_dec_ref(v_a_1949_);
+return v_res_1954_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105(){
 _start:
 {
-lean_object* v___x_1911_; lean_object* v___x_1912_; lean_object* v___x_1913_; lean_object* v___x_1914_; lean_object* v___x_1915_; 
-v___x_1911_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1912_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard___closed__1));
-v___x_1913_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0));
-v___x_1914_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___boxed), 5, 0);
-v___x_1915_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1911_, v___x_1912_, v___x_1913_, v___x_1914_);
-return v___x_1915_;
+lean_object* v___x_1963_; lean_object* v___x_1964_; lean_object* v___x_1965_; lean_object* v___x_1966_; 
+v___x_1963_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_1964_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_guard___closed__1));
+v___x_1965_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___closed__0));
+v___x_1966_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1963_, v___x_1964_, v___x_1965_, v___x_1966_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___boxed(lean_object* v_a_1916_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___boxed(lean_object* v_a_1969_){
 _start:
 {
-lean_object* v_res_1917_; 
-v_res_1917_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105();
-return v_res_1917_;
+lean_object* v_res_1970_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105();
+v_res_1970_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_1970_, 0, _res.v0);
+}
+return v_res_1970_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__2(void){
 _start:
 {
-lean_object* v___x_1929_; lean_object* v___x_1930_; lean_object* v___x_1931_; 
-v___x_1929_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4);
-v___x_1930_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__1));
-v___x_1931_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_1931_, 0, v___x_1930_);
-lean_closure_set(v___x_1931_, 1, v___x_1929_);
-return v___x_1931_;
+lean_object* v___x_1982_; lean_object* v___x_1983_; lean_object* v___x_1984_; 
+v___x_1982_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4);
+v___x_1983_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__1));
+v___x_1984_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_1984_, 0, v___x_1983_);
+lean_closure_set(v___x_1984_, 1, v___x_1982_);
+return v___x_1984_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__3(void){
 _start:
 {
-lean_object* v___x_1932_; lean_object* v___x_1933_; lean_object* v___x_1934_; lean_object* v___x_1935_; 
-v___x_1932_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__2, &l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__2_once, _init_l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__2);
-v___x_1933_ = lean_unsigned_to_nat(1024u);
-v___x_1934_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check___closed__1));
-v___x_1935_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_1935_, 0, v___x_1934_);
-lean_closure_set(v___x_1935_, 1, v___x_1933_);
-lean_closure_set(v___x_1935_, 2, v___x_1932_);
-return v___x_1935_;
+lean_object* v___x_1985_; lean_object* v___x_1986_; lean_object* v___x_1987_; lean_object* v___x_1988_; 
+v___x_1985_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__2, &l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__2_once, _init_l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__2);
+v___x_1986_ = lean_unsigned_to_nat(1024u);
+v___x_1987_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check___closed__1));
+v___x_1988_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_1988_, 0, v___x_1987_);
+lean_closure_set(v___x_1988_, 1, v___x_1986_);
+lean_closure_set(v___x_1988_, 2, v___x_1985_);
+return v___x_1988_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_parenthesizer(lean_object* v_a_1936_, lean_object* v_a_1937_, lean_object* v_a_1938_, lean_object* v_a_1939_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_check_parenthesizer(lean_object* v_a_1989_, lean_object* v_a_1990_, lean_object* v_a_1991_, lean_object* v_a_1992_){
 _start:
 {
-lean_object* v___x_1941_; lean_object* v___x_1942_; lean_object* v___x_1943_; 
-v___x_1941_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__0));
-v___x_1942_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__3, &l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__3);
-v___x_1943_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1941_, v___x_1942_, v_a_1936_, v_a_1937_, v_a_1938_, v_a_1939_);
-return v___x_1943_;
+lean_object* v___x_1994_; lean_object* v___x_1995_; 
+v___x_1994_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__0));
+v___x_1995_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__3, &l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___closed__3);
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_1994_, v___x_1995_, v_a_1989_, v_a_1990_, v_a_1991_, v_a_1992_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___boxed(lean_object* v_a_1944_, lean_object* v_a_1945_, lean_object* v_a_1946_, lean_object* v_a_1947_, lean_object* v_a_1948_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___boxed(lean_object* v_a_1998_, lean_object* v_a_1999_, lean_object* v_a_2000_, lean_object* v_a_2001_, lean_object* v_a_2002_){
 _start:
 {
-lean_object* v_res_1949_; 
-v_res_1949_ = l_Lean_Parser_Command_GrindCnstr_check_parenthesizer(v_a_1944_, v_a_1945_, v_a_1946_, v_a_1947_);
-lean_dec(v_a_1947_);
-lean_dec_ref(v_a_1946_);
-lean_dec(v_a_1945_);
-lean_dec_ref(v_a_1944_);
-return v_res_1949_;
+lean_object* v_res_2003_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_check_parenthesizer(v_a_1998_, v_a_1999_, v_a_2000_, v_a_2001_);
+v_res_2003_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2003_, 0, _res.v0);
+}
+lean_dec(v_a_2001_);
+lean_dec_ref(v_a_2000_);
+lean_dec(v_a_1999_);
+lean_dec_ref(v_a_1998_);
+return v_res_2003_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109(){
 _start:
 {
-lean_object* v___x_1958_; lean_object* v___x_1959_; lean_object* v___x_1960_; lean_object* v___x_1961_; lean_object* v___x_1962_; 
-v___x_1958_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_1959_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check___closed__1));
-v___x_1960_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0));
-v___x_1961_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___boxed), 5, 0);
-v___x_1962_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_1958_, v___x_1959_, v___x_1960_, v___x_1961_);
-return v___x_1962_;
+lean_object* v___x_2012_; lean_object* v___x_2013_; lean_object* v___x_2014_; lean_object* v___x_2015_; 
+v___x_2012_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_2013_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_check___closed__1));
+v___x_2014_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___closed__0));
+v___x_2015_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2012_, v___x_2013_, v___x_2014_, v___x_2015_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___boxed(lean_object* v_a_1963_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___boxed(lean_object* v_a_2018_){
 _start:
 {
-lean_object* v_res_1964_; 
-v_res_1964_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109();
-return v_res_1964_;
+lean_object* v_res_2019_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109();
+v_res_2019_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2019_, 0, _res.v0);
+}
+return v_res_2019_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___lam__0(lean_object* v___x_1965_, lean_object* v___x_1966_, lean_object* v___y_1967_, lean_object* v___y_1968_, lean_object* v___y_1969_, lean_object* v___y_1970_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___lam__0(lean_object* v___x_2020_, lean_object* v___x_2021_, lean_object* v___y_2022_, lean_object* v___y_2023_, lean_object* v___y_2024_, lean_object* v___y_2025_){
 _start:
 {
-lean_object* v___x_1972_; 
-v___x_1972_ = l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer(v___x_1965_, v___x_1966_, v___y_1967_, v___y_1968_, v___y_1969_, v___y_1970_);
-return v___x_1972_;
+return l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer(v___x_2020_, v___x_2021_, v___y_2022_, v___y_2023_, v___y_2024_, v___y_2025_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___lam__0___boxed(lean_object* v___x_1973_, lean_object* v___x_1974_, lean_object* v___y_1975_, lean_object* v___y_1976_, lean_object* v___y_1977_, lean_object* v___y_1978_, lean_object* v___y_1979_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___lam__0___boxed(lean_object* v___x_2029_, lean_object* v___x_2030_, lean_object* v___y_2031_, lean_object* v___y_2032_, lean_object* v___y_2033_, lean_object* v___y_2034_, lean_object* v___y_2035_){
 _start:
 {
-lean_object* v_res_1980_; 
-v_res_1980_ = l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___lam__0(v___x_1973_, v___x_1974_, v___y_1975_, v___y_1976_, v___y_1977_, v___y_1978_);
-lean_dec(v___y_1978_);
-lean_dec_ref(v___y_1977_);
-lean_dec(v___y_1976_);
-lean_dec_ref(v___y_1975_);
-return v_res_1980_;
+lean_object* v_res_2036_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___lam__0(v___x_2029_, v___x_2030_, v___y_2031_, v___y_2032_, v___y_2033_, v___y_2034_);
+v_res_2036_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2036_, 0, _res.v0);
+}
+lean_dec(v___y_2034_);
+lean_dec_ref(v___y_2033_);
+lean_dec(v___y_2032_);
+lean_dec_ref(v___y_2031_);
+return v_res_2036_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__3(void){
 _start:
 {
-lean_object* v___x_1993_; lean_object* v___f_1994_; lean_object* v___x_1995_; 
-v___x_1993_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4);
-v___f_1994_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__2));
-v___x_1995_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_1995_, 0, v___f_1994_);
-lean_closure_set(v___x_1995_, 1, v___x_1993_);
-return v___x_1995_;
+lean_object* v___x_2049_; lean_object* v___f_2050_; lean_object* v___x_2051_; 
+v___x_2049_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4);
+v___f_2050_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__2));
+v___x_2051_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2051_, 0, v___f_2050_);
+lean_closure_set(v___x_2051_, 1, v___x_2049_);
+return v___x_2051_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__4(void){
 _start:
 {
-lean_object* v___x_1996_; lean_object* v___x_1997_; lean_object* v___x_1998_; lean_object* v___x_1999_; 
-v___x_1996_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__3, &l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__3);
-v___x_1997_ = lean_unsigned_to_nat(1024u);
-v___x_1998_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1));
-v___x_1999_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_1999_, 0, v___x_1998_);
-lean_closure_set(v___x_1999_, 1, v___x_1997_);
-lean_closure_set(v___x_1999_, 2, v___x_1996_);
-return v___x_1999_;
+lean_object* v___x_2052_; lean_object* v___x_2053_; lean_object* v___x_2054_; lean_object* v___x_2055_; 
+v___x_2052_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__3, &l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__3);
+v___x_2053_ = lean_unsigned_to_nat(1024u);
+v___x_2054_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1));
+v___x_2055_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_2055_, 0, v___x_2054_);
+lean_closure_set(v___x_2055_, 1, v___x_2053_);
+lean_closure_set(v___x_2055_, 2, v___x_2052_);
+return v___x_2055_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer(lean_object* v_a_2000_, lean_object* v_a_2001_, lean_object* v_a_2002_, lean_object* v_a_2003_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer(lean_object* v_a_2056_, lean_object* v_a_2057_, lean_object* v_a_2058_, lean_object* v_a_2059_){
 _start:
 {
-lean_object* v___x_2005_; lean_object* v___x_2006_; lean_object* v___x_2007_; 
-v___x_2005_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__0));
-v___x_2006_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__4);
-v___x_2007_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2005_, v___x_2006_, v_a_2000_, v_a_2001_, v_a_2002_, v_a_2003_);
-return v___x_2007_;
+lean_object* v___x_2061_; lean_object* v___x_2062_; 
+v___x_2061_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__0));
+v___x_2062_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___closed__4);
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2061_, v___x_2062_, v_a_2056_, v_a_2057_, v_a_2058_, v_a_2059_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___boxed(lean_object* v_a_2008_, lean_object* v_a_2009_, lean_object* v_a_2010_, lean_object* v_a_2011_, lean_object* v_a_2012_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___boxed(lean_object* v_a_2065_, lean_object* v_a_2066_, lean_object* v_a_2067_, lean_object* v_a_2068_, lean_object* v_a_2069_){
 _start:
 {
-lean_object* v_res_2013_; 
-v_res_2013_ = l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer(v_a_2008_, v_a_2009_, v_a_2010_, v_a_2011_);
-lean_dec(v_a_2011_);
-lean_dec_ref(v_a_2010_);
-lean_dec(v_a_2009_);
-lean_dec_ref(v_a_2008_);
-return v_res_2013_;
+lean_object* v_res_2070_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer(v_a_2065_, v_a_2066_, v_a_2067_, v_a_2068_);
+v_res_2070_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2070_, 0, _res.v0);
+}
+lean_dec(v_a_2068_);
+lean_dec_ref(v_a_2067_);
+lean_dec(v_a_2066_);
+lean_dec_ref(v_a_2065_);
+return v_res_2070_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113(){
 _start:
 {
-lean_object* v___x_2022_; lean_object* v___x_2023_; lean_object* v___x_2024_; lean_object* v___x_2025_; lean_object* v___x_2026_; 
-v___x_2022_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_2023_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1));
-v___x_2024_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0));
-v___x_2025_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___boxed), 5, 0);
-v___x_2026_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2022_, v___x_2023_, v___x_2024_, v___x_2025_);
-return v___x_2026_;
+lean_object* v___x_2079_; lean_object* v___x_2080_; lean_object* v___x_2081_; lean_object* v___x_2082_; 
+v___x_2079_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_2080_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_notDefEq___closed__1));
+v___x_2081_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___closed__0));
+v___x_2082_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2079_, v___x_2080_, v___x_2081_, v___x_2082_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___boxed(lean_object* v_a_2027_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___boxed(lean_object* v_a_2085_){
 _start:
 {
-lean_object* v_res_2028_; 
-v_res_2028_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113();
-return v_res_2028_;
+lean_object* v_res_2086_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113();
+v_res_2086_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2086_, 0, _res.v0);
+}
+return v_res_2086_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__3(void){
 _start:
 {
-lean_object* v___x_2041_; lean_object* v___f_2042_; lean_object* v___x_2043_; 
-v___x_2041_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4);
-v___f_2042_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__2));
-v___x_2043_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2043_, 0, v___f_2042_);
-lean_closure_set(v___x_2043_, 1, v___x_2041_);
-return v___x_2043_;
+lean_object* v___x_2099_; lean_object* v___f_2100_; lean_object* v___x_2101_; 
+v___x_2099_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___closed__4);
+v___f_2100_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__2));
+v___x_2101_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2101_, 0, v___f_2100_);
+lean_closure_set(v___x_2101_, 1, v___x_2099_);
+return v___x_2101_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__4(void){
 _start:
 {
-lean_object* v___x_2044_; lean_object* v___x_2045_; lean_object* v___x_2046_; lean_object* v___x_2047_; 
-v___x_2044_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__3, &l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__3);
-v___x_2045_ = lean_unsigned_to_nat(1024u);
-v___x_2046_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq___closed__1));
-v___x_2047_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_2047_, 0, v___x_2046_);
-lean_closure_set(v___x_2047_, 1, v___x_2045_);
-lean_closure_set(v___x_2047_, 2, v___x_2044_);
-return v___x_2047_;
+lean_object* v___x_2102_; lean_object* v___x_2103_; lean_object* v___x_2104_; lean_object* v___x_2105_; 
+v___x_2102_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__3, &l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__3);
+v___x_2103_ = lean_unsigned_to_nat(1024u);
+v___x_2104_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq___closed__1));
+v___x_2105_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_2105_, 0, v___x_2104_);
+lean_closure_set(v___x_2105_, 1, v___x_2103_);
+lean_closure_set(v___x_2105_, 2, v___x_2102_);
+return v___x_2105_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer(lean_object* v_a_2048_, lean_object* v_a_2049_, lean_object* v_a_2050_, lean_object* v_a_2051_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer(lean_object* v_a_2106_, lean_object* v_a_2107_, lean_object* v_a_2108_, lean_object* v_a_2109_){
 _start:
 {
-lean_object* v___x_2053_; lean_object* v___x_2054_; lean_object* v___x_2055_; 
-v___x_2053_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__0));
-v___x_2054_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__4);
-v___x_2055_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2053_, v___x_2054_, v_a_2048_, v_a_2049_, v_a_2050_, v_a_2051_);
-return v___x_2055_;
+lean_object* v___x_2111_; lean_object* v___x_2112_; 
+v___x_2111_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__0));
+v___x_2112_ = lean_obj_once(&l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__4, &l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___closed__4);
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2111_, v___x_2112_, v_a_2106_, v_a_2107_, v_a_2108_, v_a_2109_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___boxed(lean_object* v_a_2056_, lean_object* v_a_2057_, lean_object* v_a_2058_, lean_object* v_a_2059_, lean_object* v_a_2060_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___boxed(lean_object* v_a_2115_, lean_object* v_a_2116_, lean_object* v_a_2117_, lean_object* v_a_2118_, lean_object* v_a_2119_){
 _start:
 {
-lean_object* v_res_2061_; 
-v_res_2061_ = l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer(v_a_2056_, v_a_2057_, v_a_2058_, v_a_2059_);
-lean_dec(v_a_2059_);
-lean_dec_ref(v_a_2058_);
-lean_dec(v_a_2057_);
-lean_dec_ref(v_a_2056_);
-return v_res_2061_;
+lean_object* v_res_2120_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer(v_a_2115_, v_a_2116_, v_a_2117_, v_a_2118_);
+v_res_2120_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2120_, 0, _res.v0);
+}
+lean_dec(v_a_2118_);
+lean_dec_ref(v_a_2117_);
+lean_dec(v_a_2116_);
+lean_dec_ref(v_a_2115_);
+return v_res_2120_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117(){
 _start:
 {
-lean_object* v___x_2070_; lean_object* v___x_2071_; lean_object* v___x_2072_; lean_object* v___x_2073_; lean_object* v___x_2074_; 
-v___x_2070_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_2071_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq___closed__1));
-v___x_2072_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0));
-v___x_2073_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___boxed), 5, 0);
-v___x_2074_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2070_, v___x_2071_, v___x_2072_, v___x_2073_);
-return v___x_2074_;
+lean_object* v___x_2129_; lean_object* v___x_2130_; lean_object* v___x_2131_; lean_object* v___x_2132_; 
+v___x_2129_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_2130_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_defEq___closed__1));
+v___x_2131_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___closed__0));
+v___x_2132_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2129_, v___x_2130_, v___x_2131_, v___x_2132_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___boxed(lean_object* v_a_2075_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___boxed(lean_object* v_a_2135_){
 _start:
 {
-lean_object* v_res_2076_; 
-v_res_2076_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117();
-return v_res_2076_;
+lean_object* v_res_2136_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117();
+v_res_2136_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2136_, 0, _res.v0);
+}
+return v_res_2136_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__0(void){
 _start:
 {
-lean_object* v___x_2077_; lean_object* v___x_2078_; lean_object* v___x_2079_; 
-v___x_2077_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___boxed), 5, 0);
-v___x_2078_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___boxed), 5, 0);
-v___x_2079_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2079_, 0, v___x_2078_);
-lean_closure_set(v___x_2079_, 1, v___x_2077_);
-return v___x_2079_;
+lean_object* v___x_2137_; lean_object* v___x_2138_; lean_object* v___x_2139_; 
+v___x_2137_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer___boxed), 5, 0);
+v___x_2138_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer___boxed), 5, 0);
+v___x_2139_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2139_, 0, v___x_2138_);
+lean_closure_set(v___x_2139_, 1, v___x_2137_);
+return v___x_2139_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__1(void){
 _start:
 {
-lean_object* v___x_2080_; lean_object* v___x_2081_; lean_object* v___x_2082_; 
-v___x_2080_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__0, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__0_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__0);
-v___x_2081_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___boxed), 5, 0);
-v___x_2082_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2082_, 0, v___x_2081_);
-lean_closure_set(v___x_2082_, 1, v___x_2080_);
-return v___x_2082_;
+lean_object* v___x_2140_; lean_object* v___x_2141_; lean_object* v___x_2142_; 
+v___x_2140_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__0, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__0_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__0);
+v___x_2141_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_check_parenthesizer___boxed), 5, 0);
+v___x_2142_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2142_, 0, v___x_2141_);
+lean_closure_set(v___x_2142_, 1, v___x_2140_);
+return v___x_2142_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__2(void){
 _start:
 {
-lean_object* v___x_2083_; lean_object* v___x_2084_; lean_object* v___x_2085_; 
-v___x_2083_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__1, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__1_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__1);
-v___x_2084_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___boxed), 5, 0);
-v___x_2085_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2085_, 0, v___x_2084_);
-lean_closure_set(v___x_2085_, 1, v___x_2083_);
-return v___x_2085_;
+lean_object* v___x_2143_; lean_object* v___x_2144_; lean_object* v___x_2145_; 
+v___x_2143_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__1, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__1_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__1);
+v___x_2144_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_guard_parenthesizer___boxed), 5, 0);
+v___x_2145_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2145_, 0, v___x_2144_);
+lean_closure_set(v___x_2145_, 1, v___x_2143_);
+return v___x_2145_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__3(void){
 _start:
 {
-lean_object* v___x_2086_; lean_object* v___x_2087_; lean_object* v___x_2088_; 
-v___x_2086_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__2, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__2_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__2);
-v___x_2087_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___boxed), 5, 0);
-v___x_2088_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2088_, 0, v___x_2087_);
-lean_closure_set(v___x_2088_, 1, v___x_2086_);
-return v___x_2088_;
+lean_object* v___x_2146_; lean_object* v___x_2147_; lean_object* v___x_2148_; 
+v___x_2146_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__2, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__2_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__2);
+v___x_2147_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer___boxed), 5, 0);
+v___x_2148_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2148_, 0, v___x_2147_);
+lean_closure_set(v___x_2148_, 1, v___x_2146_);
+return v___x_2148_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__4(void){
 _start:
 {
-lean_object* v___x_2089_; lean_object* v___x_2090_; lean_object* v___x_2091_; 
-v___x_2089_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__3, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__3);
-v___x_2090_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___boxed), 5, 0);
-v___x_2091_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2091_, 0, v___x_2090_);
-lean_closure_set(v___x_2091_, 1, v___x_2089_);
-return v___x_2091_;
+lean_object* v___x_2149_; lean_object* v___x_2150_; lean_object* v___x_2151_; 
+v___x_2149_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__3, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__3);
+v___x_2150_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer___boxed), 5, 0);
+v___x_2151_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2151_, 0, v___x_2150_);
+lean_closure_set(v___x_2151_, 1, v___x_2149_);
+return v___x_2151_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__5(void){
 _start:
 {
-lean_object* v___x_2092_; lean_object* v___x_2093_; lean_object* v___x_2094_; 
-v___x_2092_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__4, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__4);
-v___x_2093_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___boxed), 5, 0);
-v___x_2094_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2094_, 0, v___x_2093_);
-lean_closure_set(v___x_2094_, 1, v___x_2092_);
-return v___x_2094_;
+lean_object* v___x_2152_; lean_object* v___x_2153_; lean_object* v___x_2154_; 
+v___x_2152_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__4, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__4);
+v___x_2153_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer___boxed), 5, 0);
+v___x_2154_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2154_, 0, v___x_2153_);
+lean_closure_set(v___x_2154_, 1, v___x_2152_);
+return v___x_2154_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__6(void){
 _start:
 {
-lean_object* v___x_2095_; lean_object* v___x_2096_; lean_object* v___x_2097_; 
-v___x_2095_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__5, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__5_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__5);
-v___x_2096_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___boxed), 5, 0);
-v___x_2097_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2097_, 0, v___x_2096_);
-lean_closure_set(v___x_2097_, 1, v___x_2095_);
-return v___x_2097_;
+lean_object* v___x_2155_; lean_object* v___x_2156_; lean_object* v___x_2157_; 
+v___x_2155_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__5, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__5_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__5);
+v___x_2156_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer___boxed), 5, 0);
+v___x_2157_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2157_, 0, v___x_2156_);
+lean_closure_set(v___x_2157_, 1, v___x_2155_);
+return v___x_2157_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__7(void){
 _start:
 {
-lean_object* v___x_2098_; lean_object* v___x_2099_; lean_object* v___x_2100_; 
-v___x_2098_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__6, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__6_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__6);
-v___x_2099_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___boxed), 5, 0);
-v___x_2100_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2100_, 0, v___x_2099_);
-lean_closure_set(v___x_2100_, 1, v___x_2098_);
-return v___x_2100_;
+lean_object* v___x_2158_; lean_object* v___x_2159_; lean_object* v___x_2160_; 
+v___x_2158_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__6, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__6_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__6);
+v___x_2159_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer___boxed), 5, 0);
+v___x_2160_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2160_, 0, v___x_2159_);
+lean_closure_set(v___x_2160_, 1, v___x_2158_);
+return v___x_2160_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__8(void){
 _start:
 {
-lean_object* v___x_2101_; lean_object* v___x_2102_; lean_object* v___x_2103_; 
-v___x_2101_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__7, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__7_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__7);
-v___x_2102_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___boxed), 5, 0);
-v___x_2103_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2103_, 0, v___x_2102_);
-lean_closure_set(v___x_2103_, 1, v___x_2101_);
-return v___x_2103_;
+lean_object* v___x_2161_; lean_object* v___x_2162_; lean_object* v___x_2163_; 
+v___x_2161_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__7, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__7_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__7);
+v___x_2162_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer___boxed), 5, 0);
+v___x_2163_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2163_, 0, v___x_2162_);
+lean_closure_set(v___x_2163_, 1, v___x_2161_);
+return v___x_2163_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__9(void){
 _start:
 {
-lean_object* v___x_2104_; lean_object* v___x_2105_; lean_object* v___x_2106_; 
-v___x_2104_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__8, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__8_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__8);
-v___x_2105_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___boxed), 5, 0);
-v___x_2106_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2106_, 0, v___x_2105_);
-lean_closure_set(v___x_2106_, 1, v___x_2104_);
-return v___x_2106_;
+lean_object* v___x_2164_; lean_object* v___x_2165_; lean_object* v___x_2166_; 
+v___x_2164_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__8, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__8_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__8);
+v___x_2165_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer___boxed), 5, 0);
+v___x_2166_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2166_, 0, v___x_2165_);
+lean_closure_set(v___x_2166_, 1, v___x_2164_);
+return v___x_2166_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__10(void){
 _start:
 {
-lean_object* v___x_2107_; lean_object* v___x_2108_; lean_object* v___x_2109_; 
-v___x_2107_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__9, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__9_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__9);
-v___x_2108_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___boxed), 5, 0);
-v___x_2109_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2109_, 0, v___x_2108_);
-lean_closure_set(v___x_2109_, 1, v___x_2107_);
-return v___x_2109_;
+lean_object* v___x_2167_; lean_object* v___x_2168_; lean_object* v___x_2169_; 
+v___x_2167_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__9, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__9_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__9);
+v___x_2168_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer___boxed), 5, 0);
+v___x_2169_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2169_, 0, v___x_2168_);
+lean_closure_set(v___x_2169_, 1, v___x_2167_);
+return v___x_2169_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_parenthesizer(lean_object* v_a_2110_, lean_object* v_a_2111_, lean_object* v_a_2112_, lean_object* v_a_2113_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPatternCnstr_parenthesizer(lean_object* v_a_2170_, lean_object* v_a_2171_, lean_object* v_a_2172_, lean_object* v_a_2173_){
 _start:
 {
-lean_object* v___x_2115_; lean_object* v___x_2116_; lean_object* v___x_2117_; 
-v___x_2115_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___boxed), 5, 0);
-v___x_2116_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__10, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__10_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__10);
-v___x_2117_ = l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(v___x_2115_, v___x_2116_, v_a_2110_, v_a_2111_, v_a_2112_, v_a_2113_);
-return v___x_2117_;
+lean_object* v___x_2175_; lean_object* v___x_2176_; 
+v___x_2175_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___boxed), 5, 0);
+v___x_2176_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__10, &l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__10_once, _init_l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___closed__10);
+return l_Lean_PrettyPrinter_Parenthesizer_orelse_parenthesizer(v___x_2175_, v___x_2176_, v_a_2170_, v_a_2171_, v_a_2172_, v_a_2173_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___boxed(lean_object* v_a_2118_, lean_object* v_a_2119_, lean_object* v_a_2120_, lean_object* v_a_2121_, lean_object* v_a_2122_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___boxed(lean_object* v_a_2179_, lean_object* v_a_2180_, lean_object* v_a_2181_, lean_object* v_a_2182_, lean_object* v_a_2183_){
 _start:
 {
-lean_object* v_res_2123_; 
-v_res_2123_ = l_Lean_Parser_Command_grindPatternCnstr_parenthesizer(v_a_2118_, v_a_2119_, v_a_2120_, v_a_2121_);
-lean_dec(v_a_2121_);
-lean_dec_ref(v_a_2120_);
-lean_dec(v_a_2119_);
-lean_dec_ref(v_a_2118_);
-return v_res_2123_;
+lean_object* v_res_2184_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_grindPatternCnstr_parenthesizer(v_a_2179_, v_a_2180_, v_a_2181_, v_a_2182_);
+v_res_2184_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2184_, 0, _res.v0);
+}
+lean_dec(v_a_2182_);
+lean_dec_ref(v_a_2181_);
+lean_dec(v_a_2180_);
+lean_dec_ref(v_a_2179_);
+return v_res_2184_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__3(void){
 _start:
 {
-lean_object* v___x_2134_; lean_object* v___x_2135_; lean_object* v___x_2136_; 
-v___x_2134_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___boxed), 5, 0);
-v___x_2135_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__2));
-v___x_2136_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2136_, 0, v___x_2135_);
-lean_closure_set(v___x_2136_, 1, v___x_2134_);
-return v___x_2136_;
+lean_object* v___x_2195_; lean_object* v___x_2196_; lean_object* v___x_2197_; 
+v___x_2195_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstr_parenthesizer___boxed), 5, 0);
+v___x_2196_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__2));
+v___x_2197_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2197_, 0, v___x_2196_);
+lean_closure_set(v___x_2197_, 1, v___x_2195_);
+return v___x_2197_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__4(void){
 _start:
 {
-lean_object* v___x_2137_; lean_object* v___x_2138_; 
-v___x_2137_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__3, &l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__3);
-v___x_2138_ = lean_alloc_closure((void*)(l_Lean_Parser_many1Indent_parenthesizer___boxed), 6, 1);
-lean_closure_set(v___x_2138_, 0, v___x_2137_);
-return v___x_2138_;
+lean_object* v___x_2198_; lean_object* v___x_2199_; 
+v___x_2198_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__3, &l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__3_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__3);
+v___x_2199_ = lean_alloc_closure((void*)(l_Lean_Parser_many1Indent_parenthesizer___boxed), 6, 1);
+lean_closure_set(v___x_2199_, 0, v___x_2198_);
+return v___x_2199_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__5(void){
 _start:
 {
-lean_object* v___x_2139_; lean_object* v___x_2140_; lean_object* v___x_2141_; 
-v___x_2139_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__4, &l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__4);
-v___x_2140_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__1));
-v___x_2141_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2141_, 0, v___x_2140_);
-lean_closure_set(v___x_2141_, 1, v___x_2139_);
-return v___x_2141_;
+lean_object* v___x_2200_; lean_object* v___x_2201_; lean_object* v___x_2202_; 
+v___x_2200_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__4, &l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__4_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__4);
+v___x_2201_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__1));
+v___x_2202_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2202_, 0, v___x_2201_);
+lean_closure_set(v___x_2202_, 1, v___x_2200_);
+return v___x_2202_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__6(void){
 _start:
 {
-lean_object* v___x_2142_; lean_object* v___x_2143_; lean_object* v___x_2144_; lean_object* v___x_2145_; 
-v___x_2142_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__5, &l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__5_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__5);
-v___x_2143_ = lean_unsigned_to_nat(1024u);
-v___x_2144_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs___closed__1));
-v___x_2145_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_2145_, 0, v___x_2144_);
-lean_closure_set(v___x_2145_, 1, v___x_2143_);
-lean_closure_set(v___x_2145_, 2, v___x_2142_);
-return v___x_2145_;
+lean_object* v___x_2203_; lean_object* v___x_2204_; lean_object* v___x_2205_; lean_object* v___x_2206_; 
+v___x_2203_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__5, &l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__5_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__5);
+v___x_2204_ = lean_unsigned_to_nat(1024u);
+v___x_2205_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs___closed__1));
+v___x_2206_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_2206_, 0, v___x_2205_);
+lean_closure_set(v___x_2206_, 1, v___x_2204_);
+lean_closure_set(v___x_2206_, 2, v___x_2203_);
+return v___x_2206_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer(lean_object* v_a_2146_, lean_object* v_a_2147_, lean_object* v_a_2148_, lean_object* v_a_2149_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer(lean_object* v_a_2207_, lean_object* v_a_2208_, lean_object* v_a_2209_, lean_object* v_a_2210_){
 _start:
 {
-lean_object* v___x_2151_; lean_object* v___x_2152_; lean_object* v___x_2153_; 
-v___x_2151_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__0));
-v___x_2152_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__6, &l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__6_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__6);
-v___x_2153_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2151_, v___x_2152_, v_a_2146_, v_a_2147_, v_a_2148_, v_a_2149_);
-return v___x_2153_;
+lean_object* v___x_2212_; lean_object* v___x_2213_; 
+v___x_2212_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__0));
+v___x_2213_ = lean_obj_once(&l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__6, &l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__6_once, _init_l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___closed__6);
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2212_, v___x_2213_, v_a_2207_, v_a_2208_, v_a_2209_, v_a_2210_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___boxed(lean_object* v_a_2154_, lean_object* v_a_2155_, lean_object* v_a_2156_, lean_object* v_a_2157_, lean_object* v_a_2158_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___boxed(lean_object* v_a_2216_, lean_object* v_a_2217_, lean_object* v_a_2218_, lean_object* v_a_2219_, lean_object* v_a_2220_){
 _start:
 {
-lean_object* v_res_2159_; 
-v_res_2159_ = l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer(v_a_2154_, v_a_2155_, v_a_2156_, v_a_2157_);
-lean_dec(v_a_2157_);
-lean_dec_ref(v_a_2156_);
-lean_dec(v_a_2155_);
-lean_dec_ref(v_a_2154_);
-return v_res_2159_;
+lean_object* v_res_2221_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer(v_a_2216_, v_a_2217_, v_a_2218_, v_a_2219_);
+v_res_2221_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2221_, 0, _res.v0);
+}
+lean_dec(v_a_2219_);
+lean_dec_ref(v_a_2218_);
+lean_dec(v_a_2217_);
+lean_dec_ref(v_a_2216_);
+return v_res_2221_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123(){
 _start:
 {
-lean_object* v___x_2167_; lean_object* v___x_2168_; lean_object* v___x_2169_; lean_object* v___x_2170_; lean_object* v___x_2171_; 
-v___x_2167_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_2168_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs___closed__1));
-v___x_2169_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0));
-v___x_2170_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___boxed), 5, 0);
-v___x_2171_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2167_, v___x_2168_, v___x_2169_, v___x_2170_);
-return v___x_2171_;
+lean_object* v___x_2229_; lean_object* v___x_2230_; lean_object* v___x_2231_; lean_object* v___x_2232_; 
+v___x_2229_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_2230_ = ((lean_object*)(l_Lean_Parser_Command_grindPatternCnstrs___closed__1));
+v___x_2231_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___closed__0));
+v___x_2232_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2229_, v___x_2230_, v___x_2231_, v___x_2232_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___boxed(lean_object* v_a_2172_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___boxed(lean_object* v_a_2235_){
 _start:
 {
-lean_object* v_res_2173_; 
-v_res_2173_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123();
-return v_res_2173_;
+lean_object* v_res_2236_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123();
+v_res_2236_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2236_, 0, _res.v0);
+}
+return v_res_2236_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__11(void){
 _start:
 {
-lean_object* v___x_2205_; lean_object* v___x_2206_; 
-v___x_2205_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___boxed), 5, 0);
-v___x_2206_ = lean_alloc_closure((void*)(l_Lean_Parser_optional_parenthesizer___boxed), 6, 1);
-lean_closure_set(v___x_2206_, 0, v___x_2205_);
-return v___x_2206_;
+lean_object* v___x_2268_; lean_object* v___x_2269_; 
+v___x_2268_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPatternCnstrs_parenthesizer___boxed), 5, 0);
+v___x_2269_ = lean_alloc_closure((void*)(l_Lean_Parser_optional_parenthesizer___boxed), 6, 1);
+lean_closure_set(v___x_2269_, 0, v___x_2268_);
+return v___x_2269_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__12(void){
 _start:
 {
-lean_object* v___x_2207_; lean_object* v___x_2208_; lean_object* v___x_2209_; 
-v___x_2207_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__11, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__11_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__11);
-v___x_2208_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__10));
-v___x_2209_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2209_, 0, v___x_2208_);
-lean_closure_set(v___x_2209_, 1, v___x_2207_);
-return v___x_2209_;
+lean_object* v___x_2270_; lean_object* v___x_2271_; lean_object* v___x_2272_; 
+v___x_2270_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__11, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__11_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__11);
+v___x_2271_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__10));
+v___x_2272_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2272_, 0, v___x_2271_);
+lean_closure_set(v___x_2272_, 1, v___x_2270_);
+return v___x_2272_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__13(void){
 _start:
 {
-lean_object* v___x_2210_; lean_object* v___x_2211_; lean_object* v___x_2212_; 
-v___x_2210_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__12, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__12_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__12);
-v___x_2211_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__8));
-v___x_2212_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2212_, 0, v___x_2211_);
-lean_closure_set(v___x_2212_, 1, v___x_2210_);
-return v___x_2212_;
+lean_object* v___x_2273_; lean_object* v___x_2274_; lean_object* v___x_2275_; 
+v___x_2273_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__12, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__12_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__12);
+v___x_2274_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__8));
+v___x_2275_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2275_, 0, v___x_2274_);
+lean_closure_set(v___x_2275_, 1, v___x_2273_);
+return v___x_2275_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__14(void){
 _start:
 {
-lean_object* v___x_2213_; lean_object* v___x_2214_; lean_object* v___x_2215_; 
-v___x_2213_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__13, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__13_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__13);
-v___x_2214_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__2));
-v___x_2215_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2215_, 0, v___x_2214_);
-lean_closure_set(v___x_2215_, 1, v___x_2213_);
-return v___x_2215_;
+lean_object* v___x_2276_; lean_object* v___x_2277_; lean_object* v___x_2278_; 
+v___x_2276_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__13, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__13_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__13);
+v___x_2277_ = ((lean_object*)(l_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer___closed__2));
+v___x_2278_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2278_, 0, v___x_2277_);
+lean_closure_set(v___x_2278_, 1, v___x_2276_);
+return v___x_2278_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__15(void){
 _start:
 {
-lean_object* v___x_2216_; lean_object* v___x_2217_; lean_object* v___x_2218_; 
-v___x_2216_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__14, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__14_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__14);
-v___x_2217_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__7));
-v___x_2218_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2218_, 0, v___x_2217_);
-lean_closure_set(v___x_2218_, 1, v___x_2216_);
-return v___x_2218_;
+lean_object* v___x_2279_; lean_object* v___x_2280_; lean_object* v___x_2281_; 
+v___x_2279_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__14, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__14_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__14);
+v___x_2280_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__7));
+v___x_2281_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2281_, 0, v___x_2280_);
+lean_closure_set(v___x_2281_, 1, v___x_2279_);
+return v___x_2281_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__16(void){
 _start:
 {
-lean_object* v___x_2219_; lean_object* v___x_2220_; lean_object* v___x_2221_; 
-v___x_2219_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__15, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__15_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__15);
-v___x_2220_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__2));
-v___x_2221_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2221_, 0, v___x_2220_);
-lean_closure_set(v___x_2221_, 1, v___x_2219_);
-return v___x_2221_;
+lean_object* v___x_2282_; lean_object* v___x_2283_; lean_object* v___x_2284_; 
+v___x_2282_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__15, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__15_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__15);
+v___x_2283_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__2));
+v___x_2284_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2284_, 0, v___x_2283_);
+lean_closure_set(v___x_2284_, 1, v___x_2282_);
+return v___x_2284_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__17(void){
 _start:
 {
-lean_object* v___x_2222_; lean_object* v___x_2223_; lean_object* v___x_2224_; 
-v___x_2222_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__16, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__16_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__16);
-v___x_2223_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__1));
-v___x_2224_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
-lean_closure_set(v___x_2224_, 0, v___x_2223_);
-lean_closure_set(v___x_2224_, 1, v___x_2222_);
-return v___x_2224_;
+lean_object* v___x_2285_; lean_object* v___x_2286_; lean_object* v___x_2287_; 
+v___x_2285_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__16, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__16_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__16);
+v___x_2286_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__1));
+v___x_2287_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_andthen_parenthesizer___boxed), 7, 2);
+lean_closure_set(v___x_2287_, 0, v___x_2286_);
+lean_closure_set(v___x_2287_, 1, v___x_2285_);
+return v___x_2287_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__18(void){
 _start:
 {
-lean_object* v___x_2225_; lean_object* v___x_2226_; lean_object* v___x_2227_; lean_object* v___x_2228_; 
-v___x_2225_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__17, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__17_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__17);
-v___x_2226_ = lean_unsigned_to_nat(1024u);
-v___x_2227_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
-v___x_2228_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
-lean_closure_set(v___x_2228_, 0, v___x_2227_);
-lean_closure_set(v___x_2228_, 1, v___x_2226_);
-lean_closure_set(v___x_2228_, 2, v___x_2225_);
-return v___x_2228_;
+lean_object* v___x_2288_; lean_object* v___x_2289_; lean_object* v___x_2290_; lean_object* v___x_2291_; 
+v___x_2288_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__17, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__17_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__17);
+v___x_2289_ = lean_unsigned_to_nat(1024u);
+v___x_2290_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
+v___x_2291_ = lean_alloc_closure((void*)(l_Lean_PrettyPrinter_Parenthesizer_leadingNode_parenthesizer___boxed), 8, 3);
+lean_closure_set(v___x_2291_, 0, v___x_2290_);
+lean_closure_set(v___x_2291_, 1, v___x_2289_);
+lean_closure_set(v___x_2291_, 2, v___x_2288_);
+return v___x_2291_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_parenthesizer(lean_object* v_a_2229_, lean_object* v_a_2230_, lean_object* v_a_2231_, lean_object* v_a_2232_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_grindPattern_parenthesizer(lean_object* v_a_2292_, lean_object* v_a_2293_, lean_object* v_a_2294_, lean_object* v_a_2295_){
 _start:
 {
-lean_object* v___x_2234_; lean_object* v___x_2235_; lean_object* v___x_2236_; 
-v___x_2234_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__0));
-v___x_2235_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__18, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__18_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__18);
-v___x_2236_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2234_, v___x_2235_, v_a_2229_, v_a_2230_, v_a_2231_, v_a_2232_);
-return v___x_2236_;
+lean_object* v___x_2297_; lean_object* v___x_2298_; 
+v___x_2297_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern_parenthesizer___closed__0));
+v___x_2298_ = lean_obj_once(&l_Lean_Parser_Command_grindPattern_parenthesizer___closed__18, &l_Lean_Parser_Command_grindPattern_parenthesizer___closed__18_once, _init_l_Lean_Parser_Command_grindPattern_parenthesizer___closed__18);
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2297_, v___x_2298_, v_a_2292_, v_a_2293_, v_a_2294_, v_a_2295_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_parenthesizer___boxed(lean_object* v_a_2237_, lean_object* v_a_2238_, lean_object* v_a_2239_, lean_object* v_a_2240_, lean_object* v_a_2241_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_grindPattern_parenthesizer___boxed(lean_object* v_a_2301_, lean_object* v_a_2302_, lean_object* v_a_2303_, lean_object* v_a_2304_, lean_object* v_a_2305_){
 _start:
 {
-lean_object* v_res_2242_; 
-v_res_2242_ = l_Lean_Parser_Command_grindPattern_parenthesizer(v_a_2237_, v_a_2238_, v_a_2239_, v_a_2240_);
-lean_dec(v_a_2240_);
-lean_dec_ref(v_a_2239_);
-lean_dec(v_a_2238_);
-lean_dec_ref(v_a_2237_);
-return v_res_2242_;
+lean_object* v_res_2306_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_grindPattern_parenthesizer(v_a_2301_, v_a_2302_, v_a_2303_, v_a_2304_);
+v_res_2306_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2306_, 0, _res.v0);
+}
+lean_dec(v_a_2304_);
+lean_dec_ref(v_a_2303_);
+lean_dec(v_a_2302_);
+lean_dec_ref(v_a_2301_);
+return v_res_2306_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127(){
 _start:
 {
-lean_object* v___x_2250_; lean_object* v___x_2251_; lean_object* v___x_2252_; lean_object* v___x_2253_; lean_object* v___x_2254_; 
-v___x_2250_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_2251_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
-v___x_2252_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0));
-v___x_2253_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPattern_parenthesizer___boxed), 5, 0);
-v___x_2254_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2250_, v___x_2251_, v___x_2252_, v___x_2253_);
-return v___x_2254_;
+lean_object* v___x_2314_; lean_object* v___x_2315_; lean_object* v___x_2316_; lean_object* v___x_2317_; 
+v___x_2314_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_2315_ = ((lean_object*)(l_Lean_Parser_Command_grindPattern___closed__1));
+v___x_2316_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___closed__0));
+v___x_2317_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_grindPattern_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2314_, v___x_2315_, v___x_2316_, v___x_2317_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___boxed(lean_object* v_a_2255_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___boxed(lean_object* v_a_2320_){
 _start:
 {
-lean_object* v_res_2256_; 
-v_res_2256_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127();
-return v_res_2256_;
+lean_object* v_res_2321_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127();
+v_res_2321_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2321_, 0, _res.v0);
+}
+return v_res_2321_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__2(void){
 _start:
 {
-uint8_t v___x_2263_; uint8_t v___x_2264_; lean_object* v___x_2265_; lean_object* v___x_2266_; lean_object* v___x_2267_; 
-v___x_2263_ = 0;
-v___x_2264_ = 1;
-v___x_2265_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
-v___x_2266_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__0));
-v___x_2267_ = l_Lean_Parser_mkAntiquot(v___x_2266_, v___x_2265_, v___x_2264_, v___x_2263_);
-return v___x_2267_;
+uint8_t v___x_2328_; uint8_t v___x_2329_; lean_object* v___x_2330_; lean_object* v___x_2331_; lean_object* v___x_2332_; 
+v___x_2328_ = 0;
+v___x_2329_ = 1;
+v___x_2330_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
+v___x_2331_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__0));
+v___x_2332_ = l_Lean_Parser_mkAntiquot(v___x_2331_, v___x_2330_, v___x_2329_, v___x_2328_);
+return v___x_2332_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__4(void){
 _start:
 {
-lean_object* v___x_2269_; lean_object* v___x_2270_; 
-v___x_2269_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__3));
-v___x_2270_ = l_Lean_Parser_symbol(v___x_2269_);
-return v___x_2270_;
+lean_object* v___x_2334_; lean_object* v___x_2335_; 
+v___x_2334_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__3));
+v___x_2335_ = l_Lean_Parser_symbol(v___x_2334_);
+return v___x_2335_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__5(void){
 _start:
 {
-lean_object* v___x_2271_; lean_object* v___x_2272_; 
-v___x_2271_ = l_Lean_Parser_ident;
-v___x_2272_ = l_Lean_Parser_many(v___x_2271_);
-return v___x_2272_;
+lean_object* v___x_2336_; lean_object* v___x_2337_; 
+v___x_2336_ = l_Lean_Parser_ident;
+v___x_2337_ = l_Lean_Parser_many(v___x_2336_);
+return v___x_2337_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__7(void){
 _start:
 {
-lean_object* v___x_2274_; lean_object* v___x_2275_; 
-v___x_2274_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__6));
-v___x_2275_ = l_Lean_Parser_symbol(v___x_2274_);
-return v___x_2275_;
+lean_object* v___x_2339_; lean_object* v___x_2340_; 
+v___x_2339_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__6));
+v___x_2340_ = l_Lean_Parser_symbol(v___x_2339_);
+return v___x_2340_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__8(void){
 _start:
 {
-lean_object* v___x_2276_; lean_object* v___x_2277_; lean_object* v___x_2278_; 
-v___x_2276_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__5, &l_Lean_Parser_Command_initGrindNorm___closed__5_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__5);
-v___x_2277_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__7, &l_Lean_Parser_Command_initGrindNorm___closed__7_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__7);
-v___x_2278_ = l_Lean_Parser_andthen(v___x_2277_, v___x_2276_);
-return v___x_2278_;
+lean_object* v___x_2341_; lean_object* v___x_2342_; lean_object* v___x_2343_; 
+v___x_2341_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__5, &l_Lean_Parser_Command_initGrindNorm___closed__5_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__5);
+v___x_2342_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__7, &l_Lean_Parser_Command_initGrindNorm___closed__7_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__7);
+v___x_2343_ = l_Lean_Parser_andthen(v___x_2342_, v___x_2341_);
+return v___x_2343_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__9(void){
 _start:
 {
-lean_object* v___x_2279_; lean_object* v___x_2280_; lean_object* v___x_2281_; 
-v___x_2279_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__8, &l_Lean_Parser_Command_initGrindNorm___closed__8_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__8);
-v___x_2280_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__5, &l_Lean_Parser_Command_initGrindNorm___closed__5_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__5);
-v___x_2281_ = l_Lean_Parser_andthen(v___x_2280_, v___x_2279_);
-return v___x_2281_;
+lean_object* v___x_2344_; lean_object* v___x_2345_; lean_object* v___x_2346_; 
+v___x_2344_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__8, &l_Lean_Parser_Command_initGrindNorm___closed__8_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__8);
+v___x_2345_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__5, &l_Lean_Parser_Command_initGrindNorm___closed__5_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__5);
+v___x_2346_ = l_Lean_Parser_andthen(v___x_2345_, v___x_2344_);
+return v___x_2346_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__10(void){
 _start:
 {
-lean_object* v___x_2282_; lean_object* v___x_2283_; lean_object* v___x_2284_; 
-v___x_2282_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__9, &l_Lean_Parser_Command_initGrindNorm___closed__9_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__9);
-v___x_2283_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__4, &l_Lean_Parser_Command_initGrindNorm___closed__4_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__4);
-v___x_2284_ = l_Lean_Parser_andthen(v___x_2283_, v___x_2282_);
-return v___x_2284_;
+lean_object* v___x_2347_; lean_object* v___x_2348_; lean_object* v___x_2349_; 
+v___x_2347_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__9, &l_Lean_Parser_Command_initGrindNorm___closed__9_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__9);
+v___x_2348_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__4, &l_Lean_Parser_Command_initGrindNorm___closed__4_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__4);
+v___x_2349_ = l_Lean_Parser_andthen(v___x_2348_, v___x_2347_);
+return v___x_2349_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__11(void){
 _start:
 {
-lean_object* v___x_2285_; lean_object* v___x_2286_; lean_object* v___x_2287_; lean_object* v___x_2288_; 
-v___x_2285_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__10, &l_Lean_Parser_Command_initGrindNorm___closed__10_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__10);
-v___x_2286_ = lean_unsigned_to_nat(1024u);
-v___x_2287_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
-v___x_2288_ = l_Lean_Parser_leadingNode(v___x_2287_, v___x_2286_, v___x_2285_);
-return v___x_2288_;
+lean_object* v___x_2350_; lean_object* v___x_2351_; lean_object* v___x_2352_; lean_object* v___x_2353_; 
+v___x_2350_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__10, &l_Lean_Parser_Command_initGrindNorm___closed__10_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__10);
+v___x_2351_ = lean_unsigned_to_nat(1024u);
+v___x_2352_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
+v___x_2353_ = l_Lean_Parser_leadingNode(v___x_2352_, v___x_2351_, v___x_2350_);
+return v___x_2353_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__12(void){
 _start:
 {
-lean_object* v___x_2289_; lean_object* v___x_2290_; lean_object* v___x_2291_; 
-v___x_2289_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__11, &l_Lean_Parser_Command_initGrindNorm___closed__11_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__11);
-v___x_2290_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__2, &l_Lean_Parser_Command_initGrindNorm___closed__2_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__2);
-v___x_2291_ = l_Lean_Parser_withAntiquot(v___x_2290_, v___x_2289_);
-return v___x_2291_;
+lean_object* v___x_2354_; lean_object* v___x_2355_; lean_object* v___x_2356_; 
+v___x_2354_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__11, &l_Lean_Parser_Command_initGrindNorm___closed__11_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__11);
+v___x_2355_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__2, &l_Lean_Parser_Command_initGrindNorm___closed__2_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__2);
+v___x_2356_ = l_Lean_Parser_withAntiquot(v___x_2355_, v___x_2354_);
+return v___x_2356_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm___closed__13(void){
 _start:
 {
-lean_object* v___x_2292_; lean_object* v___x_2293_; lean_object* v___x_2294_; 
-v___x_2292_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__12, &l_Lean_Parser_Command_initGrindNorm___closed__12_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__12);
-v___x_2293_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
-v___x_2294_ = l_Lean_Parser_withCache(v___x_2293_, v___x_2292_);
-return v___x_2294_;
+lean_object* v___x_2357_; lean_object* v___x_2358_; lean_object* v___x_2359_; 
+v___x_2357_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__12, &l_Lean_Parser_Command_initGrindNorm___closed__12_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__12);
+v___x_2358_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
+v___x_2359_ = l_Lean_Parser_withCache(v___x_2358_, v___x_2357_);
+return v___x_2359_;
 }
 }
 static lean_object* _init_l_Lean_Parser_Command_initGrindNorm(void){
 _start:
 {
-lean_object* v___x_2295_; 
-v___x_2295_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__13, &l_Lean_Parser_Command_initGrindNorm___closed__13_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__13);
-return v___x_2295_;
+lean_object* v___x_2360_; 
+v___x_2360_ = lean_obj_once(&l_Lean_Parser_Command_initGrindNorm___closed__13, &l_Lean_Parser_Command_initGrindNorm___closed__13_once, _init_l_Lean_Parser_Command_initGrindNorm___closed__13);
+return v___x_2360_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1(){
 _start:
 {
-lean_object* v___x_2297_; lean_object* v___x_2298_; lean_object* v___x_2299_; lean_object* v___x_2300_; lean_object* v___x_2301_; 
-v___x_2297_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___closed__1));
-v___x_2298_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
-v___x_2299_ = l_Lean_Parser_Command_initGrindNorm;
-v___x_2300_ = lean_unsigned_to_nat(1000u);
-v___x_2301_ = l_Lean_Parser_addBuiltinLeadingParser(v___x_2297_, v___x_2298_, v___x_2299_, v___x_2300_);
-return v___x_2301_;
+lean_object* v___x_2362_; lean_object* v___x_2363_; lean_object* v___x_2364_; lean_object* v___x_2365_; 
+v___x_2362_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___closed__1));
+v___x_2363_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
+v___x_2364_ = l_Lean_Parser_Command_initGrindNorm;
+v___x_2365_ = lean_unsigned_to_nat(1000u);
+return l_Lean_Parser_addBuiltinLeadingParser(v___x_2362_, v___x_2363_, v___x_2364_, v___x_2365_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1___boxed(lean_object* v_a_2302_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1___boxed(lean_object* v_a_2368_){
 _start:
 {
-lean_object* v_res_2303_; 
-v_res_2303_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1();
-return v_res_2303_;
+lean_object* v_res_2369_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1();
+v_res_2369_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2369_, 0, _res.v0);
+}
+return v_res_2369_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_formatter(lean_object* v_a_2330_, lean_object* v_a_2331_, lean_object* v_a_2332_, lean_object* v_a_2333_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_initGrindNorm_formatter(lean_object* v_a_2396_, lean_object* v_a_2397_, lean_object* v_a_2398_, lean_object* v_a_2399_){
 _start:
 {
-lean_object* v___x_2335_; lean_object* v___x_2336_; lean_object* v___x_2337_; 
-v___x_2335_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm_formatter___closed__0));
-v___x_2336_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm_formatter___closed__7));
-v___x_2337_ = l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_2335_, v___x_2336_, v_a_2330_, v_a_2331_, v_a_2332_, v_a_2333_);
-return v___x_2337_;
+lean_object* v___x_2401_; lean_object* v___x_2402_; 
+v___x_2401_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm_formatter___closed__0));
+v___x_2402_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm_formatter___closed__7));
+return l_Lean_PrettyPrinter_Formatter_orelse_formatter(v___x_2401_, v___x_2402_, v_a_2396_, v_a_2397_, v_a_2398_, v_a_2399_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_formatter___boxed(lean_object* v_a_2338_, lean_object* v_a_2339_, lean_object* v_a_2340_, lean_object* v_a_2341_, lean_object* v_a_2342_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_formatter___boxed(lean_object* v_a_2405_, lean_object* v_a_2406_, lean_object* v_a_2407_, lean_object* v_a_2408_, lean_object* v_a_2409_){
 _start:
 {
-lean_object* v_res_2343_; 
-v_res_2343_ = l_Lean_Parser_Command_initGrindNorm_formatter(v_a_2338_, v_a_2339_, v_a_2340_, v_a_2341_);
-lean_dec(v_a_2341_);
-lean_dec_ref(v_a_2340_);
-lean_dec(v_a_2339_);
-lean_dec_ref(v_a_2338_);
-return v_res_2343_;
+lean_object* v_res_2410_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_initGrindNorm_formatter(v_a_2405_, v_a_2406_, v_a_2407_, v_a_2408_);
+v_res_2410_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2410_, 0, _res.v0);
+}
+lean_dec(v_a_2408_);
+lean_dec_ref(v_a_2407_);
+lean_dec(v_a_2406_);
+lean_dec_ref(v_a_2405_);
+return v_res_2410_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5(){
 _start:
 {
-lean_object* v___x_2351_; lean_object* v___x_2352_; lean_object* v___x_2353_; lean_object* v___x_2354_; lean_object* v___x_2355_; 
-v___x_2351_ = l_Lean_PrettyPrinter_formatterAttribute;
-v___x_2352_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
-v___x_2353_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0));
-v___x_2354_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_initGrindNorm_formatter___boxed), 5, 0);
-v___x_2355_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2351_, v___x_2352_, v___x_2353_, v___x_2354_);
-return v___x_2355_;
+lean_object* v___x_2418_; lean_object* v___x_2419_; lean_object* v___x_2420_; lean_object* v___x_2421_; 
+v___x_2418_ = l_Lean_PrettyPrinter_formatterAttribute;
+v___x_2419_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
+v___x_2420_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___closed__0));
+v___x_2421_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_initGrindNorm_formatter___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2418_, v___x_2419_, v___x_2420_, v___x_2421_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___boxed(lean_object* v_a_2356_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___boxed(lean_object* v_a_2424_){
 _start:
 {
-lean_object* v_res_2357_; 
-v_res_2357_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5();
-return v_res_2357_;
+lean_object* v_res_2425_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5();
+v_res_2425_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2425_, 0, _res.v0);
+}
+return v_res_2425_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_parenthesizer(lean_object* v_a_2384_, lean_object* v_a_2385_, lean_object* v_a_2386_, lean_object* v_a_2387_){
+LEAN_EXPORT struct lean_results_1 l_Lean_Parser_Command_initGrindNorm_parenthesizer(lean_object* v_a_2452_, lean_object* v_a_2453_, lean_object* v_a_2454_, lean_object* v_a_2455_){
 _start:
 {
-lean_object* v___x_2389_; lean_object* v___x_2390_; lean_object* v___x_2391_; 
-v___x_2389_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__0));
-v___x_2390_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__7));
-v___x_2391_ = l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2389_, v___x_2390_, v_a_2384_, v_a_2385_, v_a_2386_, v_a_2387_);
-return v___x_2391_;
+lean_object* v___x_2457_; lean_object* v___x_2458_; 
+v___x_2457_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__0));
+v___x_2458_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm_parenthesizer___closed__7));
+return l_Lean_PrettyPrinter_Parenthesizer_withAntiquot_parenthesizer(v___x_2457_, v___x_2458_, v_a_2452_, v_a_2453_, v_a_2454_, v_a_2455_);
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_parenthesizer___boxed(lean_object* v_a_2392_, lean_object* v_a_2393_, lean_object* v_a_2394_, lean_object* v_a_2395_, lean_object* v_a_2396_){
+LEAN_EXPORT lean_object* l_Lean_Parser_Command_initGrindNorm_parenthesizer___boxed(lean_object* v_a_2461_, lean_object* v_a_2462_, lean_object* v_a_2463_, lean_object* v_a_2464_, lean_object* v_a_2465_){
 _start:
 {
-lean_object* v_res_2397_; 
-v_res_2397_ = l_Lean_Parser_Command_initGrindNorm_parenthesizer(v_a_2392_, v_a_2393_, v_a_2394_, v_a_2395_);
-lean_dec(v_a_2395_);
-lean_dec_ref(v_a_2394_);
-lean_dec(v_a_2393_);
-lean_dec_ref(v_a_2392_);
-return v_res_2397_;
+lean_object* v_res_2466_; 
+{
+struct lean_results_1 _res = l_Lean_Parser_Command_initGrindNorm_parenthesizer(v_a_2461_, v_a_2462_, v_a_2463_, v_a_2464_);
+v_res_2466_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2466_, 0, _res.v0);
+}
+lean_dec(v_a_2464_);
+lean_dec_ref(v_a_2463_);
+lean_dec(v_a_2462_);
+lean_dec_ref(v_a_2461_);
+return v_res_2466_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9(){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9(){
 _start:
 {
-lean_object* v___x_2405_; lean_object* v___x_2406_; lean_object* v___x_2407_; lean_object* v___x_2408_; lean_object* v___x_2409_; 
-v___x_2405_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
-v___x_2406_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
-v___x_2407_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0));
-v___x_2408_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_initGrindNorm_parenthesizer___boxed), 5, 0);
-v___x_2409_ = l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2405_, v___x_2406_, v___x_2407_, v___x_2408_);
-return v___x_2409_;
+lean_object* v___x_2474_; lean_object* v___x_2475_; lean_object* v___x_2476_; lean_object* v___x_2477_; 
+v___x_2474_ = l_Lean_PrettyPrinter_parenthesizerAttribute;
+v___x_2475_ = ((lean_object*)(l_Lean_Parser_Command_initGrindNorm___closed__1));
+v___x_2476_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___closed__0));
+v___x_2477_ = lean_alloc_closure((void*)(l_Lean_Parser_Command_initGrindNorm_parenthesizer___boxed), 5, 0);
+return l_Lean_KeyedDeclsAttribute_addBuiltin___redArg(v___x_2474_, v___x_2475_, v___x_2476_, v___x_2477_);
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___boxed(lean_object* v_a_2410_){
+LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___boxed(lean_object* v_a_2480_){
 _start:
 {
-lean_object* v_res_2411_; 
-v_res_2411_ = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9();
-return v_res_2411_;
+lean_object* v_res_2481_; 
+{
+struct lean_results_1 _res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9();
+v_res_2481_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_2481_, 0, _res.v0);
+}
+return v_res_2481_;
 }
 }
 lean_object* runtime_initialize_Lean_Parser_Command(uint8_t builtin);
@@ -5278,111 +5491,111 @@ l_Lean_Parser_Command_grindPatternCnstrs = _init_l_Lean_Parser_Command_grindPatt
 lean_mark_persistent(l_Lean_Parser_Command_grindPatternCnstrs);
 l_Lean_Parser_Command_grindPattern = _init_l_Lean_Parser_Command_grindPattern();
 lean_mark_persistent(l_Lean_Parser_Command_grindPattern);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_docString__3___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_formatter__7___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_formatter__11___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_formatter__15___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_formatter__19___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_formatter__23___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_formatter__27___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_formatter__31___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_formatter__35___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_formatter__39___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_formatter__43___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_formatter__47___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_formatter__51___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_formatter__55___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_formatter__61___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_formatter__65___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isValue_parenthesizer__69___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isStrictValue_parenthesizer__73___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notValue_parenthesizer__77___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notStrictValue_parenthesizer__81___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_isGround_parenthesizer__85___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_sizeLt_parenthesizer__89___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_depthLt_parenthesizer__93___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_genLt_parenthesizer__97___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_maxInsts_parenthesizer__101___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_guard_parenthesizer__105___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_check_parenthesizer__109___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_notDefEq_parenthesizer__113___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_GrindCnstr_defEq_parenthesizer__117___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPatternCnstrs_parenthesizer__123___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_grindPattern___regBuiltin_Lean_Parser_Command_grindPattern_parenthesizer__127___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 l_Lean_Parser_Command_initGrindNorm = _init_l_Lean_Parser_Command_initGrindNorm();
 lean_mark_persistent(l_Lean_Parser_Command_initGrindNorm);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm__1___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_formatter__5___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9();
+res = l___private_Lean_Meta_Tactic_Grind_Parser_0__Lean_Parser_Command_initGrindNorm___regBuiltin_Lean_Parser_Command_initGrindNorm_parenthesizer__9___boxed(lean_box(0));
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));

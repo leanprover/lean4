@@ -22,6 +22,7 @@ lean_object* lean_nat_sub(lean_object*, lean_object*);
 lean_object* lean_io_promise_resolve(lean_object*, lean_object*);
 lean_object* lean_io_basemutex_lock(lean_object*);
 lean_object* lean_io_basemutex_unlock(lean_object*);
+lean_object* lean_st_ref_get_field(lean_object*, uint32_t);
 lean_object* l_Std_Queue_dequeue_x3f___redArg(lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
 lean_object* l_Std_Queue_empty___redArg();
@@ -552,11 +553,9 @@ return v_res_163_;
 LEAN_EXPORT lean_object* l_Std_Semaphore_availablePermits___lam__0(lean_object* v___y_164_){
 _start:
 {
-lean_object* v___x_166_; lean_object* v_permits_167_; 
-v___x_166_ = lean_st_ref_get(v___y_164_);
-v_permits_167_ = lean_ctor_get(v___x_166_, 0);
-lean_inc(v_permits_167_);
-lean_dec(v___x_166_);
+uint32_t v_idx_166_; lean_object* v_permits_167_; 
+v_idx_166_ = 0;
+v_permits_167_ = lean_st_ref_get_field(v___y_164_, v_idx_166_);
 return v_permits_167_;
 }
 }

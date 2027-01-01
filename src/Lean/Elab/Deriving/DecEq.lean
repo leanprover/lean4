@@ -94,13 +94,13 @@ where
                 let recField  := indValNum.map (ctx.auxFunNames[·]!)
                 let isProof ← isProp xType
                 todo := todo.push (a, b, recField, isProof)
-            patterns := patterns.push (← `(@$(mkIdent ctorName₁):ident $ctorArgs1:term*))
-            patterns := patterns.push (← `(@$(mkIdent ctorName₁):ident $ctorArgs2:term*))
+            patterns := patterns.push (← `(@$(mkCIdent ctorName₁):ident $ctorArgs1:term*))
+            patterns := patterns.push (← `(@$(mkCIdent ctorName₁):ident $ctorArgs2:term*))
             let rhs ← mkSameCtorRhs todo.toList
             `(matchAltExpr| | $[$patterns:term],* => $rhs:term)
           alts := alts.push alt
         else if (← compatibleCtors ctorName₁ ctorName₂) then
-          patterns := patterns ++ #[(← `($(mkIdent ctorName₁) ..)), (← `($(mkIdent ctorName₂) ..))]
+          patterns := patterns ++ #[(← `($(mkCIdent ctorName₁) ..)), (← `($(mkCIdent ctorName₂) ..))]
           let rhs ← `(isFalse (by intro h; injection h))
           alts := alts.push (← `(matchAltExpr| | $[$patterns:term],* => $rhs:term))
     return alts
@@ -265,8 +265,8 @@ def mkDecEqEnum (declName : Name) : CommandElabM Unit := do
   let cmd ← liftTermElabM do
     mkEnumOfNat declName
     mkEnumOfNatThm declName
-    let ofNatIdent  := mkIdent (Name.mkStr declName "ofNat")
-    let auxThmIdent := mkIdent (Name.mkStr declName "ofNat_ctorIdx")
+    let ofNatIdent  := mkCIdent (Name.mkStr declName "ofNat")
+    let auxThmIdent := mkCIdent (Name.mkStr declName "ofNat_ctorIdx")
     `(instance : DecidableEq $(mkCIdent declName) :=
         fun x y =>
           if h : x.ctorIdx = y.ctorIdx then

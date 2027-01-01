@@ -38,7 +38,11 @@ lean_object* lean_dynlib_symbol_run_as_init(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Dynlib_Symbol_runAsInit___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* lean_load_dynlib(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_loadDynlib___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Lean_LoadDynlib_0__Lean_loadPlugin_unsafe__3(lean_object*, lean_object*);
+struct lean_results_1 {
+lean_object* v0;
+uint8_t v1;
+};
+LEAN_EXPORT struct lean_results_1 l___private_Lean_LoadDynlib_0__Lean_loadPlugin_unsafe__3(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lean_LoadDynlib_0__Lean_loadPlugin_unsafe__3___boxed(lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_String_Slice_dropSuffix___at___00Lean_loadPlugin_spec__1___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 8, .m_capacity = 8, .m_length = 7, .m_data = "_shared"};
 static const lean_object* l_String_Slice_dropSuffix___at___00Lean_loadPlugin_spec__1___closed__0 = (const lean_object*)&l_String_Slice_dropSuffix___at___00Lean_loadPlugin_spec__1___closed__0_value;
@@ -232,19 +236,28 @@ v_res_50_ = lean_load_dynlib(v_path_48_);
 return v_res_50_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_LoadDynlib_0__Lean_loadPlugin_unsafe__3(lean_object* v_dynlib_51_, lean_object* v_sym_52_){
+LEAN_EXPORT struct lean_results_1 l___private_Lean_LoadDynlib_0__Lean_loadPlugin_unsafe__3(lean_object* v_dynlib_51_, lean_object* v_sym_52_){
 _start:
 {
 lean_object* v___x_54_; 
 v___x_54_ = lean_dynlib_symbol_run_as_init(v_dynlib_51_, v_sym_52_);
-return v___x_54_;
+struct lean_results_1 _res;
+_res.v0 = lean_ctor_get(v___x_54_, 0);
+lean_inc(_res.v0);
+_res.v1 = lean_ptr_tag(v___x_54_);
+lean_dec_ref(v___x_54_);
+return _res;
 }
 }
 LEAN_EXPORT lean_object* l___private_Lean_LoadDynlib_0__Lean_loadPlugin_unsafe__3___boxed(lean_object* v_dynlib_55_, lean_object* v_sym_56_, lean_object* v_a_57_){
 _start:
 {
 lean_object* v_res_58_; 
-v_res_58_ = l___private_Lean_LoadDynlib_0__Lean_loadPlugin_unsafe__3(v_dynlib_55_, v_sym_56_);
+{
+struct lean_results_1 _res = l___private_Lean_LoadDynlib_0__Lean_loadPlugin_unsafe__3(v_dynlib_55_, v_sym_56_);
+v_res_58_ = lean_alloc_ctor(_res.v1, 1, 0);
+lean_ctor_set(v_res_58_, 0, _res.v0);
+}
 lean_dec(v_sym_56_);
 lean_dec(v_dynlib_55_);
 return v_res_58_;

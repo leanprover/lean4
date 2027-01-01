@@ -67,6 +67,17 @@ structure Context where
 
 abbrev ReuseM := ReaderT Context CompilerM
 
+/-- Keep final allocations that the C emitter can replace by an immutable result.
+At this stage, byte arguments have not yet been boxed. -/
+def isStaticReturn (info : CtorInfo) (args : Array (Arg .impure)) : CompilerM Bool := do
+  unless info.size == 1 && info.usize == 0 && info.ssize == 0 do return false
+  let #[.fvar x] := args | return false
+  if info.cidx == 0 && (← getType x) == ImpureType.uint8 then return true
+  match ← findLetValue? (pu := .impure) x with
+  | some (.ctor i #[]) => return i.size == 0 && i.usize == 0 && i.ssize == 0
+  | some (.lit (.nat n)) => return !Nat.isPossibleRef n
+  | _ => return false
+
 def mayReuse (c₁ c₂ : CtorInfo) : ReuseM Bool :=
   return c₁.size == c₂.size && c₁.usize == c₂.usize && c₁.ssize == c₂.ssize &&
   /- The following condition is a heuristic.
@@ -101,7 +112,7 @@ where
       return (c.updateCont! k, changed)
     match c with
     | .let decl@{ value := .ctor info' ys _, .. } k =>
-      if ← mayReuse info info' then
+      if (← mayReuse info info') && !(k.isReturnOf decl.fvarId && (← isStaticReturn info' ys)) then
         let updateNecessary := info.cidx != info'.cidx
         let code := .let (← decl.update decl.type (.reuse w info' updateNecessary ys)) k
         return (code, true)
@@ -119,14 +130,15 @@ where
         return (alt.updateCode altCode, changed)
       let (alts, altsChanged) := result.unzip
       return (c.updateAlts! alts, altsChanged.any id)
-    | .return .. | .jmp .. | .unreach .. => return (c, false)
-    | .sset _ _ _ _ _ k _ | .uset _ _ _ k _ | .let _ k =>
+    | .returnValues .. | .return .. | .jmp .. | .unreach .. => return (c, false)
+    | .sset _ _ _ _ _ k _ | .uset _ _ _ k _ | .letValues _ _ _ k | .let _ k =>
       goK k
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 def isCtorUsing (instr : CodeDecl .impure) (x : FVarId) : Bool :=
   match instr with
-  | .let { value := .ctor _ args _, .. } => args.any (·.dependsOn { x })
+  | .let { value := .ctor _ args _, .. }
+  | .let { value := .reuse _ _ _ args _, .. } => args.any (·.dependsOn { x })
   | _ => false
 
 inductive UseClassification where
@@ -148,7 +160,7 @@ Check how the variable `x` is used in `instr` if at all.
 -/
 def classifyUse (instr : CodeDecl .impure) (x : FVarId) : ReuseM UseClassification := do
   match instr with
-  | .let { value := e@(.fap f args _), .. } =>
+  | .let { value := .fap f args _, .. } | .letValues _ f args =>
     if let some sig := ← getImpureSignature? f then
       let mut result := .none
       for arg in args, param in sig.params do
@@ -163,7 +175,7 @@ def classifyUse (instr : CodeDecl .impure) (x : FVarId) : ReuseM UseClassificati
               | .none, false => .ownedArg
       return result
     else
-      if e.dependsOn { x } then
+      if args.any (·.dependsOn { x }) then
         return .ownedArg
       else
         return .none
@@ -220,7 +232,7 @@ where
       On the other hand, `x` may be live in `k` but dead in `decl`.
       -/
       return (c.updateFun! (← decl.updateValue value) k, found)
-    | .let _ k | .sset _ _ _ _ _ k _ | .uset _ _ _ k _ =>
+    | .letValues _ _ _ k | .let _ k | .sset _ _ _ _ _ k _ | .uset _ _ _ k _ =>
       let instr := c.toCodeDecl!
       if isCtorUsing instr x then
         /-
@@ -242,11 +254,27 @@ where
             return (c.updateCont! k, true)
           | .none =>
             return (c.updateCont! k, false)
-    | .return .. | .jmp .. | .unreach .. =>
+    | .returnValues .. | .return .. | .jmp .. | .unreach .. =>
       return (c, ← c.isFVarLiveIn x)
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 end
+
+/-- Once type parameters have been erased, an arm that changes the result type may
+just return the original object. Require exactly its projections in field order. -/
+def reconstructsDiscr (x : FVarId) (info : CtorInfo) (code : Code .impure) : Bool := Id.run do
+  if info.size == 0 || info.usize != 0 || info.ssize != 0 then return false
+  let mut k := code
+  let mut fields : Array (Arg .impure) := #[]
+  for i in [:info.size] do
+    let .let d next := k | return false
+    let .oproj j y := d.value | return false
+    unless i == j && y == x do return false
+    fields := fields.push (.fvar d.fvarId)
+    k := next
+  let .let d next := k | return false
+  let .ctor info' args := d.value | return false
+  return info == info' && fields == args && next.isReturnOf d.fvarId
 
 /--
 This function corresponds to `R` from the paper. It searches for memory cells that could be relevant
@@ -262,6 +290,9 @@ partial def Code.insertResetReuse (c : Code .impure) : ReuseM (Code .impure) := 
         let alt ← alt.mapCodeM (·.insertResetReuse)
         match alt with
         | .ctorAlt info k =>
+          if !(← read).relaxedReuse && reconstructsDiscr cs.discr info k then
+            eraseCode k
+            return alt.updateCode (.return cs.discr)
           if info.isScalar || alreadyFound || borrowed then
             -- If `alreadyFound`, then we don't try to reuse memory cell to avoid
             -- double reset.
@@ -275,9 +306,9 @@ partial def Code.insertResetReuse (c : Code .impure) : ReuseM (Code .impure) := 
     let decl ← decl.updateValue value
     let k ← k.insertResetReuse
     return c.updateFun! decl k
-  | .let _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _  =>
+  | .letValues _ _ _ k | .let _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _  =>
     return c.updateCont! (← k.insertResetReuse)
-  | .return .. | .jmp .. | .unreach .. => return c
+  | .returnValues .. | .return .. | .jmp .. | .unreach .. => return c
   | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 partial def Decl.insertResetReuseCore (decl : Decl .impure) : ReuseM (Decl .impure) := do
@@ -297,10 +328,10 @@ where
       if let .reset _ var := decl.value then
         modify fun s => s.insert var
       collectResets k
-    | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => collectResets k
+    | .letValues _ _ _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => collectResets k
     | .jp decl k => collectResets decl.value; collectResets k
     | .cases c => c.alts.forM (collectResets ·.getCode)
-    | .unreach .. | .return .. | .jmp .. => return ()
+    | .unreach .. | .returnValues .. | .return .. | .jmp .. => return ()
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 

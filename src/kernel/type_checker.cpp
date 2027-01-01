@@ -102,7 +102,8 @@ expr type_checker::infer_fvar(expr const & e) {
     }
 }
 
-expr type_checker::infer_constant(expr const & e, bool infer_only) {
+/** \brief Return the declaration of the constant \c e, after checking its number of universe levels. */
+constant_info type_checker::get_constant_info(expr const & e) {
     constant_info info = env().get(const_name(e));
     auto const & ps = info.get_lparams();
     auto const & ls = const_levels(e);
@@ -110,6 +111,11 @@ expr type_checker::infer_constant(expr const & e, bool infer_only) {
         throw kernel_exception(env(), sstream() << "incorrect number of universe levels parameters for '"
                                << const_name(e) << "', #"
                                << length(ps)  << " expected, #" << length(ls) << " provided");
+    return info;
+}
+
+expr type_checker::infer_constant(expr const & e, bool infer_only) {
+    constant_info info = get_constant_info(e);
     if (!infer_only) {
         if (info.is_unsafe() && m_definition_safety != definition_safety::unsafe) {
             throw kernel_exception(env(), sstream() << "invalid declaration, it uses unsafe declaration '"
@@ -119,11 +125,11 @@ expr type_checker::infer_constant(expr const & e, bool infer_only) {
             throw kernel_exception(env(), sstream() << "invalid declaration, safe declaration must not contain partial declaration '"
                                    << const_name(e) << "'");
         }
-        for (level const & l : ls) {
+        for (level const & l : const_levels(e)) {
             check_level(l);
         }
     }
-    return instantiate_type_lparams(info, ls);
+    return instantiate_type_lparams(info, const_levels(e));
 }
 
 class type_checker::binder_scope {
@@ -262,49 +268,62 @@ static bool to_proj_idx(nat const & idx, size_t & result) {
     return true;
 }
 
-expr type_checker::infer_proj(expr const & e, bool infer_only) {
-    expr type = whnf(infer_type_core(proj_expr(e), infer_only));
-    size_t idx;
-    if (!to_proj_idx(proj_idx(e), idx))
+/** \brief Return the constructor of the structure named in the projection \c e. */
+constant_info type_checker::get_proj_ctor(expr const & e) {
+    optional<constant_info> I_info = env().find(proj_sname(e));
+    if (!I_info || !I_info->is_inductive())
         throw invalid_proj_exception(env(), m_lctx, e);
-    buffer<expr> args;
-    expr const & I = get_app_args(type, args);
-    if (!is_constant(I))
-        throw invalid_proj_exception(env(), m_lctx, e);
-    name const & I_name  = const_name(I);
-    if (I_name != proj_sname(e))
-        throw invalid_proj_exception(env(), m_lctx, e);
-    constant_info I_info = env().get(I_name);
-    if (!I_info.is_inductive())
-        throw invalid_proj_exception(env(), m_lctx, e);
-    inductive_val I_val = I_info.to_inductive_val();
+    inductive_val I_val = I_info->to_inductive_val();
     if (!I_val.has_projections())
         throw invalid_proj_exception(env(), m_lctx, e);
-    if (args.size() != I_val.get_nparams())
-        throw invalid_proj_exception(env(), m_lctx, e);
     lean_assert(length(I_val.get_cnstrs()) == 1 && I_val.get_nindices() == 0);
+    return env().get(head(I_val.get_cnstrs()));
+}
 
-    constant_info c_info = env().get(head(I_val.get_cnstrs()));
-    if (idx >= c_info.to_constructor_val().get_nfields())
+/** \brief Return the types of the binders of \c ctor, the result of `get_proj_ctor(e)`, up to the field
+    that \c e projects. So, the last one is the type of the field. The binders are not instantiated. */
+buffer<expr const *> type_checker::get_proj_binder_types(constant_info const & ctor, expr const & e) {
+    constructor_val ctor_val = ctor.to_constructor_val();
+    size_t idx;
+    if (!to_proj_idx(proj_idx(e), idx) || idx >= ctor_val.get_nfields())
         throw invalid_proj_exception(env(), m_lctx, e);
-    names const & lparams = c_info.get_lparams();
-    levels const & us     = const_levels(I);
-    if (length(lparams) != length(us)) throw invalid_proj_exception(env(), m_lctx, e);
+    buffer<expr const *> types;
     /* `declare_constructors` counts one syntactic Pi for each parameter and field. */
-    expr const * r = &c_info.get_type();
-    for (size_t i = 0; i < args.size() + idx; i++) {
+    expr const * r = &ctor.get_type();
+    for (size_t i = 0; i <= ctor_val.get_nparams() + idx; i++) {
         if (!is_pi(*r))
             throw invalid_proj_exception(env(), m_lctx, e);
+        types.push_back(&binding_domain(*r));
         r = &binding_body(*r);
     }
-    if (!is_pi(*r))
+    return types;
+}
+
+/** \brief Infer the type of the structure that \c e projects from, in the form `I args`. \c ctor is the
+    result of `get_proj_ctor(e)`. */
+expr type_checker::infer_proj_struct(constant_info const & ctor, expr const & e, bool infer_only) {
+    expr type = whnf(infer_type_core(proj_expr(e), infer_only));
+    expr const & I = get_app_fn(type);
+    if (!is_constant(I) || const_name(I) != proj_sname(e) ||
+        get_app_num_args(type) != ctor.to_constructor_val().get_nparams() ||
+        length(ctor.get_lparams()) != length(const_levels(I)))
         throw invalid_proj_exception(env(), m_lctx, e);
+    return type;
+}
+
+expr type_checker::infer_proj(expr const & e, bool infer_only) {
+    constant_info ctor = get_proj_ctor(e);
+    expr type = infer_proj_struct(ctor, e, infer_only);
+    expr const & field_type = *get_proj_binder_types(ctor, e).back();
+    buffer<expr> args;
+    expr const & I = get_app_args(type, args);
     /* Universe substitution must not affect the arguments we insert. */
-    expr d = instantiate_lparams(binding_domain(*r), lparams, us);
+    expr d = instantiate_lparams(field_type, ctor.get_lparams(), const_levels(I));
     if (!has_loose_bvars(d)) return d;
+    size_t idx = proj_idx(e).get_small_value();
     args.ensure_capacity(args.size() + idx);
     for (size_t i = 0; i < idx; i++)
-        args.push_back(mk_proj(I_name, i, proj_expr(e)));
+        args.push_back(mk_proj(proj_sname(e), i, proj_expr(e)));
     return instantiate_rev(d, args);
 }
 
@@ -396,57 +415,167 @@ expr type_checker::ensure_sort(expr const & e, expr const & s) {
     return ensure_sort_core(e, s);
 }
 
+/** \brief If \c type is, as written, \c n binders followed by `Sort l`, return `l`. Metadata is ignored. */
+static optional<level> get_arrow_sort(expr const & type, size_t n) {
+    expr const * it = &type;
+    while (true) {
+        if (is_mdata(*it)) {
+            it = &mdata_expr(*it);
+        } else if (is_pi(*it) && n > 0) {
+            it = &binding_body(*it);
+            n--;
+        } else {
+            break;
+        }
+    }
+    if (is_sort(*it) && n == 0)
+        return some_level(sort_level(*it));
+    return none_level();
+}
+
+/** \brief Instantiate the universe parameters \c ps of \c l with \c ls. If that cannot make \c l zero,
+    return \c l, which is then also a correct answer for the functions below. */
+static level instantiate_sort_level(level const & l, names const & ps, levels const & ls) {
+    return is_not_zero(l) ? l : instantiate(l, ps, ls);
+}
+
+/** \brief Return the position in \c ctx, the types of the enclosing binders, of the type of \c bvar. */
+static size_t get_bvar_pos(environment const & env, buffer<expr const *> const & ctx, expr const & bvar) {
+    nat const & idx = bvar_idx(bvar);
+    if (!idx.is_small() || idx.get_small_value() >= ctx.size())
+        check_no_loose_bvars(env, bvar); // throws
+    return ctx.size() - 1 - idx.get_small_value();
+}
+
+/** \brief Instantiate the universe parameters of the structure that \c e projects from in \c l, a level
+    in the type of \c ctor. The levels are in the type of `proj_expr(e)`, which is inferred only if they
+    can make \c l zero. Return none if it cannot be inferred because of loose bound variables. */
+optional<level> type_checker::instantiate_proj_level(level const & l, constant_info const & ctor, expr const & e) {
+    if (!has_param(l) || is_not_zero(l)) return some_level(l);
+    if (has_loose_bvars(proj_expr(e))) return none_level();
+    expr type = infer_proj_struct(ctor, e, true);
+    return some_level(instantiate(l, ctor.get_lparams(), const_levels(get_app_fn(type))));
+}
+
+/** \brief Return a level that is zero iff the type \c type is a proposition, or none if that cannot be
+    told without reducing or instantiating a type.
+
+    The sort of `∀ x, B`, `let x := v; B` and `(fun x => B) a` is zero iff the sort of `B` is. So we
+    walk \c type without instantiating it. \c ctx contains the types of its loose bound variables. */
+optional<level> type_checker::quick_type_level(expr const & type, buffer<expr const *> ctx) {
+    expr const * it = &type;
+    size_t n = 0; // number of arguments `it` is applied to
+    while (true) {
+        switch (it->kind()) {
+        case expr_kind::Sort: return some_level(mk_level_one());
+        case expr_kind::MVar: throw kernel_exception(env(), "kernel type checker does not support meta variables");
+        case expr_kind::MData: it = &mdata_expr(*it); break;
+        case expr_kind::App: n++; it = &app_fn(*it); break;
+        case expr_kind::Lambda:
+            if (n == 0) return none_level(); // not a type
+            n--;
+            ctx.push_back(&binding_domain(*it));
+            it = &binding_body(*it);
+            break;
+        case expr_kind::Pi:
+            ctx.push_back(&binding_domain(*it));
+            it = &binding_body(*it);
+            break;
+        case expr_kind::Let:
+            ctx.push_back(&let_type(*it));
+            it = &let_body(*it);
+            break;
+        case expr_kind::Lit: return none_level(); // not a type
+        case expr_kind::BVar: return get_arrow_sort(*ctx[get_bvar_pos(env(), ctx, *it)], n);
+        case expr_kind::FVar: return get_arrow_sort(infer_fvar(*it), n);
+        case expr_kind::Const: {
+            constant_info info = get_constant_info(*it);
+            optional<level> l = get_arrow_sort(info.get_type(), n);
+            if (!l) return none_level();
+            return some_level(instantiate_sort_level(*l, info.get_lparams(), const_levels(*it)));
+        }
+        case expr_kind::Proj: {
+            constant_info ctor = get_proj_ctor(*it);
+            expr const & field_type = *get_proj_binder_types(ctor, *it).back();
+            optional<level> l = get_arrow_sort(field_type, n);
+            if (!l) return none_level();
+            return instantiate_proj_level(*l, ctor, *it);
+        }
+        }
+    }
+}
+
+/** \brief Return a level over the universe parameters of the constant \c info that is zero iff its
+    applications are proofs. */
+level type_checker::const_proof_level(constant_info const & info) {
+    auto it = m_st->m_const_proof_level.find(info.get_name());
+    if (it != m_st->m_const_proof_level.end()) return it->second;
+    optional<level> l = quick_type_level(info.get_type());
+    level r = l ? *l : sort_level(ensure_sort(infer_type(info.get_type())));
+    m_st->m_const_proof_level.insert(mk_pair(info.get_name(), r));
+    return r;
+}
+
+/** \brief Return a level that is zero iff \c e is a proof, or none as in `quick_type_level`.
+
+    An application is a proof iff its head is, and `fun x => b` and `let x := v; b` are iff `b` is.
+    So, \c e is not instantiated. */
+optional<level> type_checker::quick_proof_level(expr const & e) {
+    buffer<expr const *> ctx;
+    expr const * it = &e;
+    while (true) {
+        switch (it->kind()) {
+        case expr_kind::Sort: case expr_kind::Lit: case expr_kind::Pi: return some_level(mk_level_one());
+        case expr_kind::MVar: throw kernel_exception(env(), "kernel type checker does not support meta variables");
+        case expr_kind::MData: it = &mdata_expr(*it); break;
+        case expr_kind::App: it = &app_fn(*it); break;
+        case expr_kind::Lambda:
+            ctx.push_back(&binding_domain(*it));
+            it = &binding_body(*it);
+            break;
+        case expr_kind::Let:
+            ctx.push_back(&let_type(*it));
+            it = &let_body(*it);
+            break;
+        case expr_kind::BVar: {
+            size_t i = get_bvar_pos(env(), ctx, *it);
+            expr const & type = *ctx[i];
+            ctx.shrink(i);
+            return quick_type_level(type, ctx);
+        }
+        case expr_kind::FVar: return quick_type_level(infer_fvar(*it));
+        case expr_kind::Const: {
+            constant_info info = get_constant_info(*it);
+            return some_level(instantiate_sort_level(const_proof_level(info), info.get_lparams(), const_levels(*it)));
+        }
+        case expr_kind::Proj: {
+            constant_info ctor = get_proj_ctor(*it);
+            buffer<expr const *> types = get_proj_binder_types(ctor, *it);
+            expr const & field_type = *types.back();
+            types.pop_back();
+            optional<level> l = quick_type_level(field_type, types);
+            if (!l) return none_level();
+            return instantiate_proj_level(*l, ctor, *it);
+        }
+        }
+    }
+}
+
 /** \brief Return true iff \c e is a proposition */
 bool type_checker::is_prop(expr const & e) {
-    expr s = ensure_sort(infer_type(e));
+    optional<level> ol = quick_type_level(e);
+    level l = ol ? *ol : sort_level(ensure_sort(infer_type(e)));
     // The level must be tested for zero up to normalization: `imax 1 0` denotes `Prop` without
-    // being syntactically `zero`. Comparing `s` against `Prop` syntactically instead would let
+    // being syntactically `zero`. Comparing the sort against `Prop` syntactically instead would let
     // `infer_proj` extract non-proof data out of a proof, contradicting proof irrelevance.
-    return normalizes_to_zero(sort_level(s));
+    return normalizes_to_zero(l);
 }
 
 /** \brief Return true iff \c e is a proof */
-bool type_checker::is_proof(expr const & e_) {
-    auto & cache = m_st->m_infer_type[true];
-    if (auto type = cache.find(e_)) {
-        return is_prop(*type);
-    }
-    expr e = e_;
-    while (true) {
-        switch (e.kind()) {
-        case expr_kind::BVar: case expr_kind::MVar:
-            lean_unreachable();
-        case expr_kind::Pi: case expr_kind::Sort: case expr_kind::Lit:
-            return false;
-        case expr_kind::Const: {
-            return is_prop(infer_constant(e, true)); // This can be improved by remarking that, for every declaration, either it's never a proof or there exists a set of level params such that that decl is a proof iff those levels are set to 0. We can cache a mask of levels and simply check each relevant levels are indeed 0 here.
-        }
-        case expr_kind::FVar:{
-            expr ty = m_lctx.get_type(e);
-            return is_prop(ty);
-        }
-        case expr_kind::Proj:
-            return is_prop(infer_proj(e, true)); // This can be improved.
-        case expr_kind::MData:{
-            e = mdata_expr(e);
-            break;
-        }
-        case expr_kind::App:{
-            e = get_app_fn(e);
-            break;
-        }
-        case expr_kind::Lambda: {
-            expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(e), binding_domain(e), binding_info(e));
-            e = instantiate(binding_body(e), fvar);
-            break;
-        }
-        case expr_kind::Let:{
-            expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), let_type(e), let_value(e));
-            e = instantiate(binding_body(e), fvar);
-            break;
-        }
-        }
-    }
+bool type_checker::is_proof(expr const & e) {
+    if (auto l = quick_proof_level(e))
+        return normalizes_to_zero(*l);
+    return is_prop(infer_type(e));
 }
 
 optional<expr> type_checker::inductive_reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj) {

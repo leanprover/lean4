@@ -85,6 +85,8 @@ public:
         /* Cache for `is_unit_like`. It runs after every failing `is_def_eq` and recurses into
            structure fields, so without it the same type is analyzed over and over. */
         expr_map<bool>            m_unit_like;
+        /* Cache for `const_proof_level`. */
+        lean::unordered_map<name, level, name_hash_fn> m_const_proof_level;
         friend type_checker;
     public:
         state(environment const & env);
@@ -113,14 +115,23 @@ private:
     void check_level(level const & l);
     expr infer_fvar(expr const & e);
     expr infer_lit(expr const & e);
+    constant_info get_constant_info(expr const & e);
     expr infer_constant(expr const & e, bool infer_only);
     expr infer_lambda(expr const & e, bool infer_only);
     expr infer_pi(expr const & e, bool infer_only);
     expr infer_app(expr const & e, bool infer_only);
+    constant_info get_proj_ctor(expr const & e);
+    buffer<expr const *> get_proj_binder_types(constant_info const & ctor, expr const & e);
+    expr infer_proj_struct(constant_info const & ctor, expr const & e, bool infer_only);
     expr infer_proj(expr const & e, bool infer_only);
     expr infer_let(expr const & e, bool infer_only);
     expr infer_type_core(expr const & e, bool infer_only);
     expr infer_type(expr const & e);
+
+    optional<level> instantiate_proj_level(level const & l, constant_info const & ctor, expr const & e);
+    optional<level> quick_type_level(expr const & type, buffer<expr const *> ctx = buffer<expr const *>());
+    level const_proof_level(constant_info const & info);
+    optional<level> quick_proof_level(expr const & e);
 
     enum class reduction_status { Continue, DefUnknown, DefEqual, DefDiff };
     optional<expr> inductive_reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj);

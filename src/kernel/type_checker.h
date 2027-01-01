@@ -64,7 +64,23 @@ public:
            depend on evaluation order. */
         expr_pair_set             m_success;
         expr_pair_set             m_failure;
-        expr_map<expr>            m_unfold;
+        /* Maps `(c, m)` to the body of `c`'s value under `m` leading lambdas, instantiated at `c`'s
+           universe levels. */
+        using unfold_key = pair<expr, size_t>;
+        using unfold_key_ref = pair<expr const &, size_t>;
+        struct unfold_key_hash {
+            using is_transparent = void;
+            size_t operator()(unfold_key_ref k) const {
+                return static_cast<size_t>(hash(hash(k.first), k.second));
+            }
+        };
+        struct unfold_key_eq {
+            using is_transparent = void;
+            bool operator()(unfold_key_ref a, unfold_key_ref b) const {
+                return a.second == b.second && a.first == b.first;
+            }
+        };
+        lean::unordered_map<unfold_key, expr, unfold_key_hash, unfold_key_eq> m_unfold;
         /* Cache for `unfold_whnf_core`. */
         expr_map<expr>            m_unfold_app;
         /* Cache for `is_unit_like`. It runs after every failing `is_def_eq` and recurses into
@@ -117,7 +133,7 @@ private:
     expr whnf_fvar(expr const & e, bool cheap_rec, bool cheap_proj);
     bool is_stuck_head(expr const & f) const;
     optional<constant_info> is_delta(expr const & e) const;
-    expr instantiate_value(constant_info const & d, expr const & c);
+    expr instantiate_value(constant_info const & d, expr const & c, size_t m, expr const & body);
     expr unfold_app(constant_info const & d, expr const & e);
     expr unfold_whnf_core(constant_info const & d, expr const & e, bool cheap_proj);
     optional<expr> unfold_whnf_core(expr const & e, bool cheap_proj);

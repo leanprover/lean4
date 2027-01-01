@@ -230,6 +230,17 @@ structure FVarId where
 instance : Repr FVarId where
   reprPrec n p := reprPrec n.name p
 
+instance : LawfulBEq FVarId where
+  eq_of_beq {a b} h := by
+    cases a
+    cases b
+    exact congrArg FVarId.mk (eq_of_beq (α := Name) h)
+  rfl {a} := by
+    cases a
+    exact BEq.rfl (α := Name)
+
+instance : DecidableEq FVarId := fun a b => decidable_of_iff (a == b) beq_iff_eq
+
 /--
 A set of unique free variable identifiers.
 This is a persistent data structure implemented using `Std.TreeSet`. -/

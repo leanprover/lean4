@@ -25,18 +25,30 @@ inductive ArrChain where
   | delayed (t : Thunk ArrChain)
   deriving Inhabited
 
-def mkShortByteArray (i : Nat) : ByteArray := Id.run do
+@[noinline] def mkShortByteArray (i : Nat) : ByteArray := Id.run do
   let len := (i % 7) + 1 -- 1..7 bytes (`sz = 25..31`)
   let mut ba := ByteArray.emptyWithCapacity len
   for j in [:len] do
     ba := ba.push ((i >>> (j * 5)) + j * 17).toUInt8
   return ba
 
-def mkPrefixedString (i : Nat) : String :=
+@[noinline] def mkPrefixedString (i : Nat) : String :=
   -- 8..14 ASCII bytes (`sz = 41..47`, including trailing NUL) sharing the same first 8 bytes
   let suffixLen := (i % 7) + 1
   let digits := toString (1000000 + i)
   "prefix00" ++ (digits.take suffixLen).toString
+
+@[noinline] def mkShortByteArrayBatch (count : Nat) (hide : Nat) : Array ByteArray := Id.run do
+  let mut out := Array.emptyWithCapacity count
+  for i in [:count] do
+    out := out.push (mkShortByteArray (i + hide))
+  return out
+
+@[noinline] def mkPrefixedStringBatch (count : Nat) (hide : Nat) : Array String := Id.run do
+  let mut out := Array.emptyWithCapacity count
+  for i in [:count] do
+    out := out.push (mkPrefixedString (i + hide))
+  return out
 
 def mkWideChain (n : Nat) : Wide := Id.run do
   let mut w : Wide := .nil
@@ -105,17 +117,20 @@ unsafe def main : IO Unit := do
   let fDeep2  : System.FilePath := "./_tmp_compact_deep_2.olean"
   let fDeep3  : System.FilePath := "./_tmp_compact_deep_3.olean"
 
-  -- 1. Short `ByteArray`s and `String`s (`sz % 16` in `9..15`): round-trip and maximal sharing
+  -- 1. Short `ByteArray`s and `String`s: verify distinct heap pointers (`!ptrEq`) so deduplication
+  --    goes through `m_max_sharing_table` rather than `m_obj_table`.
   let count := 8192
-  let mut bas1 := Array.emptyWithCapacity count
-  let mut bas2 := Array.emptyWithCapacity count
-  let mut strs1 := Array.emptyWithCapacity count
-  let mut strs2 := Array.emptyWithCapacity count
+  let zero1 ← IO.mkRef 0
+  let zero2 ← IO.mkRef 0
+  let bas1 := mkShortByteArrayBatch count (← zero1.get)
+  let bas2 := mkShortByteArrayBatch count (← zero2.get)
+  let strs1 := mkPrefixedStringBatch count (← zero1.get)
+  let strs2 := mkPrefixedStringBatch count (← zero2.get)
   for i in [:count] do
-    bas1 := bas1.push (mkShortByteArray i)
-    bas2 := bas2.push (mkShortByteArray i)
-    strs1 := strs1.push (mkPrefixedString i)
-    strs2 := strs2.push (mkPrefixedString i)
+    if ptrEq bas1[i]! bas2[i]! then
+      throw <| IO.userError s!"ByteArray copies aliased at {i}"
+    if ptrEq strs1[i]! strs2[i]! then
+      throw <| IO.userError s!"String copies aliased at {i}"
 
   let _ ← CompactedRegion.save fSingle `ShortSingle (bas1, strs1) #[] none
   let _ ← CompactedRegion.save fDup    `ShortDup    ((bas1, strs1), (bas2, strs2)) #[] none

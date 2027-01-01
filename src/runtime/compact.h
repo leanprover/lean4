@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
 */
 #pragma once
+#include <algorithm>
+#include <bit>
 #include <cstdlib>
 #include <cstring>
 #include <new>
@@ -218,6 +220,29 @@ class object_compactor {
 
     object_offset save_max_sharing(object * new_o, size_t new_o_sz);
 #if defined(__SIZEOF_INT128__)
+    static constexpr uint64_t kHashC0 = 0xA0761D6478BD642Full;
+    static constexpr uint64_t kHashC1 = 0xE7037ED1A0B428DBull;
+    static constexpr uint64_t kHashC2 = 0x8EBC6AF09C88C6E3ull;
+    static constexpr uint64_t kHashC3 = 0x589965CC75374CC3ull;
+
+    static LEAN_ALWAYS_INLINE uint64_t hash_mum(uint64_t a, uint64_t b) {
+        __uint128_t r = static_cast<__uint128_t>(a) * b;
+        return static_cast<uint64_t>(r) ^ static_cast<uint64_t>(r >> 64);
+    }
+    static LEAN_ALWAYS_INLINE uint64_t hash_words_2(uint64_t w0, uint64_t w1) {
+        return hash_mum(hash_mum(w0 ^ kHashC0, w1 ^ kHashC1), 16 ^ kHashC3);
+    }
+    static LEAN_ALWAYS_INLINE uint64_t hash_words_3(uint64_t w0, uint64_t w1, uint64_t w2) {
+        return hash_mum(hash_mum(w0 ^ kHashC0, w1 ^ kHashC1) ^ (w2 ^ kHashC2), 24 ^ kHashC3);
+    }
+    static LEAN_ALWAYS_INLINE uint64_t hash_words_4(uint64_t w0, uint64_t w1, uint64_t w2, uint64_t w3) {
+        return hash_mum(hash_mum(w0 ^ kHashC0, w1 ^ kHashC1), hash_mum(w2 ^ kHashC2, w3 ^ kHashC3));
+    }
+    static LEAN_ALWAYS_INLINE uint64_t hash_words_5(uint64_t w0, uint64_t w1, uint64_t w2, uint64_t w3, uint64_t w4) {
+        return hash_mum(hash_mum(w0 ^ kHashC0, w1 ^ kHashC1) ^ hash_mum(w2 ^ kHashC2, w3 ^ kHashC3),
+                        hash_mum(w4 ^ 40, kHashC3));
+    }
+
     object_offset save_words_2(uint64_t w0, uint64_t w1);
     object_offset save_words_3(uint64_t w0, uint64_t w1, uint64_t w2);
     object_offset save_words_4(uint64_t w0, uint64_t w1, uint64_t w2, uint64_t w3);
@@ -261,6 +286,59 @@ public:
     LEAN_EXPORT std::vector<lib_info> used_libs() const;
     /** Buffer-relative offsets of all closure `m_fun` fields compacted so far. */
     std::vector<size_t> & closure_offsets() { return m_closure_offsets; }
+    /* Hash `sz` bytes at word-aligned `p`. Any trailing bytes up to the next multiple of `sizeof(void*)` must be 0. */
+    static inline uint64_t hash_object(char const * p, size_t sz) {
+#if defined(__SIZEOF_INT128__)
+        if constexpr (sizeof(void*) == 8) {
+            if (sz == 32) {
+                uint64_t w0, w1, w2, w3;
+                std::memcpy(&w0, p, 8); std::memcpy(&w1, p + 8, 8);
+                std::memcpy(&w2, p + 16, 8); std::memcpy(&w3, p + 24, 8);
+                return hash_words_4(w0, w1, w2, w3);
+            }
+            if (sz == 24) {
+                uint64_t w0, w1, w2;
+                std::memcpy(&w0, p, 8); std::memcpy(&w1, p + 8, 8); std::memcpy(&w2, p + 16, 8);
+                return hash_words_3(w0, w1, w2);
+            }
+            if (sz == 16) {
+                uint64_t w0, w1;
+                std::memcpy(&w0, p, 8); std::memcpy(&w1, p + 8, 8);
+                return hash_words_2(w0, w1);
+            }
+            if (sz == 40) {
+                uint64_t w0, w1, w2, w3, w4;
+                std::memcpy(&w0, p, 8); std::memcpy(&w1, p + 8, 8);
+                std::memcpy(&w2, p + 16, 8); std::memcpy(&w3, p + 24, 8); std::memcpy(&w4, p + 32, 8);
+                return hash_words_5(w0, w1, w2, w3, w4);
+            }
+            size_t aligned = (sz + 7) & ~size_t(7);
+            uint64_t h = sz ^ kHashC0;
+            size_t i = 0;
+            for (; i + 16 <= aligned; i += 16) {
+                uint64_t w0, w1;
+                std::memcpy(&w0, p + i, 8);
+                std::memcpy(&w1, p + i + 8, 8);
+                h = hash_mum(w0 ^ h, w1 ^ kHashC1);
+            }
+            if (i < aligned) {
+                uint64_t w0;
+                std::memcpy(&w0, p + i, 8);
+                h = hash_mum(w0 ^ h, kHashC2);
+            }
+            return hash_mum(h, sz ^ kHashC3);
+        }
+#endif
+        uint64_t h = sz;
+        for (size_t i = 0; i < sz; i += 8) {
+            uint64_t w = 0;
+            std::memcpy(&w, p + i, sizeof(void*) == 8 ? 8 : std::min<size_t>(8, sz - i));
+            h = (std::rotl(h, 5) ^ w) * 0x9E3779B97F4A7C15ull;
+        }
+        h ^= h >> 30;
+        h *= 0xBF58476D1CE4E5B9ull;
+        return h ^ (h >> 31);
+    }
 };
 
 // A transient, non-owning read context: it walks a just-mapped buffer to fix up its pointers

@@ -168,7 +168,7 @@ static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     flet<u64> id(h->cache_id, i.m_caches->m_id);
     u64 * frame = h->top;
     if (n > (bc_stack_mask - BC_STACK_GUARD) / 8 - (frame - reinterpret_cast<u64 *>(h))) bc_stack_overflow();
-    for (size_t j = 0; j < n; j++) frame[j] = args[j]; // `args` can be `frame`, see `bc_eval_const`
+    for (size_t j = 0; j < n; j++) frame[j] = args[j];
     return lean_bc_enter(frame, f);
 }
 /* `lower` and `mkSymbol` in `Lean.Compiler.Bytecode.Lower` */
@@ -288,7 +288,8 @@ struct bc_state {
     /* Forgets the sites of `d`. Other constants can then get the entries of `d` in the tables of evaluated
        constants, although these tables still contain the old values. An old value is valid only for the
        caches that own it. These caches also own an environment for which the function of `d` ran. This
-       function stays in use as long as the environment exists, so the caches no longer exist now. */
+       function stays in use as long as the environment exists, so the caches no longer exist now. If the
+       lowering of `d` failed, no site of `d` has ever stored a value. */
     void free_sites(bc_fn & d) {
         for (bc_site & s : d.m_sites) if (s.m_const_idx != UINT32_MAX) m_free_const_sites.push_back(s.m_const_idx);
         d.m_sites.clear();
@@ -521,7 +522,6 @@ bool bc_eval_const(decl const & d, value & r) {
     bc_header * h = bc_stack();
     u64 * fp = h->top, * end = fp + top - 1;
     if ((reinterpret_cast<u64>(end) & bc_stack_mask) > bc_stack_mask - BC_STACK_HEADROOM) bc_stack_overflow();
-    // a call can overwrite its arguments, which are at `end`, only after it has read them
     flet<u64 *> frame(h->top, end);
     r = value(lean_bc_eval_const(box(top), b, fp));
     return true;
@@ -533,6 +533,8 @@ extern "C" u64 lean_bc_eval_load(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
 }
 extern "C" u64 lean_bc_eval_call(b_obj_arg fn, b_obj_arg mod, b_obj_arg x, b_obj_arg n, u64 * fp) {
     value * args = reinterpret_cast<value *>(fp + unbox(x) - 1);
+    // a native function with many parameters can read its arguments after it has called the interpreter
+    flet<u64 *> top(bc_stack()->top, reinterpret_cast<u64 *>(args) + unbox(n));
     return g_interpreter->call_values(TO_REF(name, fn), mod, args, unbox(n)).m_num;
 }
 extern "C" u64 lean_bc_eval_pap(b_obj_arg fn, b_obj_arg mod, b_obj_arg x, b_obj_arg n, u64 * fp) {

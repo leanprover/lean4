@@ -112,33 +112,37 @@ size to place the next stack frame.
 
 ## The contract with C++
 
-The interpreter loop and lowering are written in Lean. C++ allocates the value stack, and it owns the
-functions and the values of evaluated constants. The Lean code uses all of them through addresses
-that nothing checks. These addresses are valid because both sides follow four rules:
+Lowering and the loop that executes bytecode are written in Lean. C++ allocates the value stack, and
+it owns the functions and the values of constants such as `def c : List Nat := [1, 2]`. The Lean
+code accesses this memory directly by address. The addresses are valid because both sides follow
+four rules.
 
-1. *Before the interpreter calls a C function that can run bytecode, it sets the stack top to the
-   end of the current stack frame.* The *stack top* is an address at the start of the value stack.
-   Assume that `g` passes `f` to a native function, and that this function calls `f`. C++ then
-   places the stack frame of `f` at the stack top. If the stack top were inside the stack frame of
-   `g`, then `f` would overwrite the variables of `g`.
+The first rule is about the *stack top*. This is an address that C++ stores at the start of the
+value stack. When C++ calls a bytecode function, it places the new stack frame at the stack top.
 
-2. *Every call first checks that the value stack has space for two stack frames of the maximum
-   size.* Assume that `f` calls itself without end. Without the check, a stack frame would at some
-   point overwrite other memory. The first of the two stack frames is for the called function. The
-   second one is for the arguments that this function passes to its next call, because the
-   interpreter writes them before the next check.
+1. *Before the loop calls a C function that can run bytecode, it sets the stack top to the end of
+   the current stack frame.* Assume that `g` passes `f` to a C function, and that this function
+   calls `f`. If the stack top were inside the stack frame of `g`, then `f` would overwrite the
+   variables of `g`.
 
-3. *C++ keeps the bytecode, the constant pool and the function table entry of every function that
-   the current environment can still call.* While `f` runs, the stack frame of `g` contains the
-   address of the constant pool of `g`, and `ret` continues in the bytecode of `g`. Both would be
-   invalid if C++ released the bytecode of `g` during the call.
+2. *C++ allocates a value stack of fixed size. The loop checks for each new stack frame that there
+   is space for two stack frames of the maximum size.* The first one is for the called function. The
+   second one is for the arguments of its next call, because the loop writes them before the next
+   check. Lowering rejects a function that needs a larger stack frame. A recursion that is too deep
+   therefore ends with an error and never writes beyond the value stack.
 
-4. *Lowering translates every `inc` and `dec`, also those that are marked as `persistent`.* Let
-   `def c : List Nat := [1, 2]`. The interpreter evaluates `c` once per thread and keeps the value.
-   In native code, such a value is never freed, so `inc` and `dec` have no effect on it, and λRC
-   marks them as `persistent`. In the interpreter, the value has an ordinary reference count.
-   Without the `inc`, a function that consumes `c` would free the value, and the next use of `c`
-   would read freed memory.
+3. *C++ keeps the bytecode, the constant pool and the function table entry of every function that is
+   in use.* A function is in use if an environment or a closure refers to it, or if another function
+   in use calls it. While `f` runs, the stack frame of `g` contains the address of the constant pool
+   of `g`, and `ret` continues in the bytecode of `g`. Both would be invalid if C++ released `g`
+   during the call.
+
+4. *C++ frees the value of a constant when its reference count becomes 0. Lowering therefore
+   translates every `inc` and `dec`, also those that are marked as `persistent`.* The interpreter
+   evaluates `c` once and keeps the value. In native code, such a value is never freed. λRC
+   therefore marks `inc` and `dec` for `c` as `persistent`, and native code can skip them. In the
+   interpreter, a function that consumes `c` can free the value if the `inc` is missing. The next
+   use of `c` would then read freed memory.
 
 ## Where to read on
 

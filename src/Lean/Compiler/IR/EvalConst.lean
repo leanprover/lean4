@@ -123,8 +123,7 @@ Evaluates the body `b`. `top` is the variable after the last variable of `b`. In
 the last variable of `x` is `x_3`, so `top` is `x_4`.
 
 The arguments of a call go to consecutive stack slots, starting with the stack slot of `top`. The
-stack frame of a called bytecode function starts there too, so its arguments are already in the
-correct place.
+stack top is after these arguments during the call.
 -/
 @[export lean_bc_eval_const]
 partial def evalBody (top : @& VarId) (b : @& FnBody) : StackFrameM Scalar := do

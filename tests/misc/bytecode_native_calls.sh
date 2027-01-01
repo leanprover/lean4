@@ -191,6 +191,34 @@ leanc ${LEANC_OPTS-} -O3 -DNDEBUG -DLEAN_EXPORTING -shared -o OtherTypes.so impl
 out="$(LEAN_PATH=. lean --load-dynlib=./OtherTypes.so other_types_main.lean)" || fail "The evaluation failed"
 [ "$out" = "(511, 3.500000, 511)" ] || fail "Unexpected output: $out"
 
+mkdir "$TMP_DIR"/late_args
+cd "$TMP_DIR"/late_args
+# Checks a native function that gets its arguments in an array, because it has more than 16 parameters, and
+# reads them after it has called interpreted code. `constant` runs without bytecode, `viaBytecode` with it.
+cat > LateArgs.lean <<'LEAN'
+@[extern "late_args"] opaque late (f : Nat → Nat) (a b c d e g h i j k l m n o p q : Nat) : Nat
+LEAN
+cat > impl.c <<'C'
+#include <lean/lean.h>
+LEAN_EXPORT lean_obj_res l_late___boxed(lean_object ** args) {
+  size_t sum = lean_unbox(lean_apply_1(args[0], lean_box(3)));
+  for (int i = 1; i < 17; i++) sum = 2 * sum + lean_unbox(args[i]);
+  return lean_box(sum);
+}
+C
+cat > late_args_main.lean <<'LEAN'
+import LateArgs
+set_option compiler.extract_closed false
+@[noinline] def callback (x : Nat) : Nat := (x + 1) * (x + 2) - (x + 3)
+@[noinline] def constant : Nat := late callback 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+@[noinline] def viaBytecode (a : Nat) : Nat := late callback a a a a a a a a a a a a a a a a
+#eval (constant, viaBytecode 1)
+LEAN
+lean -R . -o LateArgs.olean LateArgs.lean || fail "Failed to compile the declaration"
+leanc ${LEANC_OPTS-} -O3 -DNDEBUG -DLEAN_EXPORTING -shared -o LateArgs.so impl.c || fail "Failed to compile the C code of the library"
+out="$(LEAN_PATH=. lean --load-dynlib=./LateArgs.so late_args_main.lean)" || fail "The evaluation failed"
+[ "$out" = "(983039, 983039)" ] || fail "Unexpected output: $out"
+
 mkdir "$TMP_DIR"/load_dynlib
 cd "$TMP_DIR"/load_dynlib
 # Checks that interpreted code can call an `extern` function from a library that it loads itself. The

@@ -1,0 +1,5 @@
+1 +' 2 : ℕ'
+metaRestrictNotation.lean:31:0-31:30: error: Cannot evaluate `_aux_elab_fail_metaRestrictNotation___macroRules_termMy_term_1`: code generation is disabled by `meta.restrict`
+metaRestrictNotation.lean:33:0-33:5: error: Cannot evaluate `_eval`: code generation is disabled by `meta.restrict`
+metaRestrictNotation.lean:37:0-37:39: error: Invalid `set_option` command: The option `meta.restrict.notation` cannot be configured using `set_option`
+metaRestrictNotation.lean:39:0-39:45: error: Invalid `set_option` command: The option `meta.restrict.notation.local` cannot be configured using `set_option`

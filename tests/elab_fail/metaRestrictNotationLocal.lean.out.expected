@@ -1,0 +1,4 @@
+1 +' 2 : ℕ'
+metaRestrictNotationLocal.lean:14:0-14:20: error: Cannot declare notation because `meta.restrict` is set; notations can be allowed using the option `meta.restrict.notation`, or `meta.restrict.notation.local` for local notations only
+metaRestrictNotationLocal.lean:16:0-16:28: error: Cannot declare notation because `meta.restrict` is set; notations can be allowed using the option `meta.restrict.notation`, or `meta.restrict.notation.local` for local notations only
+metaRestrictNotationLocal.lean:19:0-19:34: error: Cannot declare notation because `meta.restrict` is set; notations can be allowed using the option `meta.restrict.notation`, or `meta.restrict.notation.local` for local notations only

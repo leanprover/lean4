@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 Authors: Joachim Breitner
 */
+#include <memory>
 #include <utility>
 #include <vector>
 #include <unordered_map>
@@ -116,56 +117,116 @@ static name delayed_assignment_mvar_id_pending(delayed_assignment const & d) {
     return name(lean_delayed_mvar_assignment_mvar_id_pending(d.raw()));
 }
 
+/* The `visit` functions of this class and of `instantiate_direct_fn` return an owned result, or
+   `nullptr` if nothing changed. See `replace_rec_fn`. */
+
 /* Level metavariable instantiation. */
 class instantiate_lmvars_all_fn {
+    struct dec_level {
+        __attribute__((noinline))
+        void operator()(object * l) const noexcept { lean_dec(l); }
+    };
+    using pending_level = std::unique_ptr<object, dec_level>;
+
     metavar_ctx & m_mctx;
     replace_cache m_cache;
     std::vector<level> m_saved;
 
-    inline level cache(level const & l, level r, bool shared) {
+    /* Like `result_or`. `Level.zero` is a scalar. */
+    static obj_res level_or(object * r, b_obj_arg l) {
+        if (r) return r;
+        lean_inc(l);
+        return l;
+    }
+
+    obj_res visit_mvar(b_obj_arg l) {
+        name const & mid = mvar_id(TO_REF(level, l));
+        option_ref<level> r = get_lmvar_assignment(m_mctx, mid);
+        if (!r) return nullptr;
+        level a(r.get_val());
+        pending_level a_new(visit(a.raw()));
+        if (!a_new) return a.steal();
+        object * raw = a_new.get();
+        if (has_mvar(TO_REF(level, raw)))
+            m_cache.insert(raw, 0, raw);
+        assign_lmvar(m_mctx, mid, TO_REF(level, raw));
+        m_saved.push_back(std::move(a));
+        return a_new.release();
+    }
+
+    __attribute__((noinline))
+    obj_res visit_core(b_obj_arg l) {
+        bool shared = !is_likely_unshared_core(l);
         if (shared) {
-            m_cache.insert(l.raw(), 0, r.raw());
+            if (object * r = m_cache.find(l)) {
+                if (r == l) return nullptr;
+                lean_inc(r);
+                return r;
+            }
         }
-        return r;
+        level const & l_ = TO_REF(level, l);
+        pending_level r;
+        switch (l_.kind()) {
+        case level_kind::Succ:
+            if (object * a = visit(succ_of(l_).raw()))
+                r.reset(mk_succ(level(a)).steal());
+            break;
+        case level_kind::Max: case level_kind::IMax: {
+            object * lhs = level_lhs(l_).raw();
+            object * rhs = level_rhs(l_).raw();
+            pending_level new_lhs(visit(lhs));
+            pending_level new_rhs(visit(rhs));
+            if (new_lhs || new_rhs) {
+                level a(level_or(new_lhs.release(), lhs));
+                level b(level_or(new_rhs.release(), rhs));
+                r.reset((is_max(l_) ? mk_max(a, b) : mk_imax(a, b)).steal());
+            }
+            break;
+        }
+        case level_kind::Zero: case level_kind::Param:
+            lean_unreachable();
+        case level_kind::MVar:
+            r.reset(visit_mvar(l));
+            break;
+        }
+        if (shared) m_cache.insert(l, 0, r ? r.get() : l);
+        return r.release();
     }
 public:
     instantiate_lmvars_all_fn(metavar_ctx & mctx):m_mctx(mctx) {}
-    level visit(level const & l) {
-        if (!has_mvar(l))
-            return l;
-        bool shared = false;
-        if (is_shared(l)) {
-            if (lean_object * r = m_cache.find(l.raw()))
-                return level(r, true);
-            shared = true;
-        }
-        switch (l.kind()) {
-        case level_kind::Succ:
-            return cache(l, update_succ(l, visit(succ_of(l))), shared);
-        case level_kind::Max: case level_kind::IMax:
-            return cache(l, update_max(l, visit(level_lhs(l)), visit(level_rhs(l))), shared);
-        case level_kind::Zero: case level_kind::Param:
-            lean_unreachable();
-        case level_kind::MVar: {
-            option_ref<level> r = get_lmvar_assignment(m_mctx, mvar_id(l));
-            if (!r) {
-                return l;
-            } else {
-                level a(r.get_val());
-                if (!has_mvar(a)) {
-                    return a;
-                } else {
-                    level a_new = visit(a);
-                    if (!is_eqp(a, a_new)) {
-                        m_saved.push_back(a);
-                        assign_lmvar(m_mctx, mvar_id(l), a_new);
-                    }
-                    return a_new;
-                }
+    obj_res visit(b_obj_arg l) { return has_mvar(TO_REF(level, l)) ? visit_core(l) : nullptr; }
+    // Keeps the stack `buffer` out of `instantiate_direct_fn::visit_core`'s recursive frame.
+    __attribute__((noinline))
+    obj_res visit_levels(b_obj_arg ls) {
+        buffer<pair<b_obj_arg, object *>> cells; // the cells of `ls` and the results for their heads
+        size_t num_changed = 0; // number of cells up to the last one that changed
+        struct cleanup {
+            buffer<pair<b_obj_arg, object *>> & cells;
+            size_t & num_changed;
+            ~cleanup() {
+                for (size_t i = 0; i < num_changed; i++)
+                    if (cells[i].second) lean_dec(cells[i].second);
             }
-        }}
+        } guard{cells, num_changed};
+        for (; !lean_is_scalar(ls); ls = lean_ctor_get(ls, 1)) {
+            pending_level r(visit(lean_ctor_get(ls, 0)));
+            cells.push_back(mk_pair(ls, r.get()));
+            if (r.release()) num_changed = cells.size();
+        }
+        if (num_changed == 0) return nullptr;
+        // Share the unchanged suffix.
+        object * r = lean_ctor_get(cells[num_changed - 1].first, 1);
+        lean_inc(r);
+        for (size_t i = num_changed; i > 0; i--) {
+            object * new_r = lean_alloc_ctor(1, 2, 0);
+            lean_ctor_set(new_r, 0, level_or(cells[i-1].second, lean_ctor_get(cells[i-1].first, 0)));
+            lean_ctor_set(new_r, 1, r);
+            r = new_r;
+        }
+        num_changed = 0;
+        return r;
     }
-    level operator()(level const & l) { return visit(l); }
+    level operator()(level const & l) { return level(level_or(visit(l.raw()), l.raw())); }
 };
 
 /* ============================================================================
@@ -177,9 +238,14 @@ public:
    ============================================================================ */
 
 class instantiate_direct_fn {
+    struct dec_expr {
+        __attribute__((noinline))
+        void operator()(object * e) const noexcept { lean_dec_ref(e); }
+    };
+    using pending_expr = std::unique_ptr<object, dec_expr>;
+
     metavar_ctx & m_mctx;
     instantiate_lmvars_all_fn m_level_fn;
-    name_set m_already_normalized;
     /* Set to true when a delayed-assigned MVar with an assigned pending MVar
        is encountered. Pass 2 is needed to resolve or write back such MVars. */
     bool m_has_updateable_delayed;
@@ -187,101 +253,160 @@ class instantiate_direct_fn {
     replace_cache m_cache;
     std::vector<expr> m_saved;
 
-    level visit_level(level const & l) {
-        return m_level_fn(l);
-    }
-
-    levels visit_levels(levels const & ls) {
-        return map_reuse(ls, [&](level const & l) { return visit_level(l); });
-    }
-
-    inline expr cache(expr const & e, expr r, bool shared) {
-        if (shared) {
-            m_cache.insert(e.raw(), 0, r.raw());
-        }
-        return r;
-    }
-
     /* Get and normalize an updateable direct MVar's assignment. Write back the
-       normalized value. */
-    optional<expr> get_assignment(name const & mid) {
+       normalized value. Return `nullptr` if the MVar is not assigned. */
+    obj_res get_assignment(name const & mid) {
         option_ref<expr> r = get_mvar_assignment(m_mctx, mid);
-        if (!r) {
-            return optional<expr>();
-        }
+        if (!r) return nullptr;
         expr a(r.get_val());
-        if (!has_mvar(a) || m_already_normalized.contains(mid)) {
-            return optional<expr>(a);
-        }
-        m_already_normalized.insert(mid);
-        expr a_new = visit(a);
-        if (!is_eqp(a, a_new)) {
-            m_saved.push_back(a);
-            assign_mvar(m_mctx, mid, a_new);
-        }
-        return optional<expr>(a_new);
+        pending_expr a_new(visit(a.raw()));
+        /* If the value did not change, then it is in the cache since `m_mctx` and `a` share it. */
+        if (!a_new) return a.steal();
+        object * raw = a_new.get();
+        /* The next visit to this MVar finds `a_new`. It is already normalized. */
+        if (has_mvar(TO_REF(expr, raw)))
+            m_cache.insert(raw, 0, raw);
+        assign_mvar(m_mctx, mid, TO_REF(expr, raw));
+        m_saved.push_back(std::move(a));
+        return a_new.release();
     }
 
-    /* Visit an application whose head is not an MVar, preserving sharing of
-       application prefixes (e.g. for `f a b c`, if only `c` changes,
-       the nodes `f a` and `f a b` are pointer-shared with the original). */
-    expr visit_nonmvar_app(expr const & e) {
-        expr new_a = visit(app_arg(e));
-        expr const & fn = app_fn(e);
-        expr new_f = is_app(fn) ? visit_nonmvar_app(fn) : visit(fn);
-        return update_app(e, std::move(new_f), std::move(new_a));
+    /* Visit an application structurally (head is not an assigned MVar; an unresolved MVar head
+       was already visited by `visit_app`), preserving sharing of application prefixes (e.g. for
+       `f a b c`, if only `c` changes, the nodes `f a` and `f a b` are pointer-shared with
+       the original). */
+    obj_res visit_app_structural(b_obj_arg e) {
+        object * fn = lean_ctor_get(e, 0);
+        object * a = lean_ctor_get(e, 1);
+        pending_expr new_a(visit(a));
+        object * new_fn = !has_mvar(TO_REF(expr, fn)) ? nullptr
+            : is_app_core(fn) ? visit_app_structural(fn)
+            : is_mvar_core(fn) ? nullptr
+            : visit_core(fn);
+        if (!new_fn && !new_a) return nullptr;
+        return mk_app_core(result_or(new_fn, fn), result_or(new_a.release(), a));
     }
 
     /* Collect the application spine into a buffer and apply beta reduction. */
-    expr visit_app_beta(expr const & f_new, expr const & e) {
+    __attribute__((noinline))
+    obj_res visit_app_beta(expr const & f_new, b_obj_arg e) {
         buffer<expr> args;
-        expr const * curr = &e;
-        while (is_app(*curr)) {
-            args.push_back(visit(app_arg(*curr)));
-            curr = &app_fn(*curr);
+        while (is_app_core(e)) {
+            object * a = lean_ctor_get(e, 1);
+            args.push_back(expr(result_or(visit(a), a)));
+            e = lean_ctor_get(e, 0);
         }
         bool preserve_data = false;
         bool zeta = true;
-        return apply_beta(f_new, args.size(), args.data(), preserve_data, zeta);
+        return apply_beta(f_new, args.size(), args.data(), preserve_data, zeta).steal();
     }
 
-    expr visit_app(expr const & e) {
-        expr const & f = get_app_fn(e);
-        if (!is_mvar(f)) {
-            return visit_nonmvar_app(e);
-        }
-        name const & mid = mvar_name(f);
-        /* Direct MVar assignment takes precedence. */
-        if (auto f_new = get_assignment(mid)) {
-            return visit_app_beta(*f_new, e);
-        }
-        /* Check for delayed-assigned MVar. */
-        option_ref<delayed_assignment> d = get_delayed_mvar_assignment(m_mctx, mid);
-        if (d) {
-            /* Pre-normalize the pending MVar's value so pass 2 finds it ready.
-               Only trigger pass 2 if the pending MVar is actually assigned;
-               unassigned pending MVars will clearly fail the resolvability check. */
-            name mid_pending = delayed_assignment_mvar_id_pending(d.get_val());
-            if (get_assignment(mid_pending))
-                m_has_updateable_delayed = true;
-        }
-        /* Unresolved MVar head: visit structurally, preserving app prefix sharing. */
-        return visit_nonmvar_app(e);
-    }
-
-    expr visit_mvar(expr const & e) {
-        name const & mid = mvar_name(e);
-        if (auto r = get_assignment(mid)) {
-            return *r;
-        }
-        /* Not a direct MVar with assignment. Check if delayed-assigned. */
+    /* Check whether an MVar without direct assignment is delayed-assigned.
+       Pre-normalize the pending MVar's value so pass 2 finds it ready.
+       Only trigger pass 2 if the pending MVar is actually assigned;
+       unassigned pending MVars will clearly fail the resolvability check. */
+    __attribute__((noinline))
+    void visit_unassigned(name const & mid) {
         option_ref<delayed_assignment> d = get_delayed_mvar_assignment(m_mctx, mid);
         if (d) {
             name mid_pending = delayed_assignment_mvar_id_pending(d.get_val());
-            if (get_assignment(mid_pending))
+            if (object * v = get_assignment(mid_pending)) {
+                lean_dec_ref(v);
                 m_has_updateable_delayed = true;
+            }
         }
-        return e;
+    }
+
+    obj_res visit_app(b_obj_arg e) {
+        object * f = lean_ctor_get(e, 0);
+        while (is_app_core(f) && has_expr_mvar(TO_REF(expr, f)))
+            f = lean_ctor_get(f, 0);
+        if (is_mvar_core(f)) {
+            if (object * f_new = visit_core(f))
+                return visit_app_beta(expr(f_new), e);
+            /* Unresolved MVar head: visit structurally, preserving app prefix sharing. */
+        }
+        return visit_app_structural(e);
+    }
+
+    obj_res visit_mvar(b_obj_arg e) {
+        name const & mid = mvar_name_core(e);
+        object * r = get_assignment(mid);
+        if (!r) visit_unassigned(mid);
+        return r;
+    }
+
+    obj_res visit_children(b_obj_arg e) {
+        expr const & e_ = TO_REF(expr, e);
+        switch (e_.kind()) {
+        case expr_kind::BVar:
+        case expr_kind::Lit:  case expr_kind::FVar:
+            lean_unreachable();
+        case expr_kind::Sort: {
+            object * l = m_level_fn.visit(sort_level(e_).raw());
+            return l ? lean_expr_mk_sort(l) : nullptr;
+        }
+        case expr_kind::Const: {
+            object * ls = m_level_fn.visit_levels(const_levels(e_).raw());
+            return ls ? lean_expr_mk_const(const_name(e_).to_obj_arg(), ls) : nullptr;
+        }
+        case expr_kind::MVar:
+            return visit_mvar(e);
+        case expr_kind::MData: {
+            object * r = visit(mdata_expr(e_).raw());
+            return r ? lean_expr_mk_mdata(mdata_data(e_).to_obj_arg(), r) : nullptr;
+        }
+        case expr_kind::Proj: {
+            object * r = visit(proj_expr(e_).raw());
+            return r ? lean_expr_mk_proj(proj_sname(e_).to_obj_arg(), proj_idx(e_).to_obj_arg(), r) : nullptr;
+        }
+        case expr_kind::App:
+            return visit_app(e);
+        case expr_kind::Pi: {
+            object * d = binding_domain(e_).raw();
+            object * b = binding_body(e_).raw();
+            pending_expr new_d(visit(d));
+            object * new_b = visit(b);
+            if (!new_d && !new_b) return nullptr;
+            return lean_expr_mk_forall(binding_name(e_).to_obj_arg(), result_or(new_d.release(), d), result_or(new_b, b), static_cast<uint8>(binding_info(e_)));
+        }
+        case expr_kind::Lambda: {
+            object * d = binding_domain(e_).raw();
+            object * b = binding_body(e_).raw();
+            pending_expr new_d(visit(d));
+            object * new_b = visit(b);
+            if (!new_d && !new_b) return nullptr;
+            return lean_expr_mk_lambda(binding_name(e_).to_obj_arg(), result_or(new_d.release(), d), result_or(new_b, b), static_cast<uint8>(binding_info(e_)));
+        }
+        case expr_kind::Let: {
+            object * t = let_type(e_).raw();
+            object * v = let_value(e_).raw();
+            object * b = let_body(e_).raw();
+            pending_expr new_t(visit(t));
+            pending_expr new_v(visit(v));
+            object * new_b = visit(b);
+            if (!new_t && !new_v && !new_b) return nullptr;
+            return lean_expr_mk_let(let_name(e_).to_obj_arg(), result_or(new_t.release(), t), result_or(new_v.release(), v), result_or(new_b, b), let_nondep(e_));
+        }
+        }
+        lean_unreachable();
+    }
+
+    __attribute__((noinline))
+    obj_res visit_core(b_obj_arg e) {
+        if (is_likely_unshared_core(e)) return visit_children(e);
+        if (object * r = m_cache.find(e)) {
+            if (r == e) return nullptr;
+            lean_inc_ref(r);
+            return r;
+        }
+        pending_expr r(visit_children(e));
+        m_cache.insert(e, 0, r ? r.get() : e);
+        return r.release();
+    }
+
+    LEAN_ALWAYS_INLINE obj_res visit(b_obj_arg e) {
+        return has_mvar(TO_REF(expr, e)) ? visit_core(e) : nullptr;
     }
 
 public:
@@ -289,40 +414,7 @@ public:
         : m_mctx(mctx), m_level_fn(mctx), m_has_updateable_delayed(false) {}
     bool has_updateable_delayed() const { return m_has_updateable_delayed; }
 
-    expr visit(expr const & e) {
-        if (!has_mvar(e))
-            return e;
-        bool shared = false;
-        if (is_shared(e)) {
-            if (lean_object * r = m_cache.find(e.raw()))
-                return expr(r, true);
-            shared = true;
-        }
-
-        switch (e.kind()) {
-        case expr_kind::BVar:
-        case expr_kind::Lit:  case expr_kind::FVar:
-            lean_unreachable();
-        case expr_kind::Sort:
-            return cache(e, update_sort(e, visit_level(sort_level(e))), shared);
-        case expr_kind::Const:
-            return cache(e, update_const(e, visit_levels(const_levels(e))), shared);
-        case expr_kind::MVar:
-            return visit_mvar(e);
-        case expr_kind::MData:
-            return cache(e, update_mdata(e, visit(mdata_expr(e))), shared);
-        case expr_kind::Proj:
-            return cache(e, update_proj(e, visit(proj_expr(e))), shared);
-        case expr_kind::App:
-            return cache(e, visit_app(e), shared);
-        case expr_kind::Pi: case expr_kind::Lambda:
-            return cache(e, update_binding(e, visit(binding_domain(e)), visit(binding_body(e))), shared);
-        case expr_kind::Let:
-            return cache(e, update_let(e, visit(let_type(e)), visit(let_value(e)), visit(let_body(e))), shared);
-        }
-    }
-
-    expr operator()(expr const & e) { return visit(e); }
+    expr operator()(expr const & e) { return expr(result_or(visit(e.raw()), e.raw())); }
 };
 
 /* ============================================================================

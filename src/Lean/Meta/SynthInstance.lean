@@ -341,7 +341,23 @@ structure SubgoalsResult where
     - `B (?m_1 xs) ... (?m_n xs)` -/
 def getSubgoals (lctx : LocalContext) (localInsts : LocalInstances) (xs : Array Expr) (inst : Instance) : MetaM SubgoalsResult := do
   let mut instVal ← inst.getVal
-  let mut instType ← inferType instVal
+  let mut instType ←
+    /-
+    `Core.instantiateTypeLevelParams` caches a single universe list per constant. When
+    `inst.freshLevels` is set, `inst.getVal` just minted fresh universe metavariables that cannot
+    hit that cache again and would evict a reusable entry, so we instantiate the constant's type
+    directly instead of going through `inferType`.
+    -/
+    if inst.freshLevels then
+      if let .const declName us := instVal then
+        let cinfo ← getConstVal declName
+        unless cinfo.levelParams.length == us.length do
+          throwIncorrectNumberOfLevels declName us
+        pure (cinfo.instantiateTypeLevelParams us)
+      else
+        inferType instVal
+    else
+      inferType instVal
   let mut mvars := #[]
   let mut subst := #[]
   repeat do

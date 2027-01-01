@@ -15,9 +15,14 @@ run_meta do
     let e := mkApp3 (mkConst `f us) c (mkConst `g us) c
     for ps in [[`u], [`u, `v], [`w], [`v, `v]] do
       for vs in [[u], [1, 2], [v, u, 1]] do
+        let expected := e.instantiateLevelParamsCore (Level.getParamSubst ps vs)
         let r := e.instantiateLevelParams ps vs
-        unless Expr.equal r (e.instantiateLevelParamsNoCache ps vs) do
+        unless Expr.equal r expected do
           throwError "incorrect level instantiation"
+        unless Expr.equal (e.instantiateLevelParamsNoCache ps vs) expected do
+          throwError "incorrect NoCache level instantiation"
+        unless Expr.equal (e.instantiateLevelParamsArray ps.toArray vs.toArray) expected do
+          throwError "incorrect Array level instantiation"
         unless unsafe ptrEq r.appFn!.appFn!.appArg! r.appArg! do
           throwError "lost expression sharing"
         if ps == [`w] then

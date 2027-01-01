@@ -41,7 +41,6 @@ import all Lean.Kernel.VM.DeriveProofs
 import all Lean.Kernel.VM.Refinement.BufferCode
 
 import all Lean.Kernel.VM.Refinement.BufferData
-import all Lean.Kernel.VM.Refinement.ArrayAppend
 import all Lean.Kernel.VM.Refinement.Decision
 
 import all Lean.Kernel.VM.Refinement.BufferSize

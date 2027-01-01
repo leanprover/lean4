@@ -41,7 +41,6 @@ import all Lean.Kernel.VM.DeriveProofs
 import all Lean.Kernel.VM.Refinement.BufferCode
 
 import all Lean.Kernel.VM.Refinement.BufferData
-import all Lean.Kernel.VM.Refinement.ArrayAppend
 import all Lean.Kernel.VM.Refinement.Decision
 
 /-! Byte-array size uses the primitive on literals and the active declaration on constructors. -/
@@ -93,7 +92,7 @@ theorem sizeBuffer (ok : checkSize c) (limit : EnoughBytes c) (ct : Closed t) (c
   have ck : Closed k := fill_closed (σ := fun _ => .stuck) (fun _ => empty) (p := sizeBody) rfl
   let σ := slots t t t k t u t
   have cl : ∀ i, Closed (σ i) := slots_closed ct ct ct ck ct cu ct
-  have arr := Append.size check limit (a := .const ``UInt8 0) (fun _ _ => rfl) cu data
+  have arr := ArrayEdit.size check limit (a := .const ``UInt8 0) (fun _ _ => rfl) cu data
     (by rw [unpack_size]; exact small)
   rw [unpack_size] at arr
   have call : Returns c k [u] (.nat b.size) := by

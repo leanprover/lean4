@@ -24,9 +24,7 @@ import all Lean.Kernel.VM.Refinement.Fuel
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.ChunkRead
 import all Lean.Kernel.VM.Refinement.NatCode
-import all Lean.Kernel.VM.Refinement.ListItem
 import all Lean.Kernel.VM.Refinement.BRec
-import all Lean.Kernel.VM.Refinement.BRecHead
 import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.ArrayOpsProofs

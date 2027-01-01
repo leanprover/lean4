@@ -11,7 +11,7 @@ import all Lean.Kernel.VM.CompilerBase
 import all Lean.Kernel.VM.Core.Emit
 import all Lean.Kernel.VM.Core.Function
 import all Lean.Kernel.VM.Core.Join
-import all Lean.Kernel.VM.Refinement.ListItem
+import all Lean.Kernel.VM.Refinement.Uncurry
 import all Lean.Kernel.VM.Core.Eliminator
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Nat

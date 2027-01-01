@@ -15,7 +15,6 @@ import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.ChunkRead
 import all Lean.Kernel.VM.Refinement.BRec
 import all Lean.Kernel.VM.Refinement.BRecAccumulatorRules
-import all Lean.Kernel.VM.Refinement.BRecListAccRules
 import all Lean.Kernel.VM.Refinement.ListValue
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic

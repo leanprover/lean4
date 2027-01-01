@@ -127,11 +127,11 @@ theorem getD {x : Value} (ok : checkDefault c)
         simp only [List.mem_singleton] at hj
         subst j
         exact ⟨_,ret.gives,fun _ => rfl⟩
-      · simp [value, Hit.select, Hit.result] at eq
+      · simp [value] at eq
     | @some v field hfield item =>
       cases h : xs.drop n <;> rw [h] at eq
-      · simp [value, Hit.select] at eq
-      · simp [value, Hit.select, Hit.result] at eq
+      · simp [value] at eq
+      · simp [value] at eq
         subst v
         apply ArrayGet.AtHead.scalar ty _ (item s)
         intro m hm

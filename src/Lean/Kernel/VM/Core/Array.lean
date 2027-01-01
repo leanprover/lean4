@@ -24,7 +24,6 @@ import all Lean.Kernel.VM.Refinement.ArrayEdit
 import all Lean.Kernel.VM.Refinement.ArrayGet
 import all Lean.Kernel.VM.Refinement.ArrayInstruction
 import all Lean.Kernel.VM.Refinement.ArrayRead
-import all Lean.Kernel.VM.Refinement.ArrayUpdate
 import all Lean.Kernel.VM.Refinement.ChunkRead
 import all Lean.Kernel.VM.Refinement.Link
 import all Lean.Kernel.VM.Refinement.Literal

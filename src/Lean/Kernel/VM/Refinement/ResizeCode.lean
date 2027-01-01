@@ -67,7 +67,7 @@ theorem wrap (ok : result c n b = some a) (cl : ∀ i, Closed (σ i))
     .of_gives (run_ok (ctx := c.model) cl cond rf ⟨0,fun _ _ => rfl⟩)
   have inner : Returns c (fill σ f) [] (.ctor ``Fin.mk [fill σ a,fill σ pf]) :=
     .of_gives (run_ok (ctx := c.model) cl (by simp [holds]) rx ⟨0,fun _ _ => rfl⟩)
-  exact .inl ⟨_,_,outer,.one (by intro h; cases h) (Soundness.fill_closed cl (Bool.and_eq_true_iff.mp valid).1),.inl ⟨_,_,inner,fields cl (Bool.and_eq_true_iff.mp valid).2,arg⟩⟩
+  exact .inl ⟨_,_,outer,.one (by intro h; cases h) (Soundness.fill_closed cl (Bool.and_eq_true_iff.mp valid).1),.inl ⟨_,_,inner,Wrapper.fields cl (Bool.and_eq_true_iff.mp valid).2,arg⟩⟩
 
 def prim : Value → Value → Value → Value
   | .nat w, .nat k, .nat x => if w ≤ k then .nat x else Scalar.bits k x

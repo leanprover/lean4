@@ -25,21 +25,6 @@ variable {c : Context} {P Q R : ValueRep c} {p : Program} {s : Store} {env : Arr
 def TernaryLink (p : Program) (i : Nat) (f : Value → Value → Value) :=
   i < p.decls.size ∧ Implements p.decls[i]!.op (.ternary 6 (fun _ => f))
 
-def ternaryLink (p : Program) (i : Nat) (name : Name) (f : Value → Value → Value)
-    (linked : builtin? name = some (.ternary 6 (fun _ => f))) :
-    Option (PLift (TernaryLink p i f)) :=
-  if bound : i < p.decls.size then
-    match op : p.decls[i]!.op with
-    | .prim prim key valid =>
-      if h : key = name ∧ key ≠ .anonymous then
-        some ⟨by
-          obtain ⟨rfl,ne⟩ := h
-          cases Option.some.inj (linked.symm.trans (valid ne))
-          exact ⟨bound,key,valid,op⟩⟩
-      else none
-    | _ => none
-  else none
-
 theorem Realizes.typeBinary {f : Value → Value → Value}
     (valid : Produced p s.constants s.memo) (link : TernaryLink p i f)
     (lhs : ∀ s, Produced p s.constants s.memo → Realizes (Remember p P) s (demand p d env x) t)

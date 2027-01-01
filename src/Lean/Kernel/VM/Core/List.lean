@@ -17,7 +17,6 @@ import all Lean.Kernel.VM.Refinement.Link
 import all Lean.Kernel.VM.Refinement.ListPrimitive
 import all Lean.Kernel.VM.Refinement.ListValue
 import all Lean.Kernel.VM.Refinement.ListCopy
-import all Lean.Kernel.VM.Refinement.ArrayAppend
 import all Lean.Kernel.VM.Refinement.Ternary
 import all Lean.Kernel.VM.Refinement.Reverse
 import all Lean.Kernel.VM.Refinement.Sum

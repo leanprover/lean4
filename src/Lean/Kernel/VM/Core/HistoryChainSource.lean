@@ -12,7 +12,7 @@ import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.Refinement.BRec
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.Record
-import all Lean.Kernel.VM.Refinement.ListItem
+import all Lean.Kernel.VM.Refinement.Uncurry
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.Derive

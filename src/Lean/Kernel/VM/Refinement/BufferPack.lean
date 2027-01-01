@@ -109,38 +109,4 @@ theorem mk (ok : checkMk c) (src : NatCode c p Γ x a (.array byte))
     subst v
     exact .inr ⟨_,ArrayEdit.linked hf rfl⟩
 
-def empty := Pattern.app (.const ``Array.empty 1) u8
-
-def checkEmpty (c : Context) (p : Pattern) : Bool :=
-  Slice.checkEmpty c (.app (.const ``Array.empty 1) (.hole 0)) &&
-    decide (Derive.run c.env c.limit [] p = some (.ctor ``ByteArray.mk [empty]))
-
-theorem empty_ok {pat : Pattern} {σ : Nat → Spec.Term}
-    (ok : checkEmpty c pat) (cl : ∀ i, Closed (σ i)) :
-    (BytesRep (rep c)).holds (.bytes .empty,s) (fill σ pat) := by
-  simp only [checkEmpty,Bool.and_eq_true,decide_eq_true_eq] at ok
-  refine .inl ⟨.empty,rfl,by decide,_,.of_gives ?_,
-    .array (t := fill σ empty) (fun _ _ => rfl) ?_⟩
-  · exact run_ok cl (by simp [Soundness.holds]) ok.2 ⟨0,fun _ _ => rfl⟩
-  · intro store
-    rw [show unpack ByteArray.empty = #[] by
-      apply Array.eq_empty_of_size_eq_zero
-      rw [unpack_size]
-      rfl]
-    exact Slice.empty_ok ok.1 (σ := fun _ => .const ``UInt8 0) (fun _ _ _ => rfl)
-
-theorem capacity (ok : checkEmpty c (.app (.const ``ByteArray.emptyWithCapacity 0) (.hole 4)))
-    (link : GeneralLink p id ``ByteArray.emptyWithCapacity 1) :
-    NatCode c p Γ (.call id #[.erased]) (.app (.const ``ByteArray.emptyWithCapacity []) a) .bytes := by
-  apply NatCode.call
-  intro env ρ limit slots d s valid
-  apply Realizes.strictCall link
-  refine Arguments.erased c valid .empty ?_
-  intro store valid strict
-  refine .nil ⟨rfl,strict,valid,?_⟩
-  intro f hf
-  change (BytesRep (rep c)).holds (f.run #[.erased],store) _
-  rw [show f.run #[.erased] = .bytes .empty from ArrayEdit.linked hf rfl]
-  exact empty_ok ok (σ := fun _ => ρ.read a) (fun _ => ρ.read_closed _)
-
 end Lean.Kernel.VM.Refinement.Bytes

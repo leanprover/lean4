@@ -29,8 +29,9 @@ import all Lean.Kernel.VM.Refinement.ArrayGet
 import all Lean.Kernel.VM.Refinement.Primitive
 import all Lean.Kernel.VM.Arrays
 import all Lean.Kernel.VM.Refinement.NatCode
-import all Lean.Kernel.VM.Refinement.ArrayAppend
+import all Lean.Kernel.VM.Refinement.ArrayAccess
 import all Lean.Kernel.VM.Refinement.Ternary
+import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.ArrayOps
@@ -595,6 +596,44 @@ theorem NatCode.dropChunk (link : GeneralLink p id ``List.drop 3)
   rw [show f.run #[.erased,v,w] = drop v w from ArrayEdit.linked hf rfl]
   exact Lean.Kernel.VM.Refinement.dropChunk (ty := ty) ok limit (ρ.read_closed a) (ρ.read_closed t) (ρ.read_closed z)
     (ScalarType.restate hv store) hw
+
+namespace Append
+open Soundness (Closed slots slots_closed fill fill_closed run_ok holds)
+
+def hAppend : Pattern :=
+  let inst := Pattern.app (.app (.const ``instHAppendOfAppend 1) (.hole 0)) (.hole 5)
+  .app (.app (.app (.app (.app (.app (.const ``HAppend.hAppend 3) (.hole 1)) (.hole 2)) (.hole 7)) inst)
+    (.hole 3)) (.hole 4)
+
+def inst (n : Name) : Pattern := .app (.const n 1) (.hole 0)
+def method : Pattern := .app (.app (.proj ``Append 0 (.hole 5)) (.hole 3)) (.hole 4)
+
+def checkMethod (c : Context) (dict target : Name) : Bool :=
+  let run := Derive.run c.env c.limit
+  decide (run [] (inst dict) = some (.ctor ``Append.mk [inst target])) &&
+  ArrayAccess.first c ``Append.mk ``Append && decide (run [] hAppend = some (.jump method))
+
+theorem dispatch {c : Context} {a t z u l r b : Spec.Term}
+    {dict target : Name} (ok : checkMethod c dict target) (ca : Closed a) (cz : Closed z) (ct : Closed t)
+    (cu : Closed u) (cl : Closed l) (cr : Closed r) (cb : Closed b) :
+    ArrayOps.Reduces c.model (apps (.const ``HAppend.hAppend 3) [l,r,u,
+      apps (.const ``instHAppendOfAppend 1) [b,.app (.const dict 1) a],z,t])
+      (apps (.const target 1) [a,z,t]) := by
+  simp only [checkMethod, Bool.and_eq_true, decide_eq_true_eq] at ok
+  obtain ⟨⟨instOk,first⟩,methodOk⟩ := ok
+  let τ : Nat → Spec.Term := fun _ => a
+  have decl : Returns c (fill τ (inst dict)) [] (.ctor ``Append.mk [fill τ (inst target)]) :=
+    .of_gives (run_ok (ctx := c.model) (c := []) (σ := τ) (fun _ => ca)
+      (by simp [holds]) instOk ⟨0,fun _ _ => rfl⟩)
+  let σ := slots b l r z t (fill τ (inst dict)) .stuck u
+  have closed : ∀ i, Closed (σ i) := slots_closed cb cl cr cz ct
+    (fill_closed (σ := τ) (fun _ => ca) (p := inst dict) rfl) (fun _ _ => rfl) u cu
+  have proj := (ArrayAccess.project first decl).applyMany [z,t]
+  intro v hv
+  apply run_ok (ctx := c.model) closed (by simp [holds]) methodOk
+  exact (proj (Returns.of_gives hv)).gives
+
+end Append
 
 theorem NatCode.listHAppend {b l r k : Expr} {u₁ u₂ u₃ u₄ : Level}
     (method : Append.checkMethod c ``List.instAppend ``List.append)

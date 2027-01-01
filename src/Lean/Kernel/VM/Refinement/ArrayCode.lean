@@ -105,28 +105,4 @@ theorem NatCode.getElem {coll idx elem valid : Expr} {u₁ u₂ u₃ : Level}
     (elem := ρ.read elem) (valid := ρ.read valid) (h := ρ.read h) ok
     (ρ.read_closed a) (ρ.read_closed t) (ρ.read_closed b)).observes
 
-def generalLink (p : Program) (i : Nat) (n : Name) (arity : Nat) :
-    Option (GeneralLink p i n arity) :=
-  if bound : i < p.decls.size then
-    match hop : p.decls[i]!.op with
-    | .prim (.general len mask f) key valid =>
-      if ok : key = n ∧ n ≠ .anonymous ∧ len = arity ∧ p.decls[i]!.arity = arity ∧
-          arity ≠ 0 then
-        some ⟨bound, ok.2.2.2.1, ok.2.2.2.2, mask, f, ok.2.1, by
-          obtain ⟨rfl, _, rfl, _⟩ := ok
-          exact ⟨valid, hop⟩⟩
-      else none
-    | _ => none
-  else none
-
-def readLink (p : Program) (i : Nat) : Option (PLift (ReadLink p i)) :=
-  if bound : i < p.decls.size then
-    match hop : p.decls[i]!.op with
-    | .prim f ``Array.getInternal valid =>
-      some ⟨⟨bound, by
-        cases Option.some.inj (ArrayGet.builtin.symm.trans (valid (by simp)))
-        exact ⟨_, valid, hop⟩⟩⟩
-    | _ => none
-  else none
-
 end Lean.Kernel.VM.Refinement

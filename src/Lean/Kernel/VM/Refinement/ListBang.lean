@@ -21,7 +21,6 @@ import all Lean.Kernel.VM.Symbolic
 
 import all Lean.Kernel.VM.Refinement.BRec
 import all Lean.Kernel.VM.Refinement.BRecAccumulatorRules
-import all Lean.Kernel.VM.Refinement.BRecListAccRules
 
 /-!
 Validate indexed list reads and updates by checking the step function on nil,

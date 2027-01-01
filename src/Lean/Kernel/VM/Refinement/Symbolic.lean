@@ -159,6 +159,24 @@ def Observes (c : Context) (t u : Spec.Term) :=
 
 theorem Reduces.observes {t u : Spec.Term} (h : Reduces c t u) : Observes c t u := fun _ hv => h hv
 
+theorem Observes.project {t u : Spec.Term} (h : Observes c t u) (n : Name) (i : Nat) :
+    Reduces c (.proj n i t) (.proj n i u) := by
+  intro args v ret
+  obtain ⟨_|k,hk⟩ := ret
+  · contradiction
+  cases hu : Spec.eval c.env c.limit k u [] with
+  | none => simp [Spec.eval,Spec.step,hu] at hk
+  | some obj =>
+    obtain ⟨l,hl⟩ := (h (show Returns c u [] obj from ⟨k,hu⟩)).eventually
+    have eq := Spec.eval_mono _ _ (Nat.le_max_left k l) _ _ hu
+    have more := Spec.eval_mono _ _ (Nat.succ_le_succ (Nat.le_max_left k l)) _ _ hk
+    refine ⟨max k l+1,?_⟩
+    simp only [Spec.eval,Spec.step,eq,hl _ (Nat.le_max_right k l)] at more ⊢
+    exact more
+
+theorem Reduces.project {t u : Spec.Term} (h : Reduces c t u) (n : Name) (i : Nat) :
+    Reduces c (.proj n i t) (.proj n i u) := h.observes.project n i
+
 theorem validateOperator {n : Name} {f a b : Expr}
     (checked : Derive.run c.env c.limit [] (.app (.app (operator 0 f) (.hole 4)) (.hole 5)) = some (.binary n))
     (ρ : Locals) :

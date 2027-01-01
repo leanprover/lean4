@@ -16,7 +16,6 @@ import all Lean.Kernel.VM.Core.NatMatch
 import all Lean.Kernel.VM.Core.Beta
 import all Lean.Kernel.VM.Core.Projection
 import all Lean.Kernel.VM.Refinement.Definition
-import all Lean.Kernel.VM.Refinement.Predecessor
 import all Lean.Kernel.VM.Core.Join
 import all Lean.Kernel.VM.Core.Initial
 import all Lean.Kernel.VM.Core.Unavailable

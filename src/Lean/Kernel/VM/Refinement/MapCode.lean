@@ -8,7 +8,6 @@ module
 prelude
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Array
-import all Lean.Kernel.VM.Refinement.BRecRun
 import all Lean.Kernel.VM.Refinement.ListDispatch
 import all Lean.Kernel.VM.Refinement.Call
 import all Lean.Kernel.VM.Refinement.ChunkRead

@@ -30,7 +30,6 @@ import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.ArrayOps
 import all Lean.Kernel.VM.ArrayOpsProofs
 
-import all Lean.Kernel.VM.Refinement.ArrayAppend
 import all Lean.Kernel.VM.Refinement.Ternary
 import all Lean.Kernel.VM.Refinement.ListCopy
 import all Lean.Kernel.VM.Refinement.ChunkRead

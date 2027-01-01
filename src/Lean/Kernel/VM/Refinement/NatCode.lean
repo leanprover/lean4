@@ -23,6 +23,7 @@ import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.Refinement.ArrayValue
 import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Refinement.StrictCall
+import all Lean.Kernel.VM.Refinement.FieldRules
 import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Scalar
@@ -675,5 +676,102 @@ theorem run_nat_sound {fuel : Nat} {profile : Bool} {depth : Nat} (limit : Enoug
   apply run_sound closed _ defined
   intro live
   exact BoolRep.answer (cert.sound limit (.empty c) _ _ .initial live).1 _ _
+
+namespace BRec
+
+def body (i : Nat) (arms : Array Code) :=
+  Code.cases ``Nat (.var i) #[``Nat.zero, ``Nat.succ] arms
+
+theorem observes {xs : Array Value} {t u : Spec.Term} (h : Ready c p xs x ty u)
+    (ret : Observes c t u) : Ready c p xs x ty t := by
+  intro d s valid live
+  obtain ⟨result, after⟩ := h d s valid live
+  exact ⟨ScalarType.observes result ret, after⟩
+
+theorem casesNatAt {arms : Array Code} {i : Nat} {x : Value} {t : Spec.Term}
+    (fields : FieldRules p) (get : env[i]! = x)
+    (major : (∃ i, x = .nat i) ∨ ∃ e, x = .stuck e)
+    (zero : x = .nat 0 → Ready c p env arms[0]! ty t)
+    (succ : ∀ i, x = .nat (i+1) →
+      Ready c p (env.push (.nat i)) arms[1]! ty t) :
+    Ready c p env (body i arms) ty t := by
+  intro d s valid
+  cases d with
+  | zero =>
+    rw [eval.eq_def]
+    exact fun h => False.elim (h rfl)
+  | succ d =>
+    rw [eval.eq_def]
+    simp only [body, exposeSlot_demand]
+    apply Realizes.tick
+    intro live
+    cases d with
+    | zero =>
+      simp only [demand_step, bind_eq, exhausted, fields.stuck] at live
+      exact False.elim (live rfl)
+    | succ d =>
+      simp only [demand_step, pure_bind, get] at live ⊢
+      rcases major with ⟨_|i,rfl⟩ | ⟨e,rfl⟩
+      · simp only [pure_bind, fields.zero, List.idxOf?_toArray,
+          show [``Nat.zero, ``Nat.succ].idxOf? ``Nat.zero = some 0 by simp [List.idxOf?_cons]] at live ⊢
+        exact zero rfl (d+1) (debit s) valid live
+      · simp only [pure_bind, fields.succ, List.idxOf?_toArray,
+          show [``Nat.zero, ``Nat.succ].idxOf? ``Nat.succ = some 1 by simp [List.idxOf?_cons]] at live ⊢
+        exact succ i rfl (d+1) (debit s) valid live
+      · simp only [pure_bind, fields.stuck]
+        exact ⟨ty.stuck _ _ _ _, valid⟩
+
+def copyRep (c : Context) (v : Value) : ValueRep c where
+  holds result _ := result.1 = v
+  expand _ _ _ _ h := h
+
+def value (env : Array Value) : Code → Value
+  | .var i => env[i]!
+  | _ => .erased
+
+def simple : Code → Bool
+  | .erased | .var _ => true
+  | _ => false
+
+theorem forwardPrefix {s : Store} {tail : List Code} {vs : Array Value} {args : List Code}
+    {post : Array Value → Store → Prop} (c : Context) (ok : ∀ a ∈ args, simple a)
+    (valid : Produced p s.constants s.memo)
+    (last : ∀ u : Store, Produced p u.constants u.memo →
+      Arguments p env post u (vs ++ (args.map (value env)).toArray) tail) :
+    Arguments p env post s vs (args ++ tail) := by
+  induction args generalizing vs s with
+  | nil => simpa using last s valid
+  | cons a args ih =>
+    refine Arguments.cons (R := Remember p (copyRep c (value env a))) (term := .stuck) ?_ ?_
+    · intro u k eq
+      have valid' : Produced p u.constants u.memo := by
+        change Produced p u.toMemory.constants u.toMemory.memo
+        rwa [eq]
+      cases k with
+      | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
+      | succ k =>
+        have head := ok a (by simp)
+        unfold simple at head
+        split at head <;> try contradiction
+        all_goals rw [eval.eq_def]; apply Realizes.tick; exact fun _ => ⟨rfl, valid'⟩
+    · rintro x u ⟨hx,valid⟩
+      change x = value env a at hx
+      subst x
+      apply ih (fun b h => ok b (List.mem_cons_of_mem _ h)) valid
+      intro w prev
+      specialize last w prev
+      rw [List.map_cons, List.toArray_cons, ← Array.append_assoc] at last
+      exact last
+
+theorem forward {s : Store} {vs : Array Value} {args : List Code}
+    {post : Array Value → Store → Prop} (c : Context) (ok : ∀ a ∈ args, simple a)
+    (valid : Produced p s.constants s.memo)
+    (last : ∀ u : Store, Produced p u.constants u.memo →
+      post (vs ++ (args.map (value env)).toArray) u) :
+    Arguments p env post s vs args := by
+  rw [← List.append_nil args]
+  exact forwardPrefix c ok valid (fun u h => .nil (last u h))
+
+end BRec
 
 end Lean.Kernel.VM.Refinement

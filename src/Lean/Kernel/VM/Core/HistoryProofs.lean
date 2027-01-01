@@ -22,7 +22,6 @@ import all Lean.Kernel.VM.Refinement.ListValue
 import all Lean.Kernel.VM.Refinement.Array
 import all Lean.Kernel.VM.ArrayOpsProofs
 import all Lean.Kernel.VM.Refinement.NatCode
-import all Lean.Kernel.VM.Refinement.ListItem
 import all Lean.Kernel.VM.Refinement.Uncurry
 import all Lean.Kernel.VM.Refinement.BRec
 import all Lean.Kernel.VM.Spec

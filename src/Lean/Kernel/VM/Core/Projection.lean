@@ -19,7 +19,7 @@ import all Lean.Kernel.VM.Refinement.Closure
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Definition
 import all Lean.Kernel.VM.Refinement.TransportRule
-import all Lean.Kernel.VM.Refinement.Predecessor
+import all Lean.Kernel.VM.Refinement.Symbolic
 import all Lean.Kernel.VM.Refinement.Substitution
 import all Lean.Kernel.VM.Spec
 

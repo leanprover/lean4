@@ -8,7 +8,9 @@ module
 prelude
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Array
+import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.Symbolic
+import all Lean.Kernel.VM.Scalar
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.Symbolic
 import all Lean.Kernel.VM.DeriveProofs
@@ -179,5 +181,25 @@ theorem Rules.observeCons {a x xs : Spec.Term} (r : Rules c go pat list) (hm : C
       .app (fill (input m f n xs a x) go) xs]) v
     rw [r.filled m f n xs a x]
     exact hv.unapp.unapp.gives
+
+structure Method (c : Context) (f a b : Expr) : Prop where
+  zero : ∀ (ρ : Locals) (h) (cl : Closed h),
+    Observes c (.app (.app (ρ.read f) (.const ``Nat.zero 0)) h) ((ρ.push h cl).read a)
+  succ : ∀ (ρ : Locals) (h) (cl : Closed h) (k : Nat), EnoughBytes c → Scalar.bounded (k+1) →
+    Observes c (.app (.app (ρ.read f) (.app (.const ``Nat.succ 0) (.lit (.natVal k)))) h)
+      (((ρ.push h cl).push (.lit (.natVal k)) (by intro _ _; rfl)).read b)
+
+def component (side : Option Nat) (t : Spec.Term) : Spec.Term :=
+  match side with
+  | none => t
+  | some i => .proj ``PProd i t
+
+structure ListMethod (c : Context) (α f a b : Expr) (side : Option Nat := none) : Prop where
+  nil : ∀ (ρ : Locals) (h) (cl : Closed h),
+    Observes c (component side (.app (.app (ρ.read f) (.app (.const ``List.nil 1) (ρ.read α))) h))
+      ((ρ.push h cl).read a)
+  cons : ∀ (ρ : Locals) (h x xs) (cl : Closed h) (cx : Closed x) (ct : Closed xs),
+    Observes c (component side (.app (.app (ρ.read f) (.app (.app (.app (.const ``List.cons 1) (ρ.read α)) x) xs)) h))
+      ((((ρ.push h cl).push x cx).push xs ct).read b)
 
 end Lean.Kernel.VM.Refinement.BRec

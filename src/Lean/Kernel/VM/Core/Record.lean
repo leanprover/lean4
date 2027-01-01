@@ -18,7 +18,6 @@ import all Lean.Kernel.VM.Core.Eliminator
 import all Lean.Kernel.VM.Core.TreeSelect
 import all Lean.Kernel.VM.Core.HistoryChainSource
 import all Lean.Kernel.VM.Core.HistoryMethod
-import all Lean.Kernel.VM.Refinement.Predecessor
 import all Lean.Kernel.VM.Core.Function
 import all Lean.Kernel.VM.Core.Deferred
 import all Lean.Kernel.VM.Core.Signature

@@ -30,7 +30,6 @@ import all Lean.Kernel.VM.Refinement.Constants
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.BRec
-import all Lean.Kernel.VM.Refinement.BRecHead
 import all Lean.Kernel.VM.Spec
 
 /-! Compile structural recursions. Store the history only for later predecessors. -/

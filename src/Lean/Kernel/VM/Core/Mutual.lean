@@ -23,7 +23,6 @@ import all Lean.Kernel.VM.Refinement.Constants
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.BRec
-import all Lean.Kernel.VM.Refinement.BRecHead
 import all Lean.Kernel.VM.Spec
 
 import all Lean.Kernel.VM.Core.MutualRun
@@ -32,7 +31,6 @@ import all Lean.Kernel.VM.Core.Projection
 import all Lean.Kernel.VM.Core.Signature
 import all Lean.Kernel.VM.Core.Join
 import all Lean.Kernel.VM.Refinement.Uncurry
-import all Lean.Kernel.VM.Refinement.Predecessor
 
 /-! Compile each component of a mutual recursion with its own result layout. -/
 

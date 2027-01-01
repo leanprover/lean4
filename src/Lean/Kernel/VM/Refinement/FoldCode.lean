@@ -65,37 +65,4 @@ theorem NatCode.indexFold {rev : Bool} {c : Context} {p : Program} {Γ : List Sl
     (ScalarType.restate hv (countCall w i)) hf.1 (ScalarType.restate ha (countCall w i)) (by
       rw [countCall_constants, countCall_memo]; exact valid)
 
-theorem NatCode.foldr {c : Context} {p : Program} {Γ : List Slot} {i : Nat}
-    {x fn init : Code} {e a f z : Expr} {u : Level} {go : Derive.Pattern} {ty : ScalarType}
-    (ok : FinFoldr.Rules c go) (bound : i < p.decls.size)
-    (arity : p.decls[i]!.arity = 4)
-    (op : p.decls[i]!.op = .body (.fold true (.var 1) (.var 2) (.var 3)))
-    (length : NatCode c p Γ x e .nat)
-    (update : Callback c p Γ fn f (FinFoldr.params ty) ty)
-    (initial : NatCode c p Γ init z ty) :
-    NatCode c p Γ (.call i #[.erased,x,fn,init])
-      (.app (.app (.app (.app (.const ``Fin.foldr [u]) a) e) f) z) ty := by
-  refine .indexFold (rev := true) (idx := ForallFin.finTy) ?_ bound arity op length update initial
-  intro ρ limit n small value
-  exact FinFoldr.sequence (h := .stuck) (b := true) ok limit (ρ.read_closed a)
-    (ρ.read_closed e) (ρ.read_closed f) (ρ.read_closed z) (ρ.read_closed e)
-    (by intro _ _; rfl) (fun _ => rfl) small value
-
-theorem NatCode.foldl {c : Context} {p : Program} {Γ : List Slot} {i : Nat}
-    {x fn init : Code} {e a f z : Expr} {u : Level} {go zero : Derive.Pattern} {ty : ScalarType}
-    (ok : FinFoldl.Rules c go zero) (bound : i < p.decls.size)
-    (arity : p.decls[i]!.arity = 4)
-    (op : p.decls[i]!.op = .body (.fold false (.var 1) (.var 2) (.var 3)))
-    (length : NatCode c p Γ x e .nat)
-    (update : Callback c p Γ fn f (FinFoldr.inputs false ForallFin.finTy ty) ty)
-    (initial : NatCode c p Γ init z ty) :
-    NatCode c p Γ (.call i #[.erased,x,fn,init])
-      (.app (.app (.app (.app (.const ``Fin.foldl [u]) a) e) f) z) ty := by
-  refine .indexFold (rev := false) (idx := ForallFin.finTy) ?_ bound arity op length update initial
-  intro ρ limit n small value
-  refine FinFoldl.sequence (b := true) ok limit (ρ.read_closed a) (ρ.read_closed e)
-    (ρ.read_closed f) (ρ.read_closed z) ?_ small value
-  intro j _ u cu hu
-  exact ⟨u,cu,by rw [Nat.zero_add]; exact hu,fun _ _ _ h => h⟩
-
 end Lean.Kernel.VM.Refinement

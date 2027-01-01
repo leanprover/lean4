@@ -45,7 +45,6 @@ import all Lean.Kernel.VM.Refinement.ArrayExtract
 import all Lean.Kernel.VM.Refinement.Literal
 
 import all Lean.Kernel.VM.Refinement.BufferPack
-import all Lean.Kernel.VM.Refinement.ArrayUpdate
 import all Lean.Kernel.VM.Refinement.ArrayRead
 
 import all Lean.Kernel.VM.Refinement.BufferEdit
@@ -135,90 +134,6 @@ theorem bangCode (ok : checkBang c) (link : GeneralLink p id ``ByteArray.get! 2)
       exact getBang ok limit ct cu ret shape sz hn small
     · change w = .stuck why at eq
       subst w
-      exact .inr ⟨_,ArrayEdit.linked hf rfl⟩
-  · change v = .stuck why at eq
-    subst v
-    exact .inr ⟨_,ArrayEdit.linked hf rfl⟩
-
-def checkSetProof (c : Context) : Bool :=
-  checkByte c && ArrayEdit.check c ``Array.set .set &&
-  decide (Derive.run c.env c.limit [unwrap]
-    (.app (.app (.app (.app (.const ``ByteArray.set 0) (.hole 4)) (.hole 2)) (.hole 3)) (.hole 6)) =
-    some (.ctor ``ByteArray.mk [.app (.app (.app (.app (.app (.const ``Array.set 1) u8) (.hole 5))
-      (.hole 2)) (.hole 3)) (.hole 6)]))
-
-theorem update {t i z h : Spec.Term} {n a : Nat} {v : Spec.Value}
-    (ok : checkSetProof c) (limit : EnoughBytes c)
-    (ct : Closed t) (ci : Closed i) (cz : Closed z) (ch : Closed h)
-    (ret : Returns c t [] v) (shape : Buffer (rep c) b v) (bound : b.size ≤ maxItems)
-    (hn : Returns c i [] (.nat n)) (idx : n < b.size)
-    (small : a < 256) (item : (rep c).holds (.nat a,s) z) :
-    (BytesRep (rep c)).holds (.bytes (write b n a),s) (apps (.const ``ByteArray.set 0) [t,i,z,h]) := by
-  simp only [checkSetProof,Bool.and_eq_true,decide_eq_true_eq] at ok
-  obtain ⟨u,cu,view,data⟩ := expose ok.1.1 limit shape
-  have cl := slots_closed ct ct ci cz ct cu ch
-  let body := apps (.const ``Array.set 1) [.const ``UInt8 0,u,i,z,h]
-  have cb : Closed body := by
-    intro x j
-    simp [body,apps,Spec.subst,cu x j,ci x j,cz x j,ch x j]
-  refine .inl ⟨_,rfl,by rw [size_write b n a small]; exact bound,_,.of_gives ?_,.array cb ?_⟩
-  · apply run_ok (ctx := c.model) cl _ ok.2 ⟨0,fun _ _ => rfl⟩
-    intro w hw
-    simp only [List.mem_singleton] at hw
-    subst w
-    exact ⟨_,ret.gives,view⟩
-  · intro store
-    rw [unpack_write b n a small]
-    exact ArrayEdit.set ok.1.2 (a := .const ``UInt8 0) (fun _ _ => rfl) cu ci cz ch
-      (data store) hn (by rw [unpack_size]; exact idx) (ScalarType.restate (ty := byte) item store)
-
-theorem setProof (ok : checkSetProof c) (link : GeneralLink p id ``ByteArray.set 4)
-    (base : NatCode c p Γ x a .bytes) (idx : NatCode c p Γ y i .nat)
-    (item : NatCode c p Γ w z byte) :
-    NatCode c p Γ (.call id #[x,y,w,.erased])
-      (.app (.app (.app (.app (.const ``ByteArray.set []) a) i) z) h) .bytes := by
-  apply NatCode.call
-  intro env ρ limit slots d s valid
-  apply Realizes.strictCall link
-  refine Arguments.scalar (base.ready limit slots) valid .empty ?_
-  intro v _ valid strict hv
-  refine Arguments.scalar (idx.ready limit slots) valid strict ?_
-  intro j _ valid strict hj
-  refine Arguments.scalar (item.ready limit slots) valid strict ?_
-  intro m _ valid strict hm
-  refine Arguments.erased c valid strict ?_
-  intro store valid strict
-  refine .nil ⟨rfl,strict,valid,?_⟩
-  intro f hf
-  change (BytesRep (rep c)).holds (f.run #[v,j,m,.erased],store) _
-  rcases hv with ⟨bs,eq,sz,view,ret,shape⟩|⟨why,eq⟩
-  · change v = .bytes bs at eq
-    subst v
-    rcases hj with ⟨n,eq,bound,hn⟩|⟨why,eq⟩
-    · change j = .nat n at eq
-      subst j
-      rcases scalar hm with ⟨k,rfl⟩|⟨why,rfl⟩
-      · have eq : f.run #[.bytes bs,.nat n,.nat k,.erased] =
-            (if k ≥ 256 then Value.stuck ``ByteArray.set
-             else if h : n < bs.size then .bytes (bs.set n k.toUInt8 h) else .stuck ``ByteArray.set) := by
-          apply ArrayEdit.linked hf
-          rw [show builtin? ``ByteArray.set = bytePrim? ``ByteArray.set from rfl]
-          simp [bytePrim?,prim,Prim.run]
-        rw [eq]
-        split
-        · exact .inr ⟨_,rfl⟩
-        · rename_i small
-          split
-          · rename_i idx
-            have rel := update ok limit (ρ.read_closed a) (ρ.read_closed i) (ρ.read_closed z)
-              (ρ.read_closed h) ret shape sz hn idx (Nat.lt_of_not_ge small)
-              (ScalarType.restate (ty := byte) hm store)
-            simp only [write,idx,dite_true] at rel
-            exact rel
-          · exact .inr ⟨_,rfl⟩
-      · exact .inr ⟨_,ArrayEdit.linked hf rfl⟩
-    · change j = .stuck why at eq
-      subst j
       exact .inr ⟨_,ArrayEdit.linked hf rfl⟩
   · change v = .stuck why at eq
     subst v

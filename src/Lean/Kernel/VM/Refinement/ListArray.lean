@@ -134,13 +134,6 @@ theorem listProjection {result : Expr}
     simp only [stuck]
     exact ⟨(ScalarType.list ty).stuck _ _ _ _,prev⟩
 
-theorem NatCode.listProj (fields : ∀ xs, p.fields? ``Array (.array xs) = some (``Array.mk, #[listOfArray xs]))
-    (stuck : ∀ reason, p.fields? ``Array (.stuck reason) = none)
-    (ok : ArrayOps.toList c.model) (src : NatCode c p Γ x t (.array ty)) :
-    NatCode c p Γ (.proj ``Array 0 x) (.app (.app (.const ``Array.toList [u]) a) t) (.list ty) :=
-  listProjection fields stuck (fun ρ _ _ base =>
-    arrayElements (ty := ty) (t := t) (u := u) (a := a) ok ρ base rfl) src
-
 theorem NatCode.projectArray {info : ConstructorVal}
     (fields : ∀ xs, p.fields? ``Array (.array xs) = some (``Array.mk, #[listOfArray xs]))
     (stuck : ∀ reason, p.fields? ``Array (.stuck reason) = none)

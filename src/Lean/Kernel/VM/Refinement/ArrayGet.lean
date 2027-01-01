@@ -21,7 +21,6 @@ import all Lean.Kernel.VM.Refinement.Wrapper
 import all Lean.Kernel.VM.Refinement.ArrayEdit
 import all Lean.Kernel.VM.Refinement.BRec
 import all Lean.Kernel.VM.Refinement.BRecAccumulatorRules
-import all Lean.Kernel.VM.Refinement.BRecListAccRules
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Arrays
 import all Lean.Kernel.VM.Spec

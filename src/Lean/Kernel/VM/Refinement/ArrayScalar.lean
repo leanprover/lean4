@@ -42,6 +42,16 @@ theorem bytes {i : Nat} (limit : EnoughBytes c) (small : i ≤ maxItems) :
     numBytes i ≤ c.limit :=
   Nat.le_trans (bytes_le i) (Nat.le_trans (Nat.mul_le_mul_right 8 (log2_bound (fits small))) limit)
 
+theorem size {P : ValueRep c} {xs : Array Value} (ok : checkSize c) (limit : EnoughBytes c)
+    (ca : Closed a) (ct : Closed t)
+    (base : (ArrayRep P).holds (.array xs,s) t) (small : xs.size ≤ maxItems) :
+    Returns c (apps (.const ``Array.size 1) [a,t]) [] (.nat xs.size) := by
+  obtain ⟨f,link⟩ : ∃ f, builtin? ``Array.size = some f := ⟨_,rfl⟩
+  obtain ⟨n, res, val⟩ := runSize link ok ca ct base (bytes limit small)
+  have eq : f.run #[.erased, .array xs] = .nat xs.size := linked link rfl
+  cases Value.nat.inj (res.symm.trans eq)
+  exact val
+
 theorem evalReplicate (link : GeneralLink p id ``Array.replicate 3)
     (ok : check c ``Array.replicate .replicate) (limit : EnoughBytes c)
     (ca : Closed a) (cb : Closed b) (cz : Closed z)

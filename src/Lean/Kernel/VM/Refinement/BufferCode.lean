@@ -178,22 +178,4 @@ theorem NatCode.strProj (fields : FieldRules p)
   exact .expand (b := .proj ``String 0 a) (fun ρ _ => Bytes.namedField ok.2 (ρ.read_closed a))
     (.strField fields ok.1 src)
 
-theorem NatCode.strBytes (link : GeneralLink p id n 1)
-    (which : n = ``String.toUTF8 ∨ n = ``String.toByteArray)
-    (ok : Bytes.checkString c n) (src : NatCode c p Γ x a .utf8) :
-    NatCode c p Γ (.call id #[x]) (.app (.const n []) a) .bytes := by
-  refine strictOne link src ?_
-  intro t _ ct v store f hv hf
-  rcases hv with ⟨text,eq,sz,_,ret,data⟩ | ⟨why,eq⟩
-  · change v = .str text at eq
-    subst v
-    rw [show f.run #[.str text] = .bytes text.toUTF8 by
-      rcases which with rfl|rfl <;> exact ArrayEdit.linked hf rfl]
-    exact Bytes.string ok ct ret data sz
-  · change v = .stuck why at eq
-    subst v
-    rw [show f.run #[.stuck why] = .stuck n by
-      rcases which with rfl|rfl <;> exact ArrayEdit.linked hf rfl]
-    exact .inr ⟨_,rfl⟩
-
 end Lean.Kernel.VM.Refinement

@@ -9,7 +9,6 @@ prelude
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.Run
 import all Lean.Kernel.VM.Refinement.Array
-import all Lean.Kernel.VM.Refinement.BRecRun
 import all Lean.Kernel.VM.Refinement.Cases
 import all Lean.Kernel.VM.Refinement.FieldRules
 import all Lean.Kernel.VM.Refinement.Substitution

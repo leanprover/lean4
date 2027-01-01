@@ -11,7 +11,6 @@ import all Lean.Kernel.VM.Core.Projection
 import all Lean.Kernel.VM.Core.Beta
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.BRec
-import all Lean.Kernel.VM.Refinement.BRecHead
 import all Lean.Kernel.VM.Refinement.Definition
 import all Lean.Kernel.VM.Refinement.Substitution
 import all Lean.Kernel.VM.Spec

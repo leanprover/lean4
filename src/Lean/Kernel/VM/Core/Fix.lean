@@ -24,7 +24,6 @@ import all Lean.Kernel.VM.Refinement.Callback
 import all Lean.Kernel.VM.Refinement.Unavailable
 import all Lean.Kernel.VM.Refinement.FixRules
 import all Lean.Kernel.VM.Refinement.FixRun
-import all Lean.Kernel.VM.Refinement.FixCall
 import all Lean.Kernel.VM.DeriveProofs
 
 /-! Compile a decreasing-measure fixed point. Compute the measure once, then

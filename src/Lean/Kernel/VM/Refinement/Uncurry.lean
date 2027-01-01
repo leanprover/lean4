@@ -23,6 +23,7 @@ import all Lean.Kernel.VM.Refinement.Curry
 import all Lean.Kernel.VM.Refinement.Arity
 import all Lean.Kernel.VM.Refinement.Partial
 import all Lean.Kernel.VM.Refinement.Definition
+import all Lean.Kernel.VM.ArrayOpsProofs
 
 /-! A partially applied function may return a second function. Split its operands
 at the arity of the first call, including calls to a shared constant. -/
@@ -201,5 +202,43 @@ def invokeTypes (fn : MethodResult) (n : Nat) :
         let ⟨args,split⟩ := joinSignature first rest
         return ⟨(args,result),Invokes.more split pos.1 pos.2 tail⟩
       else none
+
+namespace BRec
+open ArrayOps (Spine)
+
+def tailType : MethodResult → ScalarType
+  | .data ty => .chunk ty
+  | .more args out => .methods args out
+
+def itemRep (c : Context) : MethodResult → ValueRep c
+  | .data ty => ty.rep c
+  | .more args out => FunctionRep c (args.reps c) (out.rep c)
+
+theorem plainItem (a : MethodResult) : (MethodResult.slot a).plain := by
+  cases a <;> rfl
+
+theorem toSlot {a : MethodResult}
+    (allow : ∀ args out, a = .more args out → c.program = some p)
+    (value : (itemRep c a).holds (v,s) t) : ((MethodResult.slot a).rep c p).holds (v,s) t := by
+  cases a with
+  | data _ => exact value
+  | more _ _ => exact Callback.ofField (allow _ _ rfl) value
+
+theorem restateItem {item : MethodResult}
+    (value : (itemRep c item).holds (v,s) t) (u : Store) :
+    (itemRep c item).holds (v,u) t := by
+  cases item with
+  | data _ => exact ScalarType.restate value _
+  | more _ _ => exact value
+
+theorem restateList {item : MethodResult} {r : Option Value}
+    (h : Spine c.model (fun x u => (itemRep c item).holds (x,s) u) vs r t)
+    (u : Store) : Spine c.model (fun x a => (itemRep c item).holds (x,u) a) vs r t := by
+  induction h with
+  | more hx red => exact .more (restateItem hx u) red
+  | nil hn => exact .nil hn
+  | cons hx hc ht h _ ih => exact .cons (restateItem hx u) hc ht h ih
+
+end BRec
 
 end Lean.Kernel.VM.Refinement

@@ -45,7 +45,6 @@ import all Lean.Kernel.VM.Refinement.ArrayExtract
 import all Lean.Kernel.VM.Refinement.Literal
 
 import all Lean.Kernel.VM.Refinement.BufferPack
-import all Lean.Kernel.VM.Refinement.ArrayUpdate
 import all Lean.Kernel.VM.Refinement.ArrayRead
 
 import all Lean.Kernel.VM.Refinement.BufferEdit

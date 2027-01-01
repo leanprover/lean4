@@ -14,8 +14,9 @@ import all Lean.Kernel.VM.Refinement.ArrayDefault
 import all Lean.Kernel.VM.Refinement.ArrayEdit
 import all Lean.Kernel.VM.Refinement.ArrayGet
 import all Lean.Kernel.VM.Refinement.ArrayRead
-import all Lean.Kernel.VM.Refinement.ArrayUpdate
+import all Lean.Kernel.VM.Refinement.ArrayScalar
 import all Lean.Kernel.VM.Refinement.ChunkRead
+import all Lean.Kernel.VM.Refinement.Constants
 import all Lean.Kernel.VM.Refinement.General
 import all Lean.Kernel.VM.Refinement.ListArray
 import all Lean.Kernel.VM.Refinement.Link
@@ -23,15 +24,124 @@ import all Lean.Kernel.VM.Refinement.Literal
 import all Lean.Kernel.VM.Refinement.Nat
 import all Lean.Kernel.VM.Refinement.NatCode
 import all Lean.Kernel.VM.Refinement.Primitive
-import all Lean.Kernel.VM.Refinement.ArrayUpdateCode
+import all Lean.Kernel.VM.Refinement.Run
+import all Lean.Kernel.VM.Refinement.StrictCall
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Spec
 import all Lean.Kernel.VM.ArrayOps
+import all Lean.Kernel.VM.ArrayOpsProofs
+import all Lean.Kernel.VM.DeriveProofs
+import all Lean.Kernel.VM.Derive
+import all Lean.Kernel.VM.Symbolic
 
 /-! Discharge array calls from the registered opcode and the proofs for their live operands. -/
 
 namespace Lean.Kernel.VM.Refinement
 open Lean
+
+namespace Update
+open Derive
+open Soundness (Closed slots fill fill_closed run_ok holds)
+open ArrayGet (AtHead)
+
+def source (n : Name) : Pattern := .app (.app (ArrayOps.head n) (.hole 2)) (.hole 3)
+
+def test (fits : Bool) : Case :=
+  [⟨.op ``Nat.ble [.app (.const ``Nat.succ 0) (.hole 2),ArrayDefault.size],
+    if fits then ``Bool.true else ``Bool.false,[]⟩]
+
+def check (c : Context) (name : Name) : Bool :=
+  ArrayOps.check c.model .set && ArrayOps.toList c.model && ArrayEdit.checkSize c &&
+  decide (Derive.run c.env c.limit (test true) (source name) =
+    some (.ctor ``Array.mk [ArrayEdit.field .set])) &&
+  decide (Derive.run c.env c.limit (test false) (source name) = some (.call 4 []))
+
+theorem set {c : Context} {P : ValueRep c} {s : Store} {xs : Array Value}
+    {a t b z : Spec.Term} {i : Nat} {n : Name} {x : Value}
+    (ok : check c n) (ca : Closed a) (ct : Closed t) (cb : Closed b) (cz : Closed z)
+    (base : (ArrayRep P).holds (.array xs,s) t)
+    (index : Returns c b [] (.nat i)) (item : P.holds (x,s) z)
+    (small : Spec.numBytes xs.size ≤ c.limit) (succ : Spec.numBytes (i+1) ≤ c.limit) :
+    (ArrayRep P).holds (.array (xs.setIfInBounds i x),s) (apps (.const n 1) [a,t,b,z]) := by
+  simp only [check, Bool.and_eq_true, decide_eq_true_eq] at ok
+  obtain ⟨⟨⟨⟨set,proj⟩,size⟩,yes⟩,no⟩ := ok
+  let σ := slots a a b z t
+  have cl : ∀ i, Closed (σ i) := ArrayOps.slots_default ca cb cz ct
+  have condition : holds c.model σ (test (decide (i < xs.size))) := by
+    have result := ArrayDefault.bounds (z := z) ca ct size base index small succ
+    intro w hw
+    simp only [test, List.mem_singleton] at hw
+    subst w
+    exact result _ (List.mem_singleton_self _)
+  by_cases bound : i < xs.size
+  · rw [decide_eq_true bound] at condition
+    exact ⟨[fill σ (ArrayEdit.field .set)], .of_gives
+      (run_ok cl condition yes ⟨0,fun _ _ => rfl⟩), _,_,rfl,rfl,
+      fill_closed cl (p := ArrayEdit.field .set) rfl,
+      ArrayEdit.setField set proj ca ct cb cz base index bound item⟩
+  · rw [decide_eq_false bound] at condition
+    rw [Array.setIfInBounds_eq_of_size_le (Nat.le_of_not_gt bound)]
+    exact AtHead.array (fun _ hw => run_ok cl condition no hw) base
+
+def write (n : Name) (v i x : Value) : Value :=
+  match v,i with
+  | .array xs, .nat i => .array (xs.setIfInBounds i x)
+  | _, _ => .stuck n
+
+theorem scalar {c : Context} {s : Store} {a t b z : Spec.Term} {n : Name}
+    {v j x : Value} {ty : ScalarType}
+    (name : Name) (ok : check c n) (limit : EnoughBytes c)
+    (ca : Closed a) (ct : Closed t) (cb : Closed b) (cz : Closed z)
+    (base : (StoredArrayRep (ty.rep c)).holds (v,s) t)
+    (index : (NatRep c).holds (j,s) b) (item : (ty.rep c).holds (x,s) z) :
+    (StoredArrayRep (ty.rep c)).holds (write name v j x,s) (apps (.const n 1) [a,t,b,z]) := by
+  rcases base with ⟨xs, eq, bound, array⟩ | ⟨why,eq⟩
+  · change v = .array xs at eq
+    subst v
+    rcases index with ⟨i, eq, small, hi⟩ | ⟨why,eq⟩
+    · change j = .nat i at eq
+      subst j
+      exact .inl ⟨xs.setIfInBounds i x,rfl,by simpa using bound,
+        set ok ca ct cb cz array hi item (ArrayEdit.bytes limit bound) (ArrayDefault.succBytes limit small)⟩
+    · change j = .stuck why at eq
+      subst j
+      exact .inr ⟨name,rfl⟩
+  · change v = .stuck why at eq
+    subst v
+    exact .inr ⟨name,rfl⟩
+
+end Update
+
+theorem NatCode.update {c : Context} {p : Program} {id : Nat} {ty : ScalarType}
+    {n : Name} {x y w : Code} {Γ : List Slot} {a t b z : Expr} {u : Level}
+    (link : GeneralLink p id n 4)
+    (which : n = ``Array.set! ∨ n = ``Array.setIfInBounds) (ok : Update.check c n)
+    (base : NatCode c p Γ x t (.array ty)) (index : NatCode c p Γ y b .nat)
+    (item : NatCode c p Γ w z ty) :
+    NatCode c p Γ (.call id #[.erased,x,y,w])
+      (.app (.app (.app (.app (.const n [u]) a) t) b) z) (.array ty) := by
+  apply NatCode.call
+  intro env ρ limit slots d s valid
+  apply Realizes.strictCall link
+  refine Arguments.erased c valid .empty ?_
+  intro _ valid strict
+  refine Arguments.scalar (base.ready limit slots) valid strict ?_
+  intro v _ valid strict hv
+  refine Arguments.scalar (index.ready limit slots) valid strict ?_
+  intro j _ valid strict hj
+  refine Arguments.scalar (item.ready limit slots) valid strict ?_
+  intro r u valid strict hr
+  refine .nil ⟨rfl, strict, valid, ?_⟩
+  intro f hf
+  have impl : f.run #[.erased, v, j, r] = Update.write n v j r := by
+    rcases which with rfl|rfl <;> exact ArrayEdit.linked hf rfl
+  change ((ScalarType.array ty).rep c).holds (f.run #[.erased, v, j, r], u) _
+  rw [impl]
+  exact Update.scalar n ok limit (ρ.read_closed a) (ρ.read_closed t)
+    (ρ.read_closed b) (ρ.read_closed z)
+    (ScalarType.restate (ty := .array ty) hv u)
+    (ScalarType.restate (ty := .nat) hj u)
+    (ScalarType.restate hr u)
 
 variable {c : Context} {p : Program} {Γ : List Slot} {i : Nat} {n : Name} {op : Prim}
 

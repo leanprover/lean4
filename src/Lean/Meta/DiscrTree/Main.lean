@@ -365,8 +365,8 @@ argument array for every visited subterm, `getKeyArgs` returns `(Key × Expr)` r
 `(Key × Array Expr)`, and `pushKeyExprArgs` pushes subterm arguments directly onto `todo` via
 `Expr.pushAppRevArgs` only after a child edge matches:
 
-- Because `c.starChild?` is visited with `todo` before `c.findChild? k`, `todo` is unshared when
-  `pushKeyExprArgs` runs on the `findChild?` branch, so `todo.push` can update in place.
+- Visiting the wildcard child before the exact match lets `pushKeyExprArgs` update `todo`
+  in place on the exact match branch.
 - For an over-applied projection `(s.i) a₁ ... aₙ`, `pushKeyExprArgs` pushes `s` first and then
   pushes `aₙ, ..., a₁` via `pushAppRevArgs`, matching the LIFO stack order produced by `pushArgs`
   during insertion.
@@ -482,54 +482,56 @@ private def getStarResult (d : DiscrTree α) : Array α :=
 private def getMatchLoop (todo : Array Expr) (c : Trie α) (result : Array α) : MetaM (Array α) :=
   c.getMatchLoop (getMatchKeyArgs (root := false)) pushKeyExprArgs todo result
 
-private def getMatchRoot (d : DiscrTree α) (k : Key) (eRoot : Expr) (result : Array α) : MetaM (Array α) :=
+private def getMatchRoot (d : DiscrTree α) (k : Key) (eRoot : Expr) : MetaM (Array α) := do
+  let result := getStarResult d
+  if k == .star then return result
   match d.root.find? k with
   | none   => return result
   | some c => getMatchLoop (mkRootTodo k eRoot) c result
 
-private def getMatchCore (d : DiscrTree α) (e : Expr) : MetaM (Key × Array α) :=
-  withReducible do
-    let result := getStarResult d
-    let (k, eRoot) ← getMatchKeyArgs e (root := true)
-    match k with
-    | .star  => return (k, result)
-    | _      => return (k, (← getMatchRoot d k eRoot result))
+private def getMatchCore (d : DiscrTree α) (e : Expr) : MetaM (Array α) := do
+  let (k, eRoot) ← getMatchKeyArgs e (root := true)
+  getMatchRoot d k eRoot
+
+/-- Check for the empty root in constant time, without scanning the hash map. -/
+@[inline] def hasEmptyRoot (d : DiscrTree α) : Bool :=
+  d.root.root matches .empty
 
 /--
   Find values that match `e` in `d`.
 -/
-def getMatch (d : DiscrTree α) (e : Expr) : MetaM (Array α) :=
-  return (← getMatchCore d e).2
+def getMatch (d : DiscrTree α) (e : Expr) : MetaM (Array α) := do
+  if d.hasEmptyRoot then return #[]
+  withReducible <| getMatchCore d e
 
 /--
-  Similar to `getMatch`, but returns solutions that are prefixes of `e`.
-  We store the number of ignored arguments in the result.-/
+Similar to `getMatch`, but also returns matches for prefixes of `e` and the number of ignored arguments.
+-/
 partial def getMatchWithExtra (d : DiscrTree α) (e : Expr) : MetaM (Array (α × Nat)) := do
-  -- In particular, `simp only` usually has empty simproc trees.
-  if d.root.isEmpty then return #[]
-  let (k, result) ← getMatchCore d e
-  let result := result.map (·, 0)
-  if !e.isApp then
-    return result
-  else if !(← mayMatchPrefix k) then
-    return result
-  else
+  if d.hasEmptyRoot then return #[]
+  withReducible do
+    let (k, eRoot) ← getMatchKeyArgs e (root := true)
+    let result ← getMatchRoot d k eRoot
+    let result := if result.isEmpty then #[] else result.map (·, 0)
+    if !e.isApp || !mayMatchPrefix k then
+      return result
     go e.appFn! 1 result
 where
-  mayMatchPrefix (k : Key) : MetaM Bool :=
-    let cont (k : Key) : MetaM Bool :=
-      if d.root.find? k |>.isSome then
-        return true
-      else
-        mayMatchPrefix k
-    match k with
-    | .const f (n+1)  => cont (.const f n)
-    | .fvar f (n+1)   => cont (.fvar f n)
-    | .proj s i (n+1) => cont (.proj s i n)
-    | _               => return false
+  mayMatchPrefix : Key → Bool
+    | .const f (n+1)  =>
+      let k := .const f n
+      d.root.contains k || mayMatchPrefix k
+    | .fvar f (n+1)   =>
+      let k := .fvar f n
+      d.root.contains k || mayMatchPrefix k
+    | .proj s i (n+1) =>
+      let k := .proj s i n
+      d.root.contains k || mayMatchPrefix k
+    | _               => false
 
   go (e : Expr) (numExtra : Nat) (result : Array (α × Nat)) : MetaM (Array (α × Nat)) := do
-    let result := result ++ (← getMatchCore d e).2.map (., numExtra)
+    let r ← getMatchCore d e
+    let result := r.foldl (init := result) fun acc v => acc.push (v, numExtra)
     if e.isApp then
       go e.appFn! (numExtra + 1) result
     else

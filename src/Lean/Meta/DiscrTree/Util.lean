@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 prelude
 public import Lean.Meta.DiscrTree.Basic
+import all Lean.Meta.DiscrTree.Basic  -- unfold `Trie.force` in the `csimp` proof
 public section
 namespace Lean.Meta.DiscrTree
 namespace Trie
@@ -100,16 +101,77 @@ def matchesSuffix [Monad m] (key : Expr → m (Key × β)) (push : Array Expr �
   if h : i < ks.size then
     if todo.isEmpty then
       return false
-    let e := todo.back!
-    let todo := todo.pop
     if ks[i] == .star then
-      matchesSuffix key push todo ks (i + 1)
+      matchesSuffix key push todo.pop ks (i + 1)
     else
-      let (k, args) ← key e
-      if ks[i] == k then matchesSuffix key push (push todo args) ks (i + 1) else return false
+      let (k, args) ← key todo.back!
+      if ks[i] == k then matchesSuffix key push (push todo.pop args) ks (i + 1) else return false
   else
     return todo.isEmpty
 termination_by ks.size - i
+
+/-- Check for a single child in the two compact representations. -/
+@[inline]
+private def singleChild? (t : Trie α) : Option (Key × Trie α) :=
+  match t.force with
+  | ⟨.chain k c, _⟩ => some (k, c)
+  | ⟨.node _ cs, _⟩ => if h : cs.size = 1 then some cs[0] else none
+  | ⟨.wide .., _⟩ => none
+
+/--
+One step of `getMatchLoop`, with `visit` handling recursive calls.
+When `singleChild?` finds a wildcard, skip `key` since no exact match is possible.
+-/
+@[inline]
+def getMatchStep [Monad m] (key : Expr → m (Key × β)) (push : Array Expr → β → Array Expr)
+    (visit : Array Expr → Trie α → Array α → m (Array α))
+    (todo : Array Expr) (c : Trie α) (result : Array α) : m (Array α) := do
+  if todo.isEmpty then
+    let vals := c.nodeValues
+    return if vals.isEmpty then result else if result.isEmpty then vals else result ++ vals
+  else if !c.hasChildren then
+    return result
+  else if let some (k', c') := c.singleChild? then
+    if k' == .star then
+      visit todo.pop c' result
+    else
+      let (k, args) ← key todo.back!
+      if k == k' then visit (push todo.pop args) c' result else return result
+  else
+    let e := todo.back!
+    let todo := todo.pop
+    let (k, args) ← key e
+    -- `Key.star` children are wildcards, so `todo` is used again for the child for `k`
+    let result ← match c.starChild? with
+      | some c => visit todo c result
+      | none   => pure result
+    if k == .star then
+      return result
+    match c.findChild? k with
+    | some c => visit (push todo args) c result
+    | none   => return result
+
+/--
+Force `c` once. Inlining `getMatchStep` at each known constructor lets the compiler eliminate
+the reconstructed node and the repeated pattern matches in the accessors.
+-/
+@[inline]
+def getMatchStepFast [Monad m] (key : Expr → m (Key × β)) (push : Array Expr → β → Array Expr)
+    (visit : Array Expr → Trie α → Array α → m (Array α))
+    (todo : Array Expr) (c : Trie α) (result : Array α) : m (Array α) :=
+  match c.force with
+  | ⟨.chain k c, _⟩ => getMatchStep key push visit todo (.chain k c) result
+  | ⟨.node vs cs, _⟩ => getMatchStep key push visit todo (.node vs cs) result
+  | ⟨.wide vs cs, _⟩ => getMatchStep key push visit todo (.wide vs cs) result
+
+-- `getMatchStep` must stay computable because `getMatchStepFast` calls it.
+set_option linter.csimpNoncomputable false in
+@[csimp] theorem getMatchStep_eq_getMatchStepFast : @getMatchStep = @getMatchStepFast := by
+  funext m β α inst key push visit todo c result
+  unfold getMatchStepFast getMatchStep nodeValues hasChildren singleChild? starChild? findChild?
+  generalize c.force = t
+  obtain ⟨t, h⟩ := t
+  cases t <;> first | contradiction | rfl
 
 /--
 Appends the values of the patterns below `c` matching the subterms `todo` to `result`. `key` and
@@ -120,24 +182,7 @@ partial def getMatchLoop [Monad m] (key : Expr → m (Key × β)) (push : Array 
     (todo : Array Expr) (c : Trie α) (result : Array α) : m (Array α) := do
   if let .suffix ks i v := c then
     return if (← matchesSuffix key push todo ks i) then result.push v else result
-  if todo.isEmpty then
-    let vals := c.nodeValues
-    return if vals.isEmpty then result else if result.isEmpty then vals else result ++ vals
-  else if !c.hasChildren then
-    return result
-  else
-    let e := todo.back!
-    let todo := todo.pop
-    let (k, args) ← key e
-    -- `Key.star` children are wildcards, so `todo` is used again for the child for `k`
-    let result ← match c.starChild? with
-      | some c => getMatchLoop key push todo c result
-      | none   => pure result
-    if k == .star then
-      return result
-    match c.findChild? k with
-    | some c => getMatchLoop key push (push todo args) c result
-    | none   => return result
+  getMatchStep key push (getMatchLoop key push) todo c result
 
 /--
 Checks whether a trie node is empty (no values and no children).
@@ -286,7 +331,9 @@ partial def Trie.mapArraysM (t : DiscrTree.Trie α) (f : Array α → m (Array �
 @[inline]
 def mapArraysM (d : DiscrTree α) (f : Array α → m (Array β)) : m (DiscrTree β) := do
   let root ← d.root.mapM (fun t => t.mapArraysM f)
-  pure { root := root.foldl (init := root) fun acc k t => if t.isEmptyNode then acc.erase k else acc }
+  let root := root.foldl (init := root) fun acc k t => if t.isEmptyNode then acc.erase k else acc
+  -- Erasing the last entry can leave an allocated root. Restore the empty root for `hasEmptyRoot`.
+  return if root.isEmpty then {} else { root }
 
 /-- Apply a function to the array of values at each node in a `DiscrTree`. -/
 @[inline]

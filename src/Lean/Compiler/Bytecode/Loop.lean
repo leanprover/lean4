@@ -430,6 +430,7 @@ comparison, whose result is 0 or 1. The definitions for the other types are anal
   | .unbox => exec k (d x) => do setSlot d ((← getSlot x) >>> 1).toUInt32.toUInt64
   | .unbox8 => exec k (d x) => do setSlot d ((← getSlot x) >>> 1).toUInt8.toUInt64
   | .unbox16 => exec k (d x) => do setSlot d ((← getSlot x) >>> 1).toUInt16.toUInt64
+  | .box_uint64 => exec k (d x) => do setObj d (← Obj.boxUInt64 (← getScalar x))
   | .box_float => exec k (d x) => do setObj d (← Obj.boxFloat (← getScalar x))
   | .unbox_float => exec k (d x) => do setScalar d (← (← getObj x).unboxFloat)
   | .box_float32 => exec k (d x) => do setObj d (← Obj.boxFloat32 (← getScalar x))
@@ -497,7 +498,7 @@ comparison, whose result is 0 or 1. The definitions for the other types are anal
   | .uint32_sub => binUInt32 k (· - ·) | .uint32_dec_eq => cmpUInt32 k (· == ·)
   | .uint32_dec_lt => cmpUInt32 k (· < ·) | .uint32_to_nat => prim1 k Prims.uint32ToNat
   | .uint64_dec_eq => cmpUInt64 k (· == ·) | .uint64_dec_lt => cmpUInt64 k (· < ·)
-  | .unbox_uint64 => prim1 k Prims.unboxUInt64 | .box_uint64 => prim1 k Prims.boxUInt64
+  | .unbox_uint64 => prim1 k Prims.unboxUInt64
   | .array_get_size => prim1 k Prims.arrayGetSize
   | .array_fget_borrowed => prim2 k Prims.arrayFGetBorrowed
   | .string_length => prim1 k Prims.stringLength | .nat_mul => prim2 k Prims.natMul

@@ -133,6 +133,12 @@ and its address is a multiple of its size. The header therefore has the address 
 with the low bits set to 0.
 -/
 
+private abbrev constantsOffset : USize := 8
+private abbrev capacityOffset : USize := 16
+private abbrev envOffset : USize := 24
+private abbrev optsOffset : USize := 32
+private abbrev cacheIdOffset : USize := 40
+
 /-- The size of a value stack in bytes, minus 1. -/
 @[extern c inline "({ extern uint64_t bc_stack_mask; bc_stack_mask; })"]
 private opaque stackMask : BaseIO USize
@@ -161,8 +167,9 @@ structure ThreadContext where
 
 @[inline] def threadContext : BytecodeInterpM ThreadContext := do
   let h ← header (← read).frame
-  return { constants := ← ldAddr (h + 8), capacity := ← ld64 (h + 16)
-           env := ⟨← ldAddr (h + 24)⟩, opts := ⟨← ldAddr (h + 32)⟩, cacheId := ← ld64 (h + 40) }
+  return { constants := ← ldAddr (h + constantsOffset), capacity := ← ld64 (h + capacityOffset)
+           env := ⟨← ldAddr (h + envOffset)⟩, opts := ⟨← ldAddr (h + optsOffset)⟩
+           cacheId := ← ld64 (h + cacheIdOffset) }
 
 namespace ThreadContext
 
@@ -226,12 +233,13 @@ declares `natAdd : UInt64 → UInt64 → NativeCall UInt64`, which is always `le
 -/
 local syntax (docComment)? "c_call " ident ident (ppSpace colGt cParam)* (" : " ident)?
   " := " str : command
+private meta def cBinder : TSyntax ``cParam → MacroM (TSyntax `Lean.Parser.Term.bracketedBinder)
+  | `(cParam| $a:ident) => `(bracketedBinder| ($a : UInt64))
+  | `(cParam| $b:bracketedBinder) => pure b
+  | _ => Macro.throwUnsupported
 local macro_rules
   | `($[$doc]? $[private%$p]? c_fn $f $as* $[: $t]? := $code) => do
-    let params ← as.mapM fun
-      | `(cParam| $a:ident) => `(bracketedBinder| ($a : UInt64))
-      | `(cParam| $b:bracketedBinder) => pure b
-      | _ => Macro.throwUnsupported
+    let params ← as.mapM cBinder
     let t := t.getD (mkIdent ``UInt64)
     let c := mkIdent `c
     if p.isSome then
@@ -241,10 +249,7 @@ local macro_rules
     let args ← as.mapM fun
       | `(cParam| $a:ident) | `(cParam| ($a:ident : $_)) => pure a
       | _ => Macro.throwUnsupported
-    let params ← as.mapM fun
-      | `(cParam| $a:ident) => `(bracketedBinder| ($a : UInt64))
-      | `(cParam| $b:bracketedBinder) => pure b
-      | _ => Macro.throwUnsupported
+    let params ← as.mapM cBinder
     let t := t.getD (mkIdent ``UInt64)
     let impl := mkIdentFrom f (f.getId ++ `impl)
     let kind := mkIdentFrom kind (``NativeCall ++ kind.getId.eraseMacroScopes)
@@ -304,9 +309,12 @@ function once. The function also checks that the headroom, without the guard, ha
 stack frames of the maximum size. `IR.Stack` explains why.
 -/
 @[export lean_bc_layout_matches]
-def layoutMatches (headroom guard : UInt64) (record pool link decl fixed : USize) : Bool :=
+def layoutMatches (headroom guard : UInt64) (record pool link decl fixed : USize)
+    (constants capacity env opts cacheId : USize) : Bool :=
   headroom == IR.Stack.headroom && record == 1 <<< recordLogSize && pool == poolOffset &&
     link == linkOffset && decl == declOffset && fixed == closureFixed &&
+    constants == constantsOffset && capacity == capacityOffset && env == envOffset &&
+    opts == optsOffset && cacheId == cacheIdOffset &&
     2 * IR.Stack.maxFrame ≤ headroom - guard
 
 namespace BytecodeFn
@@ -581,7 +589,6 @@ c_call leaf natDecLt a0 a1 := "(uint64_t)lean_nat_dec_lt((lean_object *)#1, (lea
 c_call leaf natDecLe a0 a1 := "(uint64_t)lean_nat_dec_le((lean_object *)#1, (lean_object *)#2)"
 c_call leaf uint32ToNat a0 := "(uint64_t)lean_uint32_to_nat((uint32_t)#1)"
 c_call leaf unboxUInt64 a0 := "(uint64_t)lean_unbox_uint64((lean_object *)#1)"
-c_call leaf boxUInt64 a0 := "(uint64_t)lean_box_uint64(#1)"
 c_call leaf arrayGetSize a0 := "(uint64_t)lean_array_get_size((lean_object *)#1)"
 /-- Whether the natural number `i` is less than the size of the array `a`. -/
 @[extern c inline "lean_is_scalar((lean_object *)#2) && \

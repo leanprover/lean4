@@ -260,7 +260,8 @@ bool bc_eval_const(decl const & d, value & r);
 object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args);
 
 /* The value stack of the thread. */
-static uint64_t * bc_stack();
+struct bc_header;
+static bc_header * bc_stack();
 
 struct native_symbol_cache_entry {
     // symbol address; `nullptr` if function does not have native code

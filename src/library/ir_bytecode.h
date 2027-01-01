@@ -51,13 +51,31 @@ static constexpr size_t BC_MAX_FNS = 1u << 21;
 extern "C" { bc_rt * bc_rt_table; }
 
 /* `Lean.Compiler.Bytecode.Runtime.layoutMatches` */
-extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u64 rt_size, u64 rt_consts, u64 rt_link, u64 rt_decl, u64 closure_fixed);
+extern "C" uint8_t lean_bc_layout_matches(u64 stack_headroom, u64 stack_guard, u64 rt_size, u64 rt_consts, u64 rt_link, u64 rt_decl, u64 closure_fixed,
+    u64 constants, u64 capacity, u64 env, u64 opts, u64 cache_id);
 /* `Lean.Compiler.Bytecode.Loop.enterFromC` */
 extern "C" u64 lean_bc_enter(u64 * fp, bc_rt * rt);
 
 /* The value stack of the thread. The thread allocates it at the first use and frees it, together with the
-   table of evaluated constants, when it ends. `Lean.Compiler.Bytecode.Runtime` describes the header. */
+   table of evaluated constants, when it ends. */
 LEAN_THREAD_PTR(u64, g_bc_stack);
+
+/* The header of a value stack, see `Lean.Compiler.Bytecode.Runtime`. */
+struct bc_header {
+    u64 * top; // the stack top
+    u64 * constants; // the table of evaluated constants, two words for each entry
+    u64 capacity; // the number of entries
+    object * env;
+    object * opts;
+    u64 cache_id; // `m_id` of the caches of the running interpreter
+    u64 unused[2];
+};
+
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define BC_LEAK_ROOTS
+#endif
+#endif
 
 #ifdef LEAN_WINDOWS
 /* Handles the first access to a part of the value stack: gives memory to this part. */
@@ -113,29 +131,26 @@ static void * bc_reserve_stack() {
 static void bc_release_stack(void * s) { munmap(s, bc_stack_mask + 1); }
 #endif
 
-static u64 * bc_stack() {
-    if (u64 * s = g_bc_stack) return s;
+static bc_header * bc_stack() {
+    if (u64 * s = g_bc_stack) return reinterpret_cast<bc_header *>(s);
     bc_init_stack_size();
     u64 * s = static_cast<u64 *>(bc_reserve_stack());
     if (!s) throw exception("cannot allocate the value stack of the interpreter");
-#if defined(__has_feature)
-#if __has_feature(address_sanitizer)
+#ifdef BC_LEAK_ROOTS
     __lsan_register_root_region(s, bc_stack_mask + 1 - BC_STACK_GUARD);
 #endif
-#endif
-    s[0] = reinterpret_cast<u64>(s + 8);
+    bc_header * h = reinterpret_cast<bc_header *>(s);
+    h->top = reinterpret_cast<u64 *>(h + 1);
     g_bc_stack = s;
     register_thread_finalizer([](void * s) {
-#if defined(__has_feature)
-#if __has_feature(address_sanitizer)
+#ifdef BC_LEAK_ROOTS
         __lsan_unregister_root_region(s, bc_stack_mask + 1 - BC_STACK_GUARD);
 #endif
-#endif
         g_bc_stack = nullptr;
-        free(reinterpret_cast<void *>(static_cast<u64 *>(s)[1]));
+        free(static_cast<bc_header *>(s)->constants);
         bc_release_stack(s);
     }, s);
-    return s;
+    return h;
 }
 
 /* Calls the bytecode function `f` with `n` arguments. The new stack frame starts at the stack top. During
@@ -143,11 +158,12 @@ static u64 * bc_stack() {
    identifies the caches of `i`. Afterwards these words and the stack top get their old values back. */
 static u64 bc_run(interpreter & i, bc_rt * f, u64 const * args, size_t n) {
     check_stack("interpreter");
-    u64 * s = bc_stack();
-    flet<u64> fp(s[0], s[0]), env(s[3], reinterpret_cast<u64>(i.m_env.raw()));
-    flet<u64> opts(s[4], reinterpret_cast<u64>(i.m_opts.raw())), id(s[5], i.m_caches->m_id);
-    u64 * frame = reinterpret_cast<u64 *>(s[0]);
-    if (n > (bc_stack_mask - BC_STACK_GUARD) / 8 - (frame - s)) bc_stack_overflow();
+    bc_header * h = bc_stack();
+    flet<u64 *> top(h->top, h->top);
+    flet<object *> env(h->env, i.m_env.raw()), opts(h->opts, i.m_opts.raw());
+    flet<u64> id(h->cache_id, i.m_caches->m_id);
+    u64 * frame = h->top;
+    if (n > (bc_stack_mask - BC_STACK_GUARD) / 8 - (frame - reinterpret_cast<u64 *>(h))) bc_stack_overflow();
     for (size_t j = 0; j < n; j++) frame[j] = args[j]; // `args` can be `frame`, see `bc_eval_const`
     return lean_bc_enter(frame, f);
 }
@@ -259,7 +275,8 @@ struct bc_state {
     bc_state() {
         static_assert(sizeof(void *) == 8, "the interpreter needs a 64-bit platform");
         if (!lean_bc_layout_matches(BC_STACK_HEADROOM, BC_STACK_GUARD, sizeof(bc_rt), offsetof(bc_rt, consts), offsetof(bc_rt, link),
-                offsetof(bc_rt, decl), BC_CLOSURE_FIXED))
+                offsetof(bc_rt, decl), BC_CLOSURE_FIXED, offsetof(bc_header, constants), offsetof(bc_header, capacity),
+                offsetof(bc_header, env), offsetof(bc_header, opts), offsetof(bc_header, cache_id)))
             lean_internal_panic("the constants of `Lean.Compiler.Bytecode.Runtime` differ from `ir_bytecode.h`");
         bc_rt_table = static_cast<bc_rt *>(calloc(BC_MAX_FNS, sizeof(bc_rt)));
         if (!bc_rt_table) lean_internal_panic_out_of_memory();
@@ -491,12 +508,11 @@ bool bc_eval_const(decl const & d, value & r) {
     object * b = decl_fun_body(d).raw();
     uint32_t top = lean_bc_can_eval(d.raw());
     if (!top) return false;
-    u64 * s = bc_stack();
-    u64 * fp = reinterpret_cast<u64 *>(s[0]);
-    u64 end = reinterpret_cast<u64>(fp + top - 1);
-    if ((end & bc_stack_mask) > bc_stack_mask - BC_STACK_HEADROOM) bc_stack_overflow();
+    bc_header * h = bc_stack();
+    u64 * fp = h->top, * end = fp + top - 1;
+    if ((reinterpret_cast<u64>(end) & bc_stack_mask) > bc_stack_mask - BC_STACK_HEADROOM) bc_stack_overflow();
     // a call can overwrite its arguments, which are at `end`, only after it has read them
-    flet<u64> frame(s[0], end);
+    flet<u64 *> frame(h->top, end);
     r = value(lean_bc_eval_const(box(top), b, fp));
     return true;
 }
@@ -518,7 +534,7 @@ extern "C" u64 lean_bc_eval_pap(b_obj_arg fn, b_obj_arg mod, b_obj_arg x, b_obj_
    the stack top, because the size of the stack frame is unknown before lowering. We set the stack top to
    the end of the arguments. */
 extern "C" void bc_link(bc_rt * f, u64 * fp) {
-    bc_stack()[0] = reinterpret_cast<u64>(fp + decl_params(TO_REF(decl, f->decl)).size());
+    bc_stack()->top = fp + decl_params(TO_REF(decl, f->decl)).size();
     std::lock_guard<std::mutex> lock(g_bc->m_mutex);
     g_bc->link(f);
 }
@@ -540,21 +556,20 @@ extern "C" u64 bc_site_call(bc_site * s, u64 * fp) {
    the same table. */
 extern "C" u64 bc_load_const(bc_site * s) {
     value v = g_interpreter->load(TO_REF(name, s->m_fn), s->m_mod, s->m_type);
-    u64 * hdr = bc_stack();
+    bc_header * h = bc_stack();
     size_t i = s->m_const_idx;
-    if (i >= hdr[2]) {
+    if (i >= h->capacity) {
         size_t n = 64;
         while (n < g_bc->m_num_const_sites) n *= 2;
         u64 * t = static_cast<u64 *>(calloc(n, 2 * sizeof(u64)));
         if (!t) lean_internal_panic_out_of_memory();
-        u64 * old = reinterpret_cast<u64 *>(hdr[1]);
-        std::copy(old, old + 2 * hdr[2], t);
-        free(old);
-        hdr[1] = reinterpret_cast<u64>(t);
-        hdr[2] = n;
+        std::copy(h->constants, h->constants + 2 * h->capacity, t);
+        free(h->constants);
+        h->constants = t;
+        h->capacity = n;
     }
-    u64 * e = reinterpret_cast<u64 *>(hdr[1]) + 2 * i;
-    e[0] = hdr[5];
+    u64 * e = h->constants + 2 * i;
+    e[0] = h->cache_id;
     e[1] = v.m_num;
     return v.m_num;
 }

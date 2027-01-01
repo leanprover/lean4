@@ -819,23 +819,20 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
     LowerM Unit := do
   let some sym ← getSymbol fn mod | emitSiteCall dst fn mod args (pap := true)
   let d := sym.decl
-  let arity := d.params.size.toUInt32
+  -- the captured arguments in front of `args`
+  let fixed := if sym.native then 0 else closureFixed
+  let arity := d.params.size.toUInt32 + fixed
   -- the runtime stores the arity in 16 bits
-  if arity + (if sym.native then 0 else closureFixed) > 0xffff then return ← unsupported
-  let n := args.size.toUInt32
-  let argsOffset := 24
+  if arity > 0xffff then return ← unsupported
   -- `store64` has 16 bits for the position of an argument in the closure
   if args.size > 0x1000 || sym.native && sym.nativeAddr == 0 then
-    emitSiteCall dst fn mod args (pap := true)
-  else if sym.native then
-    emit1 .alloc_closure dst; half arity; half n; constOperand sym.nativeAddr.toUInt64
-    storeFields dst argsOffset args
-  else
+    return ← emitSiteCall dst fn mod args (pap := true)
+  emit1 .alloc_closure dst; half arity; half (args.size.toUInt32 + fixed)
+  constOperand (if sym.native then sym.nativeAddr.toUInt64 else cstubAddr arity)
+  unless sym.native do
     let f ← getFnIndex d
-    emit1 .alloc_closure dst; half (arity + closureFixed); half (n + closureFixed)
-    constOperand (cstubAddr (arity + closureFixed))
     emit1 .set_ctx dst; word (f * 2 + 1)
-    storeFields dst (argsOffset + 8 * closureFixed) args
+  storeFields dst (24 + 8 * fixed) args
 
 /-- Stores the value of the expression `e` of type `ty` in `dst`. -/
 def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& IR.Expr) : LowerM Unit := do

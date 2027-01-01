@@ -415,7 +415,8 @@ unsafe def testFailedLowering (dir : System.FilePath) : IO Unit := do
     { maxVar := 2, maxJp := 0 }
   (← lowerFailing caller path).free
   let maps : System.FilePath := "/proc/self/maps"
-  let mapped := (← maps.pathExists) && ((← IO.FS.readFile maps).splitOn "failing.region").length > 1
+  let content ← if ← maps.pathExists then IO.FS.readFile maps else pure "" -- only Linux has this file
+  let mapped : Bool := (content.splitOn "failing.region").length > 1
   IO.println s!"{caller.name} {mapped}"
 
 /-- counts references to `strs` until `stop` is set -/

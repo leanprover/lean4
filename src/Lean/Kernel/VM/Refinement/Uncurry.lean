@@ -41,9 +41,6 @@ def joinSignature (first rest : FieldTypes) : {args : FieldTypes // Split args f
   | .cons ty tail =>
     let ⟨args,ok⟩ := joinSignature tail rest
     ⟨.cons ty args,⟨by simp only [Cases.count,ok.length]; omega,fun c => congrArg (List.cons _) (ok.fields c)⟩⟩
-  | .saturated a t tail =>
-    let ⟨args,ok⟩ := joinSignature tail rest
-    ⟨.saturated a t args,⟨by simp only [Cases.count,ok.length]; omega,fun c => congrArg (List.cons _) (ok.fields c)⟩⟩
   | .method a t tail =>
     let ⟨args,ok⟩ := joinSignature tail rest
     ⟨.method a t args,⟨by simp only [Cases.count,ok.length]; omega,fun c => congrArg (List.cons _) (ok.fields c)⟩⟩
@@ -204,48 +201,5 @@ def invokeTypes (fn : MethodResult) (n : Nat) :
         let ⟨args,split⟩ := joinSignature first rest
         return ⟨(args,result),Invokes.more split pos.1 pos.2 tail⟩
       else none
-
-theorem Parameter.uncurry (source : Parameter c p Γ code e (.curried first rest ret))
-    (split : Split args first rest) (pos : Cases.count first ≠ 0) (more : Cases.count rest ≠ 0) :
-    Callback c p Γ code e args ret := by
-  constructor
-  intro env ρ limit bindings k s valid live
-  obtain ⟨⟨cb,arity⟩,prev⟩ := source.sound limit bindings k s valid live
-  refine ⟨⟨cb.1,?_⟩,prev⟩
-  intro vals ts fields u ok fuel
-  exact Invokes.more (mid := .more rest (.data ret)) split pos more Invokes.done
-    ⟨cb,arity⟩ fields ok
-
-theorem Parameter.curried {n : Name} {k : Nat} {defn : DefinitionVal}
-    {es : List Expr} {body : Code} {src : Expr}
-    (program : c.program = some p) (source : ∀ ρ : Locals, ρ.read e = apps (.const n k) (es.map ρ.read))
-    (decl : SafeDefinition c n k defn) (bound : i < p.decls.size)
-    (entry : p.decls[i]!.op = .body body) (short : inputs.size < p.decls[i]!.arity)
-    (arity : Cases.count first = p.decls[i]!.arity - inputs.size)
-    (bindings : Bindings c p Γ [] defn.value inputs.toList es Δ src)
-    (front : Callback.strip (Cases.count first) src = some fn)
-    (result : Parameter c p (Cases.frame Δ first true) body fn (.callback rest ret)) :
-    Parameter c p Γ (.call i inputs) e (.curried first rest ret) := by
-  refine ⟨rfl,?_⟩
-  intro env ρ limit slots d s valid live
-  have shape := HasArity.pap (xs := inputs) (n := Cases.count first) c bound (by omega)
-    (by omega) (by rw [entry]; rfl)
-  have h := Callback.definitionTo (out := ExactCallbackRep c p rest ret) program source decl bound
-    entry short arity bindings front result.sound limit slots valid live
-  exact ⟨⟨h.1,shape env d s live⟩,h.2⟩
-
-theorem Parameter.impossible (dead : ∀ ty, NatCode c p Γ code e ty) :
-    Parameter c p Γ code e (.callback args ret) := by
-  refine ⟨rfl,?_⟩
-  intro env ρ limit slots d s valid live
-  have n := (dead .nat).sound limit slots d s valid live
-  have b := (dead .erased).sound limit slots d s valid live
-  refine ⟨?_,n.2⟩
-  rcases n.1 with ⟨_,eq,_⟩ | ⟨why,eq⟩
-  · rcases b.1 with eq' | ⟨_,eq'⟩ <;> cases eq.symm.trans eq'
-  · change (eval p d env code s).1 = .stuck why at eq
-    change (ExactCallbackRep c p args ret).holds ((eval p d env code s).1,(eval p d env code s).2) (ρ.read e)
-    rw [eq]
-    exact ⟨Callback.stuck,.stuck _⟩
 
 end Lean.Kernel.VM.Refinement

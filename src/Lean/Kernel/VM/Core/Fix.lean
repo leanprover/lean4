@@ -124,7 +124,7 @@ def children (env : Decls) (ind : Name) :
     FieldTypes → ScalarType → Visit (ScalarType × ScalarType) ScalarType
   | .cons (.emptyList ty) rest, out | .cons (.list ty) rest, out | .cons (.chunk ty) rest, out => do
     children env ind rest (← collectAux env ind ty out)
-  | .cons _ rest, out | .method _ _ rest, out | .saturated _ _ rest, out => children env ind rest out
+  | .cons _ rest, out | .method _ _ rest, out => children env ind rest out
   | .nil, out => pure out
 end
 
@@ -178,7 +178,7 @@ def members (env : Decls) (x : ScalarType) (acc : Groups) : Groups := Id.run do
 
 def fieldMembers (env : Decls) : FieldTypes → Groups → Groups
   | .cons a rest, acc => fieldMembers env rest (members env a acc)
-  | .method _ _ rest, acc | .saturated _ _ rest, acc => fieldMembers env rest acc
+  | .method _ _ rest, acc => fieldMembers env rest acc
   | .nil, acc => acc
 end
 

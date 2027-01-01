@@ -350,7 +350,7 @@ def keepFieldLayout : FieldTypes → StateM (Std.HashSet ScalarType) Bool
   | .cons t ts => do
     if ← keepLayout t then return true
     keepFieldLayout ts
-  | .saturated .. | .method .. => pure true
+  | .method .. => pure true
 end
 
 -- A packed parameter accepts a plain list of the same element layout.

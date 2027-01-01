@@ -202,4 +202,32 @@ theorem Callback.quotFn {q : QuotVal} {args : FieldTypes} {out : MethodResult}
     intro _
     exact invokeQuotWith bound entry name good (Returns.quot prim lookup arity kind) closed (head s').1 head
 
+theorem Reduces.quotTransport {α x motive minor y pf v : Spec.Term}
+    (eq : Spec.hasEqRec c.env) (quot : Spec.hasQuotTransport c.env)
+    (proof : pf.isAppOfArity ``Quot.liftIndepPr1 6) (major : Returns c y [] (.quot v)) :
+    Reduces c (apps (.const ``Eq.rec 2) [α,x,motive,minor,y,pf]) minor := by
+  intro args z ret
+  obtain ⟨i,hi⟩ := major.eventually
+  obtain ⟨j,hj⟩ := ret.eventually
+  apply (Returns.apps_iff _).mpr
+  refine ⟨max i j + 1,?_⟩
+  have prim : Spec.primitive? c.env c.limit ``Eq.rec 2 = some (Spec.eqRec c.env) := by
+    simp [Spec.primitive?,eq]
+  simp [Spec.eval,Spec.step,Spec.constant,prim,Spec.eqRec,guard,proof,quot,Spec.isQuot,
+    hi _ (Nat.le_max_left _ _),hj _ (Nat.le_max_right _ _)]
+
+theorem Reduces.quotLift {q : QuotVal} {k : Nat} {t α r β f h x : Spec.Term}
+    (prim : Spec.primitive? c.env c.limit ``Quot.lift k = none)
+    (lookup : c.env.find? ``Quot.lift = some (.quotInfo q)) (arity : q.levelParams.length = k)
+    (kind : q.kind = .lift) (major : Returns c t [] (.quot x)) :
+    Reduces c (apps (.const ``Quot.lift k) [α,r,β,f,h,t]) (.app f x) := by
+  intro args v ret
+  obtain ⟨i,hi⟩ := major.eventually
+  obtain ⟨j,hj⟩ := ret.unapp.eventually
+  apply (Returns.apps_iff _).mpr
+  refine ⟨max i j + 1,?_⟩
+  simp [Spec.eval,Spec.step,Spec.constant,prim,lookup,
+    show (ConstantInfo.quotInfo q).levelParams.length = k from arity,
+    kind,guard,hi _ (Nat.le_max_left _ _),hj _ (Nat.le_max_right _ _)]
+
 end Lean.Kernel.VM.Refinement

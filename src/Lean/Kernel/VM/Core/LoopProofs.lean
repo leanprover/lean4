@@ -207,7 +207,7 @@ theorem childJumps {v : Value} {t : Spec.Term} {σ : Locals} {fields : Array Val
       induction ts using FieldTypes.rec (motive_1 := fun _ => True) (motive_3 := fun _ => True)
           generalizing Δ with
       | nil => rfl
-      | cons _ _ _ it | saturated _ _ _ _ _ it | method _ _ _ _ _ it =>
+      | cons _ _ _ it | method _ _ _ _ _ it =>
         rw [Cases.frame,it,List.length_cons,Cases.count]; omega
       | _ => trivial
     let j := (args Γ src z).length - 1 - i

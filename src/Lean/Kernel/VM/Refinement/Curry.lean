@@ -63,13 +63,6 @@ def splitSignature (args : FieldTypes) (n : Nat) :
       have h : Cases.count args = Cases.count a + Cases.count b := ok.length
       simp only [Cases.count,h]
       omega,fun c => congrArg (List.cons _) (ok.fields c)⟩⟩
-
-  | k+1,.saturated arg ret args =>
-    let ⟨⟨a,b⟩,ok⟩ ← splitSignature args k
-    return ⟨(.saturated arg ret a,b),⟨by
-      have h : Cases.count args = Cases.count a + Cases.count b := ok.length
-      simp only [Cases.count,h]
-      omega,fun c => congrArg (List.cons _) (ok.fields c)⟩⟩
   | k+1,.method arg ret args =>
     let ⟨⟨a,b⟩,ok⟩ ← splitSignature args k
     return ⟨(.method arg ret a,b),⟨by

@@ -82,7 +82,7 @@ theorem fieldsStrict {vs : List Value} {us : List Spec.Term} (s : Store)
         | zero => exact ScalarType.notThunk (ty := ty) (head s) j
         | succ i => simpa [getElem!_def] using strict i j
 
-    | method _ _ _ | saturated _ _ _ =>
+    | method _ _ _ =>
       cases h with
       | cons _ head rest =>
         obtain ⟨len,sz,strict⟩ := ih rest
@@ -95,7 +95,6 @@ theorem fieldsStrict {vs : List Value} {us : List Spec.Term} (s : Store)
 def FieldTypes.concat : FieldTypes → FieldTypes → FieldTypes
   | .nil, ys => ys
   | .cons x xs, ys => .cons x (concat xs ys)
-  | .saturated a r xs, ys => .saturated a r (concat xs ys)
   | .method a r xs, ys => .method a r (concat xs ys)
 
 theorem FieldTypes.reps_concat (c : Context) (a b : FieldTypes) :

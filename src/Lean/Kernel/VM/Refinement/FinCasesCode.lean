@@ -165,31 +165,4 @@ theorem run {Γ : List Slot} {i : Nat}
 
 end FinCases
 
-theorem NatCode.finCases {c : Context} {p : Program} {Γ : List Slot} {i : Nat}
-    {x fn j : Code} {e a f z n : Expr} {u : Level} {ty : ScalarType}
-    (fields : FieldRules p) (ok : FinCases.Rules c) (bound : i < p.decls.size)
-    (arity : p.decls[i]!.arity = 5)
-    (op : p.decls[i]!.op = .body FinCases.body)
-    (base : NatCode c p Γ x z ty)
-    (update : Callback c p Γ fn f finArgs ty)
-    (index : NatCode c p Γ j e finTy) :
-    NatCode c p Γ (.call i #[.erased,.erased,x,fn,j])
-      (.app (.app (.app (.app (.app (.const ``Fin.cases [u]) n) a) z) f) e) ty := by
-  exact ⟨FinCases.run (.scalar ty) fields ok bound arity op base.sound update.sound index⟩
-
-theorem Parameter.finCases {c : Context} {p : Program} {Γ : List Slot} {i : Nat}
-    {x fn j : Code} {e a f z n : Expr} {u : Level} {args : FieldTypes} {ty : ScalarType}
-    (fields : FieldRules p) (ok : FinCases.Rules c (Cases.count args)) (bound : i < p.decls.size)
-    (arity : p.decls[i]!.arity = 5)
-    (op : p.decls[i]!.op = .body FinCases.body)
-    (base : Parameter c p Γ x z (.callback args ty))
-    (update : Parameter c p Γ fn f (.curried finArgs args ty))
-    (index : NatCode c p Γ j e finTy) :
-    Parameter c p Γ (.call i #[.erased,.erased,x,fn,j])
-      (.app (.app (.app (.app (.app (.const ``Fin.cases [u]) n) a) z) f) e) (.callback args ty) := by
-  refine ⟨rfl,FinCases.run (.callback args ty) fields ok bound arity op base.sound ?_ index⟩
-  intro env ρ limit slots d s valid live
-  have h := update.sound limit slots d s valid live
-  exact ⟨h.1.1,h.2⟩
-
 end Lean.Kernel.VM.Refinement

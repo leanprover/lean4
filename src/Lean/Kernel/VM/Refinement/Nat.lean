@@ -253,20 +253,12 @@ def FunctionRep (c : Context) (args : List (ValueRep c)) (ret : Program → Valu
   expand _ _ _ red fn := ⟨fn.1,fun p h =>
     (ExactTo c p args args.length (ret p)).expand red (fn.2 p h)⟩
 
--- A consumer that only supplies the full argument list need not know
--- how many operands are accepted by the first closure.
-def SaturatedRep (c : Context) (args : List (ValueRep c)) (ret : ValueRep c) : ValueRep c where
-  holds fn t := (∀ i, fn.1 ≠ .thunk i) ∧ ∀ p, c.program = some p →
-    (AppliesTo c p args ret).holds fn t
-  expand _ _ _ red fn := ⟨fn.1,fun p h =>
-    (AppliesTo c p args ret).expand red (fn.2 p h)⟩
-
 @[match_pattern] abbrev FieldTypes.callback (args : FieldTypes) (ret : ScalarType) :=
   FieldTypes.method args (.data ret)
 
 def Cases.count : FieldTypes → Nat
   | .nil => 0
-  | .cons _ ts | .method _ _ ts | .saturated _ _ ts => count ts + 1
+  | .cons _ ts | .method _ _ ts => count ts + 1
 
 mutual
 def ScalarType.rep (c : Context) : ScalarType → ValueRep c
@@ -277,9 +269,6 @@ def ScalarType.rep (c : Context) : ScalarType → ValueRep c
   | .array ty => StoredArrayRep (ty.rep c)
   | .wrap layer ty => Wrapper.Wrapped layer (ty.rep c)
   | .carrier => CarrierRep c
-  | .type => {
-      holds := fun v _ => (∃ n xs, v.1 = .type n xs) ∨ ∃ reason, v.1 = .stuck reason
-      expand := fun _ _ _ _ h => h }
   | .bottom => {
       holds := fun v _ => ∃ reason, v.1 = .stuck reason
       expand := fun _ _ _ _ h => h }
@@ -307,7 +296,6 @@ def ScalarType.rep (c : Context) : ScalarType → ValueRep c
 def FieldTypes.reps (c : Context) : FieldTypes → List (ValueRep c)
   | .nil => []
   | .cons ty tail => ty.rep c :: tail.reps c
-  | .saturated args ret tail => SaturatedRep c (args.reps c) (ret.rep c) :: tail.reps c
   | .method args out tail => FunctionRep c (args.reps c) (out.rep c) :: tail.reps c
 
 def MethodResult.rep (c : Context) : MethodResult → Program → ValueRep c
@@ -447,8 +435,8 @@ variable {ty : ScalarType} {p : Program} {s : Store} {env : Array Value} {x y : 
 
 theorem ScalarType.independent (ty : ScalarType) : Independent (ty.rep c) := by
   induction ty using ScalarType.rec (motive_2 := fun _ => True) (motive_3 := fun _ => True) with
-  | nil | cons | method | saturated | data | more => trivial
-  | nat | natCase | int | bool | erased | type | carrier | bottom | record | family | emptyList | list | chunk | methods | option | quot | quotFn
+  | nil | cons | method | data | more => trivial
+  | nat | natCase | int | bool | erased | carrier | bottom | record | family | emptyList | list | chunk | methods | option | quot | quotFn
   | bytes | string | utf8 | enum => exact fun _ _ _ h _ => h
   | choice _ _ l r => exact fun _ _ _ h t => h.imp (fun a => l a t) (fun b => r b t)
   | array _ ih => exact storedIndependent ih
@@ -460,7 +448,7 @@ theorem ScalarType.restate {v : Value} (h : (ty.rep c).holds (v, s) t) (s' : Sto
 theorem ScalarType.stuck (ty : ScalarType) (c : Context) (s : Store) (reason : Name) (t : Spec.Term) :
     (ty.rep c).holds (.stuck reason, s) t := by
   induction ty using ScalarType.rec (motive_2 := fun _ => True) (motive_3 := fun _ => True) with
-  | nil | cons | method | saturated | data | more => trivial
+  | nil | cons | method | data | more => trivial
   | choice _ _ l _ => exact .inl l
   | carrier => exact Carrier.stuck _ _
   | family => exact FamilyValue.stuck _
@@ -472,7 +460,7 @@ theorem ScalarType.notThunk {v : Value} (h : (ty.rep c).holds (v, s) t) :
   intro i eq
   subst v
   induction ty using ScalarType.rec (motive_2 := fun _ => True) (motive_3 := fun _ => True) generalizing t with
-  | nil | cons | method | saturated | data | more => trivial
+  | nil | cons | method | data | more => trivial
   | wrap _ _ ih =>
     rcases h with ⟨_, _, _, _, arg⟩ | ⟨_, eq⟩
     · exact ih arg
@@ -481,7 +469,6 @@ theorem ScalarType.notThunk {v : Value} (h : (ty.rep c).holds (v, s) t) :
     exact Or.elim h l r
   | carrier => change Carrier c (.thunk i) t at h; cases h
   | family => change FamilyValue c _ _ (.thunk i) t at h; cases h
-  | type => rcases h with ⟨_,_,h⟩ | ⟨_,h⟩ <;> contradiction
   | bottom => obtain ⟨_,h⟩ := h; contradiction
   | erased => rcases h with h | ⟨_, h⟩ <;> contradiction
   | enum => rcases h with ⟨_,_,h,_⟩ | ⟨_,h⟩ <;> contradiction

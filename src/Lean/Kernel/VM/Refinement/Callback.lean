@@ -107,21 +107,6 @@ theorem bindWith {methods : Bool} (allow : methods → c.program = some p)
         obtain ⟨len,σ,red,frm⟩ := ih (slots.pushTerm closed (value s)) rest body
         exact ⟨congrArg Nat.succ len,σ,.cons closed red,by
           rw [List.toArray_cons, ← Array.append_assoc]; exact frm⟩
-
-    | saturated as ty args =>
-      cases items with
-      | cons closed value rest =>
-        cases e <;> try contradiction
-        let slot : Slot := if methods then .saturated as ty else .ignored
-        have pushed : Slots c p (slot :: Γ) (env.push v) (ρ.push _ closed) := by
-          unfold slot
-          split
-          · rename_i h
-            exact slots.pushParameter closed rfl ((value s).2 p (allow h))
-          · exact slots.pushParameter (s := s) closed rfl trivial
-        obtain ⟨len,σ,red,frm⟩ := ih pushed rest body
-        exact ⟨congrArg Nat.succ len,σ,.cons closed red,by
-          rw [List.toArray_cons, ← Array.append_assoc]; exact frm⟩
     | method as out args =>
       cases items with
       | cons closed value rest =>
@@ -136,13 +121,6 @@ theorem bindWith {methods : Bool} (allow : methods → c.program = some p)
         obtain ⟨len,σ,red,frm⟩ := ih pushed rest body
         exact ⟨congrArg Nat.succ len,σ,.cons closed red,by
           rw [List.toArray_cons, ← Array.append_assoc]; exact frm⟩
-
-theorem bind {vs : List Value} {us : List Spec.Term} {ρ : Locals} {env : Array Value}
-    (s : Store) (slots : Slots c p Γ env ρ) (items : RecordFields c (args.reps c) vs us)
-    (body : strip (Cases.count args) e = some b) :
-    vs.length = Cases.count args ∧ ∃ σ, Beta ρ e us (σ.read b) ∧
-      Slots c p (Cases.frame Γ args) (env ++ vs.toArray) σ :=
-  bindWith (methods := false) (by simp) s slots items body
 
 theorem lambdaTo {methods : Bool} (allow : methods → c.program = some p)
     (arity : n = Cases.count args) (ne : n ≠ 0) (front : strip n e = some b)
@@ -269,18 +247,6 @@ theorem project {out : MethodResult} {ind n : Name} {info : ConstructorVal} {i t
   refine ⟨rfl, ?_⟩
   exact projectTo fields lookup htype (FieldTypes.reps_method slot) red obj
     (ofField program) (blocked (.more args out) c p)
-
-theorem saturatedField {ind n : Name} {info : ConstructorVal} {i tag : Nat} {types : FieldTypes}
-    {x : Code} {field : Expr} (program : c.program = some p)
-    (fields : ∀ reason, p.fields? ind (.stuck reason) = none)
-    (lookup : c.env.find? n = some (.ctorInfo info)) (htype : info.induct = ind)
-    (slot : types.saturated? i = some (args, ret))
-    (red : ∀ ρ : Locals, Reduces c (ρ.read field) (.proj ind i (ρ.read e)))
-    (obj : NatCode c p Γ x e (.record n tag types)) :
-    Callback c p Γ (.proj ind i x) field args ret := by
-  constructor
-  exact projectTo fields lookup htype (FieldTypes.reps_saturated slot) red obj
-    (fun h => h.2 p program) (fun _ _ _ => stuck)
 
 theorem invoke {x : Code} {xs : Array Code} {ys : List Expr} {fn : Expr}
     (src : ∀ ρ : Locals, ρ.read e = apps (ρ.read fn) (ys.map ρ.read))

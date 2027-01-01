@@ -36,36 +36,18 @@ variable {c : Context} {p : Program} {Γ : List Slot} {ρ : Locals}
 def FieldTypes.drop : FieldTypes → Nat → FieldTypes
   | ts, 0 => ts
   | .nil, _ => .nil
-  | .cons _ ts, n+1 | .method _ _ ts, n+1 | .saturated _ _ ts, n+1 => ts.drop n
+  | .cons _ ts, n+1 | .method _ _ ts, n+1 => ts.drop n
 
 def FieldTypes.get? : FieldTypes → Nat → Option ScalarType
   | .nil, _ => none
   | .cons a _, 0 => some a
-  | .method .., 0 | .saturated .., 0 => none
-  | .cons _ ts, n+1 | .method _ _ ts, n+1 | .saturated _ _ ts, n+1 => ts.get? n
-
-def FieldTypes.saturated? : FieldTypes → Nat → Option (FieldTypes × ScalarType)
-  | .nil, _ | .cons .., 0 | .method .., 0 => none
-  | .saturated args ret _, 0 => some (args, ret)
-  | .cons _ ts, n+1 | .method _ _ ts, n+1 | .saturated _ _ ts, n+1 => ts.saturated? n
-
-theorem FieldTypes.reps_saturated {as : FieldTypes} {ret : ScalarType}
-    (h : types.saturated? i = some (as, ret)) :
-    (types.reps c)[i]? = some (SaturatedRep c (as.reps c) (ret.rep c)) := by
-  induction i generalizing types with
-  | zero =>
-    cases types with
-    | nil | cons | method => contradiction
-    | saturated => cases h; rfl
-  | succ i ih =>
-    cases types with
-    | nil => contradiction
-    | cons _ tl | method _ _ tl | saturated _ _ tl => exact ih (types := tl) h
+  | .method .., 0 => none
+  | .cons _ ts, n+1 | .method _ _ ts, n+1 => ts.get? n
 
 def FieldTypes.method? : FieldTypes → Nat → Option (FieldTypes × MethodResult)
-  | .nil, _ | .cons .., 0 | .saturated .., 0 => none
+  | .nil, _ | .cons .., 0 => none
   | .method args ret _, 0 => some (args, ret)
-  | .cons _ ts, n+1 | .method _ _ ts, n+1 | .saturated _ _ ts, n+1 => ts.method? n
+  | .cons _ ts, n+1 | .method _ _ ts, n+1 => ts.method? n
 
 theorem FieldTypes.reps_method {as : FieldTypes} {ret : MethodResult}
     (h : types.method? i = some (as, ret)) :
@@ -73,12 +55,12 @@ theorem FieldTypes.reps_method {as : FieldTypes} {ret : MethodResult}
   induction i generalizing types with
   | zero =>
     cases types with
-    | nil | cons | saturated => contradiction
+    | nil | cons => contradiction
     | method => cases h; rfl
   | succ i ih =>
     cases types with
     | nil => contradiction
-    | cons _ tl | method _ _ tl | saturated _ _ tl => exact ih (types := tl) h
+    | cons _ tl | method _ _ tl => exact ih (types := tl) h
 
 theorem FieldTypes.reps_drop (c : Context) (types : FieldTypes) (start : Nat) :
     (types.drop start).reps c = (types.reps c).drop start := by
@@ -86,7 +68,7 @@ theorem FieldTypes.reps_drop (c : Context) (types : FieldTypes) (start : Nat) :
   | zero => cases types <;> rfl
   | succ i ih => cases types with
     | nil => rfl
-    | cons _ tl | method _ _ tl | saturated _ _ tl => exact ih tl
+    | cons _ tl | method _ _ tl => exact ih tl
 
 theorem FieldTypes.reps_get {ty : ScalarType} (h : types.get? i = some ty) :
     (types.reps c)[i]? = some (ty.rep c) := by
@@ -95,11 +77,11 @@ theorem FieldTypes.reps_get {ty : ScalarType} (h : types.get? i = some ty) :
     cases types with
     | nil => contradiction
     | cons hd tl => cases h; rfl
-    | method | saturated => contradiction
+    | method => contradiction
   | succ i ih =>
     cases types with
     | nil => contradiction
-    | cons _ tl | method _ _ tl | saturated _ _ tl => exact ih (types := tl) h
+    | cons _ tl | method _ _ tl => exact ih (types := tl) h
 
 variable {ps : List (ValueRep c)} {vs : List Value} {us : List Spec.Term}
 
@@ -164,16 +146,6 @@ theorem Components.method {args : FieldTypes} {ret : MethodResult} {x : Code} {x
     (rest : Components c p Γ types xs es) : Components c p Γ (.method args ret types) (x::xs) (e::es) :=
   .entry (slot := .method args ret) (field := FunctionRep c (args.reps c) (ret.rep c)) rfl rfl
     (fun h => ⟨h.1.1,FunctionRep.ofMethod (args := args) (out := ret) program h⟩) head rest
-
-theorem Components.saturated {args : FieldTypes} {ret : ScalarType} {x : Code} {xs : List Code}
-    (program : c.program = some p) (head : Parameter c p Γ x e (.saturated args ret))
-    (rest : Components c p Γ types xs es) : Components c p Γ (.saturated args ret types) (x::xs) (e::es) := by
-  refine .entry (field := SaturatedRep c (args.reps c) (ret.rep c)) rfl rfl ?_ head rest
-  intro v s t h
-  refine ⟨h.1, fun _ => ⟨h.1,?_⟩⟩
-  intro q hq
-  cases Option.some.inj (program.symm.trans hq)
-  exact h
 
 theorem Components.arguments {inputs : List Code} {post : Array Value → Store → Prop}
     (items : Components c p Γ types inputs es)

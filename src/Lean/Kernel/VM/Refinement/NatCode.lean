@@ -59,14 +59,10 @@ end Slot
 @[match_pattern] abbrev Slot.callback (args : FieldTypes) (ret : ScalarType) : Slot :=
   Slot.method args (.data ret)
 
-@[match_pattern] abbrev Slot.curried (args rest : FieldTypes) (ret : ScalarType) : Slot :=
-  Slot.method args (.more rest (.data ret))
-
 def Cases.frame (Γ : List Slot) (args : FieldTypes) (methods := false) : List Slot :=
   match args with
   | .nil => Γ
   | .cons ty ts => frame (.value ty :: Γ) ts methods
-  | .saturated args ret ts => frame ((if methods then .saturated args ret else .ignored) :: Γ) ts methods
   | .method args out ts => frame ((if methods then .method args out else .ignored) :: Γ) ts methods
 
 def Takes (c : Context) (p : Program) (args : FieldTypes) (ret : ValueRep c) :=
@@ -235,12 +231,8 @@ def Slot.rep (c : Context) (p : Program) : Slot → ValueRep c
     { holds := fun v t => ∀ s, (out.rep c p).holds (v.1,s) (.proj ind i t)
       expand := fun _ _ _ red h s => (out.rep c p).expand (red.receiver ind i) (h s) }
   | .typeHint _ => ScalarType.erased.rep c
-  | .knownNat n =>
-    { holds := fun v t => v.1 = .nat n ∧ (ScalarType.nat.rep c).holds v t
-      expand := fun _ _ _ red h => ⟨h.1,(ScalarType.nat.rep c).expand red h.2⟩ }
   | .knownType t => { holds := fun v _ => Carrier c v.1 t, expand := fun _ _ _ _ h => h }
   | .maker n tag count => MakerRep c p n tag count
-  | .saturated args ret => CallbackRep c p args ret
   | .method args out _ => ExactTo c p (args.reps c) (Cases.count args) (out.rep c p)
   | .ignored | .recursive .. | .history .. => { holds := fun _ _ => True, expand := fun _ _ _ _ h => h }
 
@@ -481,14 +473,6 @@ theorem NatCode.var {Γ : List Slot} {i : Nat} {ty} (slot : Γ[i]? = some (.valu
   simp only [Locals.read, Spec.read, Nat.not_lt_zero, ite_false, Nat.sub_zero]
   exact ⟨slots.valid _ _ slot _, valid⟩
 
-theorem NatCode.knownVar {Γ : List Slot} {i n : Nat} (slot : Γ[i]? = some (.knownNat n)) :
-    NatCode c p Γ (.var (Γ.length - 1 - i)) (.bvar i) .nat := by
-  apply NatCode.ofSucc
-  intro env ρ _ slots d s valid
-  apply Realizes.var
-  simp only [Locals.read, Spec.read, Nat.not_lt_zero, ite_false, Nat.sub_zero]
-  exact ⟨(slots.valid _ _ slot _).2, valid⟩
-
 theorem NatCode.jump {i id moves ty} (slot : Γ[i]? = some (.recursive id moves ty)) :
     NatCode c p Γ (.jump id moves) (.proj ``PProd 0 (.bvar i)) ty := by
   constructor
@@ -639,9 +623,9 @@ theorem NatCode.weakenLit (src : NatCode c p [] x e ty) {n : Nat}
 theorem ScalarType.observes {x : Value × Store} {t u : Spec.Term}
     (h : (ty.rep c).holds x u) (head : Observes c t u) : (ty.rep c).holds x t := by
   induction ty using ScalarType.rec (motive_2 := fun _ => True) (motive_3 := fun _ => True) with
-  | nil | cons | method | saturated | data | more => trivial
+  | nil | cons | method | data | more => trivial
   | choice _ _ l r => exact h.imp l r
-  | erased | type | bottom => exact h
+  | erased | bottom => exact h
   | carrier => exact Carrier.lift h head
   | family => exact FamilyValue.lift h head
   | chunk | methods => exact h.imp_left fun ⟨vs,r,eq,sp⟩ =>

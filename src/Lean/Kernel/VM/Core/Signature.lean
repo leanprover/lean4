@@ -434,7 +434,6 @@ def mutableRecord : ScalarType → ScalarType
 def mutableFields : FieldTypes → FieldTypes
   | .cons x rest => .cons (mutableRecord x) (mutableFields rest)
   | .method args out rest => .method args out (mutableFields rest)
-  | .saturated args out rest => .saturated args out (mutableFields rest)
   | .nil => .nil
 end
 

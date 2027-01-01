@@ -91,44 +91,6 @@ theorem capture {t : Spec.Term} (bound : i < p.decls.size)
     Realizes (Remember p (CallbackRep c p args ret)) s (eval p d env (.call i xs)) t := by
   exact captureTo (out := ret.rep c) bound short slow ne params
 
-theorem definitionTo {out : ValueRep c} {k : Nat} {defn : DefinitionVal}
-    (program : c.program = some p) (source : ∀ ρ : Locals, ρ.read e = apps (.const n k) (es.map ρ.read))
-    (decl : SafeDefinition c n k defn) (bound : i < p.decls.size)
-    (entry : p.decls[i]!.op = .body body) (short : xs.size < p.decls[i]!.arity)
-    (arity : Cases.count args = p.decls[i]!.arity - xs.size)
-    (bindings : Bindings c p Γ [] defn.value xs.toList es Δ t)
-    (front : strip (Cases.count args) t = some b)
-    (code : ∀ {env ρ}, EnoughBytes c → Slots c p (Cases.frame Δ args true) env ρ →
-      ∀ d s, Produced p s.constants s.memo → Realizes (Remember p out) s (eval p d env body) (ρ.read b))
-    (limit : EnoughBytes c) (slots : Slots c p Γ env ρ) (valid : Produced p s.constants s.memo) :
-    Realizes (Remember p (Takes c p args out)) s (eval p d env (.call i xs)) (ρ.read e) := by
-  rw [source ρ]
-  refine captureTo bound short (by rw [entry]; rfl) (by omega) ?_
-  apply bindings.arguments (s := debit s) limit slots (.empty c) valid
-  intro σ vs u prev len frame red
-  simp only [Array.size_empty, Nat.zero_add, Array.length_toList] at len
-  refine ⟨len,prev,?_⟩
-  intro ws us fields s' good k
-  obtain ⟨size,τ,beta,frm⟩ := bindWith (methods := true) (fun _ => program) s' frame fields front
-  rw [Array.length_toList] at size
-  rw [Array.toArray_toList] at frm
-  have reduce := (((decl.unfold.applyMany _).trans red).applyMany us).trans (Reduces.betaMany beta)
-  refine Realizes.expand (Realizes.callBody bound entry ?_ (by omega) ?_) reduce
-  · rw [Array.size_append]; omega
-  · exact fun _ => code limit frm _ _ (by rwa [countCall_constants, countCall_memo])
-
-theorem definition {k : Nat} {defn : DefinitionVal}
-    (program : c.program = some p) (source : ∀ ρ : Locals, ρ.read e = apps (.const n k) (es.map ρ.read))
-    (decl : SafeDefinition c n k defn) (bound : i < p.decls.size)
-    (entry : p.decls[i]!.op = .body body) (short : xs.size < p.decls[i]!.arity)
-    (arity : Cases.count args = p.decls[i]!.arity - xs.size)
-    (bindings : Bindings c p Γ [] defn.value xs.toList es Δ t)
-    (front : strip (Cases.count args) t = some b)
-    (code : NatCode c p (Cases.frame Δ args true) body b ret) :
-    Callback c p Γ (.call i xs) e args ret := by
-  exact ⟨fun limit slots _ _ valid => definitionTo (out := ret.rep c) program source decl bound
-    entry short arity bindings front code.sound limit slots valid⟩
-
 variable {input second : ScalarType}
 
 theorem unary {f : Value → Value}

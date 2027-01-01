@@ -9,7 +9,9 @@ prelude
 import all Lean.Kernel.VM.Refinement
 import all Lean.Kernel.VM.Refinement.TransportRule
 import all Lean.Kernel.VM.Refinement.Run
-import all Lean.Kernel.VM.Refinement.Apply
+import all Lean.Kernel.VM.Refinement.Fuel
+import all Lean.Kernel.VM.Refinement.Call
+import all Lean.Kernel.VM.Refinement.Constants
 import all Lean.Kernel.VM.Refinement.Ignored
 import all Lean.Kernel.VM.Refinement.Constructor
 import all Lean.Kernel.VM.Refinement.Nat
@@ -705,6 +707,47 @@ def Valid (c : Context) (p : Program) (Γ : List Slot) (x : Code) (e : Expr) (P 
 def Step (c : Context) (p : Program) (Γ : List Slot) (x : Code) (e : Expr) (m : Code) (r : Expr) :=
   ∀ {P : ValueRep c}, Usable P → Valid c p Γ m r P → Valid c p Γ x e P
 
+theorem ordinaryCall {s : Store} {env : Array Value} {args : Array Code} {i d : Nat}
+    {P : ValueRep c} {t : Spec.Term}
+    (bound : i < p.decls.size) (slow : Ignored.ordinary args.size p.decls[i]!.op)
+    (active : p.decls[i]!.arity ≠ 0 ∨ args.size ≠ 0)
+    (kind : args.size ≠ p.decls[i]!.arity ∨ ∃ op, Implements p.decls[i]!.op op)
+    (values : Arguments p env (fun vs u => Realizes P u (call p d i vs) t)
+      (debit s) #[] args.toList) :
+    Realizes P s (eval p (d+1) env (.call i args)) t := by
+  intro live
+  rw [Ignored.fallbackOf bound active slow kind] at live ⊢
+  by_cases zero : s.left = 0
+  · rw [bind_eq,tick_zero s zero] at live; exact False.elim (live zero)
+  simp only [bind_eq,tick_pos s zero,ite_true] at live ⊢
+  exact Realizes.evalArgs (args := args) (d := d) values ((NoRefuel.call _ _ _ _).start live) live
+
+-- After checking the first group of arguments we can evaluate the call in
+-- any later store. This covers both primitive calls and ordinary bodies.
+structure Saturated (c : Context) (p : Program) (Γ : List Slot) (i : Nat)
+    (inputs : List Code) (e : Expr) (P : ValueRep c) : Prop where
+  ordinary : ∀ arity, Ignored.ordinary arity p.decls[i]!.op
+  run : ∀ {env ρ}, EnoughBytes c → Slots c p Γ env ρ → ∀ {post : Array Value → Store → Prop} {s : Store},
+    Produced p s.constants s.memo →
+    (∀ vs u, Produced p u.constants u.memo → vs.size = p.decls[i]!.arity →
+      (∀ k w, Produced p w.constants w.memo → Realizes (Remember p P) w (call p k i vs) (ρ.read e)) →
+      post vs u) →
+    Arguments p env post s #[] inputs
+
+theorem Saturated.primitive {s : Store} {Γ : List Slot} {ρ : Locals} {env : Array Value}
+    {args : Array Code} {f : Expr} {i d : Nat} {P : ValueRep c}
+    (fn : Saturated c p Γ i args.toList f P)
+    (bound : i < p.decls.size) (nz : p.decls[i]!.arity ≠ 0)
+    (entry : ∃ op, Implements p.decls[i]!.op op)
+    (limit : EnoughBytes c) (slots : Slots c p Γ env ρ) (valid : Produced p s.constants s.memo) :
+    Realizes (Remember p P) s (eval p d env (.call i args)) (ρ.read f) := by
+  cases d
+  · rw [eval.eq_def]; exact fun live => False.elim (live rfl)
+  rename_i d
+  apply ordinaryCall bound (fn.ordinary _) (.inl nz) (.inr entry)
+  apply fn.run (s := debit s) limit slots valid
+  exact fun _ _ curr _ call => call d _ curr
+
 -- The primitive checks the two endpoints before its result is applied.
 -- Extra arguments can be evaluated between the minor premise and the check.
 structure Call (c : Context) (p : Program) (Γ : List Slot) (i : Nat)
@@ -769,60 +812,5 @@ theorem code {Γ : List Slot} {i : Nat} {ty other : ScalarType} {x y m : Code}
 def Exact (c : Context) (n : Nat) : ValueRep c where
   holds v _ := v.1 = .nat n
   expand _ _ _ _ h := h
-
--- A failed endpoint comparison returns stuck independently of the minor premise.
--- The minor must still preserve the store.
-theorem mismatch {Γ : List Slot} {j i a b : Nat} {m : Code} {e z : Expr} {ty : ScalarType}
-    {env : Decls} (bound : i < p.decls.size) (size : p.decls[i]!.arity = 6)
-    (link : Implements p.decls[i]!.op (.general 6 26 (transport env)))
-    (slot : Γ[j]? = some (.knownNat a)) (diff : a ≠ b) (body : NatCode c p Γ m z ty) :
-    NatCode c p Γ (.call i #[.erased,.var (Γ.length-1-j),.erased,m,.lit (.natVal b),.erased]) e .bottom := by
-  apply NatCode.ofSucc
-  intro frame ρ limit locals d s valid
-  refine Realizes.saturatedGeneral (post := fun xs u =>
-    xs.size = 6 ∧ Strict xs ∧ Produced p u.constants u.memo ∧ transport env xs = .stuck ``Eq.rec)
-    bound size (by decide) link ?_ (fun _ _ h => h.1) ?_
-  · refine Arguments.erased c valid .empty ?_
-    intro _ valid strict
-    refine Arguments.cons (R := Remember p (Exact c a)) (term := .stuck) ?_ ?_
-    · intro u k eq
-      cases k with
-      | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
-      | succ k =>
-        apply Realizes.var
-        refine ⟨(locals.valid _ _ slot u).1,?_⟩
-        change Produced p u.toMemory.constants u.toMemory.memo
-        rwa [eq]
-    intro v _ hv
-    obtain ⟨h,prev⟩ := hv
-    change v = .nat a at h
-    subst v
-    refine Arguments.erased c prev (strict.push (by simp)) ?_
-    intro _ valid strict
-    refine Arguments.scalar (body.ready limit locals) valid strict ?_
-    intro w _ valid strict _
-    refine Arguments.cons (R := Remember p (Exact c b)) (term := .stuck) ?_ ?_
-    · intro u k eq
-      cases k with
-      | zero => rw [eval.eq_def]; exact fun live => False.elim (live rfl)
-      | succ k =>
-        rw [eval.eq_def]
-        apply Realizes.tick
-        refine fun _ => ⟨rfl,?_⟩
-        change Produced p u.toMemory.constants u.toMemory.memo
-        rwa [eq]
-    intro v _ hv
-    obtain ⟨h,prev⟩ := hv
-    change v = .nat b at h
-    subst v
-    refine Arguments.erased c prev (strict.push (by simp)) ?_
-    intro _ prev strict
-    apply Arguments.nil
-    refine ⟨rfl,strict,prev,?_⟩
-    simp [transport,sameData,compareHead,Value.consView,diff]
-  · rintro xs u ⟨_,strict,prev,eq⟩ k
-    apply Realizes.invokeGeneral bound link strict _ prev
-    rw [eq]
-    exact .intro _ rfl
 
 end Lean.Kernel.VM.Refinement.Transport

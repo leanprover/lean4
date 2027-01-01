@@ -264,7 +264,7 @@ def callbackItems (next : Lower env) (Γ : List Slot) :
         let x ← if unused.testBit 0 then some (blockedCallAs Γ e ds ty .anonymous)
           else item next Γ e ds
         pure (x,rest)
-      | .method _ _ rest | .saturated _ _ rest => do pure (← item next Γ e ds,rest)
+      | .method _ _ rest => do pure (← item next Γ e ds,rest)
     let more ← callbackItems next Γ rest (unused >>> 1) es x.decls
     return ⟨more.decls,field x.result more.types,x.code :: more.codes,x.grows.trans more.grows,
       fun p view h => component (x.sound p view (more.grows.trans h)) (more.valid p view h)⟩

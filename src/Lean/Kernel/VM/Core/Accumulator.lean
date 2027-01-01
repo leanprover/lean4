@@ -216,7 +216,6 @@ def packData (env : Decls) : ScalarType → Pack (Option ScalarType)
 def pack (env : Decls) : FieldTypes → Pack (Option FieldTypes)
   | .cons t ts => do return rebuild .cons t ts (← packData env t) (← pack env ts)
   | .method a o ts => do return (← pack env ts).map (.method a o)
-  | .saturated a o ts => do return (← pack env ts).map (.saturated a o)
   | .nil => pure none
 end
 
@@ -235,7 +234,7 @@ def scopes (env : Decls) (ctx : NameMap ScalarType) :
     let some prev := ctx.find? ind | return ctx.insert ind elem
     let some ⟨ty,_,_⟩ := Widen.common prev elem | return ctx
     return ctx.insert ind ty
-  | .cons _ ts | .method _ _ ts | .saturated _ _ ts => scopes env ctx ts
+  | .cons _ ts | .method _ _ ts => scopes env ctx ts
   | .nil => ctx
 
 def fieldList (env : Decls) (ctx : NameMap ScalarType) (ctor : Name)
@@ -273,7 +272,6 @@ def fill (env : Decls) (ctx : NameMap ScalarType) (ctor : Name)
     let t ← if sibling.isSome then pure sibling else fillData env ctx ty
     return rebuild .cons ty rest t (← fill env ctx ctor (i+1) rest)
   | .method a o ts => do return (← fill env ctx ctor (i+1) ts).map (.method a o)
-  | .saturated a o ts => do return (← fill env ctx ctor (i+1) ts).map (.saturated a o)
   | .nil => pure none
 end
 
@@ -395,7 +393,6 @@ def stored (inList : Bool) : FieldTypes → StateM (Std.HashMap ScalarType Bool)
     stored inList xs
   | .cons _ xs => stored inList xs
   | .method _ out xs => if inList && !fixedResult out then pure true else stored inList xs
-  | .saturated _ t xs => if inList && !fixedResult (.data t) then pure true else stored inList xs
   | .nil => pure false
 
 def storedMethods (inList : Bool) (fs : FieldTypes) : Bool :=

@@ -60,8 +60,6 @@ inductive ScalarType where
   | array (elem : ScalarType)
   | wrap (layer : Wrapper.Layer) (elem : ScalarType)
   | erased
-  /-- A retained type argument. Its contents cannot be inspected as data. -/
-  | type
   /-- The head and all operands can participate in endpoint comparison. -/
   | carrier
   /-- A cold callback cannot return a usable value in this execution. -/
@@ -89,7 +87,6 @@ with
     | .array a => mixHash 3 a.layoutHash
     | .wrap w a => mixHash w.ctor.hash a.layoutHash
     | .erased => 5
-    | .type => 6
     | .carrier => 7
     | .bottom => 8
     | .int => 9
@@ -111,13 +108,11 @@ with
 inductive FieldTypes where
   | nil
   | cons (ty : ScalarType) (tail : FieldTypes)
-  | saturated (args : FieldTypes) (ret : ScalarType) (tail : FieldTypes)
   | method (args : FieldTypes) (out : MethodResult) (tail : FieldTypes)
 with
   @[computed_field, inline] layoutHash : FieldTypes → UInt64
     | .nil => 0
     | .cons a ts => mixHash a.layoutHash ts.layoutHash
-    | .saturated args ret ts => mixHash args.layoutHash (mixHash ret.layoutHash ts.layoutHash)
     | .method args out ts => mixHash args.layoutHash (mixHash out.layoutHash ts.layoutHash)
 
 /-- A caller can supply a whole group or split it into smaller applications. -/
@@ -322,9 +317,7 @@ inductive InputSlot (α : Type) where
   | projected (ind : Name) (i : Nat) (out : MethodResult)
   | typeHint (ty : MethodResult)
   | knownType (t : α)
-  | knownNat (n : Nat)
   | maker (n : Name) (tag count : Nat)
-  | saturated (args : FieldTypes) (ret : ScalarType)
   -- Bits for syntactically unused arguments. Part of the compilation key only.
   | method (args : FieldTypes) (out : MethodResult) (unused : Nat := 0)
   | recursive (id : Nat) (moves : Array (Nat × Nat)) (ty : ScalarType)

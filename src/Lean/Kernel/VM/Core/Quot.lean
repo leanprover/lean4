@@ -23,7 +23,6 @@ import all Lean.Kernel.VM.Refinement.Ignored
 import all Lean.Kernel.VM.Refinement.Uncurry
 import all Lean.Kernel.VM.Refinement.Substitution
 import all Lean.Kernel.VM.Refinement.Quot
-import all Lean.Kernel.VM.Refinement.QuotLift
 import all Lean.Kernel.VM.Run
 import all Lean.Kernel.VM.Spec
 

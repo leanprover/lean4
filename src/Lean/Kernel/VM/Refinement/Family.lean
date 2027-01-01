@@ -26,8 +26,7 @@ def prepend (ts : FieldTypes) : (@& FieldTypes) → Nat → Option FieldTypes
   | .nil, _ => none
   | .cons ty _, 0 => some (.cons ty ts)
   | .method args ret _, 0 => some (.method args ret ts)
-  | .saturated args ret _, 0 => some (.saturated args ret ts)
-  | .cons _ ps, i+1 | .method _ _ ps, i+1 | .saturated _ _ ps, i+1 => prepend ts ps i
+  | .cons _ ps, i+1 | .method _ _ ps, i+1 => prepend ts ps i
 
 theorem prepend_get (ts : FieldTypes) {i : Nat} {ty : ScalarType}
     (h : ps.get? i = some ty) : prepend ts ps i = some (.cons ty ts) := by
@@ -36,7 +35,7 @@ theorem prepend_get (ts : FieldTypes) {i : Nat} {ty : ScalarType}
   | succ i ih =>
     cases ps with
     | nil => contradiction
-    | cons _ tl | method _ _ tl | saturated _ _ tl => exact ih (ps := tl) h
+    | cons _ tl | method _ _ tl => exact ih (ps := tl) h
 
 theorem prepend_reps (c : Context) {ts : FieldTypes} {i : Nat}
     (ok : prepend ts ps i = some fs) :
@@ -46,7 +45,7 @@ theorem prepend_reps (c : Context) {ts : FieldTypes} {i : Nat}
   | succ i ih =>
     cases ps with
     | nil => contradiction
-    | cons _ tl | method _ _ tl | saturated _ _ tl => exact ih (ps := tl) ok
+    | cons _ tl | method _ _ tl => exact ih (ps := tl) ok
 
 /-- Expand a constructor row for case analysis. -/
 def fields (self : ScalarType) (ps : @& FieldTypes) : List (Option Nat) → Option FieldTypes

@@ -98,6 +98,33 @@ Verification is organized into three layers:
      `Spec.evalBool` returns a Boolean `b`, the source expression denotes `b`
      in the model.
 
+End-to-end, [`ValRep.lean`](ValRep.lean) connects compilation and bytecode
+execution to [`Spec.evalBool`](Spec.lean) and ZFC soundness as follows:
+
+```text
+  Expr ──► Compile.lean ──► (Code, Cache) ──► Run.execute ──► LBool (.true / .false)
+                │                                  │
+       proves CodeValid                   ValRep.execute_evalBool_sound
+         & Cache.Valid                             │
+                │                                  ▼
+                └──────────────────────►  ∃ fuel, Spec.evalBool = .true / .false
+                                                   │
+                                          Soundness.evalBool_sound
+                                                   │
+                                                   ▼
+                                          ⟦e⟧ = ⟦true⟧ / ⟦false⟧  (ZFC)
+```
+
+* `ValRep` relates one runtime `Value` to one `Spec.Term` (handling unboxed
+  `Nat`/`Int`/`WordKind`, `PArray`, closures, memoized heap thunks, `.erased`,
+  and `.stuck`).
+* `ValRep.lean` hides all step-indexing and heap bookkeeping behind two
+  high-level predicates that the compiler uses directly:
+  1. `CodeValid env maxBytes cache code termEnv t` — running `code` produces a
+     `Value` that satisfies `ValRep` for `t`.
+  2. `Cache.Valid env maxBytes cache` — every declaration stored in
+     `cache.decls` is sound.
+
 ## 3. Universal Untyped Runtime Representation
 
 To achieve broad coverage across real Lean code—including nested inductives,

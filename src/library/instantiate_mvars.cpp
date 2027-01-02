@@ -120,6 +120,11 @@ static name delayed_assignment_mvar_id_pending(delayed_assignment const & d) {
 /* The `visit` functions of this class and of `instantiate_direct_fn` return an owned result, or
    `nullptr` if nothing changed. See `replace_rec_fn`. */
 
+/* Stored in `m_cache` while visiting a shared node to detect metavariable assignment cycles.
+   Neither an `Expr` nor a `Level` can be `lean_box(1)` (`Level.zero` is `lean_box(0)`), and
+   `lean_inc`/`lean_dec` on a scalar are no-ops. */
+static inline object * in_progress() { return lean_box(1); }
+
 /* Level metavariable instantiation. */
 class instantiate_lmvars_all_fn {
     struct dec_level {
@@ -131,6 +136,8 @@ class instantiate_lmvars_all_fn {
     metavar_ctx & m_mctx;
     replace_cache m_cache;
     std::vector<level> m_saved;
+    bool m_cyclic = false;
+    bool m_any_cyclic = false;
 
     /* Like `result_or`. `Level.zero` is a scalar. */
     static obj_res level_or(object * r, b_obj_arg l) {
@@ -144,8 +151,18 @@ class instantiate_lmvars_all_fn {
         option_ref<level> r = get_lmvar_assignment(m_mctx, mid);
         if (!r) return nullptr;
         level a(r.get_val());
-        pending_level a_new(visit(a.raw()));
+        if (!has_mvar(a)) return a.steal();
+        if (m_cache.find(a.raw()) == in_progress()) {
+            m_cyclic = m_any_cyclic = true;
+            return nullptr;
+        }
+        bool saved_cyclic = m_cyclic;
+        m_cyclic = false;
+        pending_level a_new(visit_core(a.raw()));
+        bool a_cyclic = m_cyclic;
+        m_cyclic |= saved_cyclic;
         if (!a_new) return a.steal();
+        if (LEAN_UNLIKELY(a_cyclic)) return a_new.release();
         object * raw = a_new.get();
         if (has_mvar(TO_REF(level, raw)))
             m_cache.insert(raw, 0, raw);
@@ -159,11 +176,20 @@ class instantiate_lmvars_all_fn {
         bool shared = !is_likely_unshared_core(l);
         if (shared) {
             if (object * r = m_cache.find(l)) {
+                if (r == in_progress()) {
+                    m_cyclic = m_any_cyclic = true;
+                    return nullptr;
+                }
+                if (LEAN_UNLIKELY(m_any_cyclic) && m_cache.find(l, 1))
+                    m_cyclic = true;
                 if (r == l) return nullptr;
                 lean_inc(r);
                 return r;
             }
+            m_cache.insert_new(l, 0, in_progress());
         }
+        bool saved_cyclic = m_cyclic;
+        if (shared) m_cyclic = false;
         level const & l_ = TO_REF(level, l);
         pending_level r;
         switch (l_.kind()) {
@@ -189,11 +215,21 @@ class instantiate_lmvars_all_fn {
             r.reset(visit_mvar(l));
             break;
         }
-        if (shared) m_cache.insert(l, 0, r ? r.get() : l);
+        if (shared) {
+            m_cache.insert(l, 0, r ? r.get() : l);
+            if (LEAN_UNLIKELY(m_cyclic))
+                m_cache.insert(l, 1, in_progress());
+            m_cyclic |= saved_cyclic;
+        }
         return r.release();
     }
 public:
     instantiate_lmvars_all_fn(metavar_ctx & mctx):m_mctx(mctx) {}
+    bool take_cyclic() {
+        bool c = m_cyclic;
+        m_cyclic = false;
+        return c;
+    }
     obj_res visit(b_obj_arg l) { return has_mvar(TO_REF(level, l)) ? visit_core(l) : nullptr; }
     // Keeps the stack `buffer` out of `instantiate_direct_fn::visit_core`'s recursive frame.
     __attribute__((noinline))
@@ -249,19 +285,33 @@ class instantiate_direct_fn {
     /* Set to true when a delayed-assigned MVar with an assigned pending MVar
        is encountered. Pass 2 is needed to resolve or write back such MVars. */
     bool m_has_updateable_delayed;
+    bool m_cyclic = false;
+    bool m_any_cyclic = false;
 
     replace_cache m_cache;
     std::vector<expr> m_saved;
 
     /* Get and normalize an updateable direct MVar's assignment. Write back the
-       normalized value. Return `nullptr` if the MVar is not assigned. */
+       normalized value unless normalization encountered a cycle. Return
+       `nullptr` if the MVar is not assigned, or `in_progress()` if its
+       assignment is currently being normalized. */
     obj_res get_assignment(name const & mid) {
         option_ref<expr> r = get_mvar_assignment(m_mctx, mid);
         if (!r) return nullptr;
         expr a(r.get_val());
-        pending_expr a_new(visit(a.raw()));
+        if (!has_mvar(a)) return a.steal();
+        if (m_cache.find(a.raw()) == in_progress()) {
+            m_cyclic = m_any_cyclic = true;
+            return in_progress();
+        }
+        bool saved_cyclic = m_cyclic;
+        m_cyclic = false;
+        pending_expr a_new(visit_core(a.raw()));
+        bool a_cyclic = m_cyclic;
+        m_cyclic |= saved_cyclic;
         /* If the value did not change, then it is in the cache since `m_mctx` and `a` share it. */
         if (!a_new) return a.steal();
+        if (LEAN_UNLIKELY(a_cyclic)) return a_new.release();
         object * raw = a_new.get();
         /* The next visit to this MVar finds `a_new`. It is already normalized. */
         if (has_mvar(TO_REF(expr, raw)))
@@ -311,7 +361,7 @@ class instantiate_direct_fn {
         if (d) {
             name mid_pending = delayed_assignment_mvar_id_pending(d.get_val());
             if (object * v = get_assignment(mid_pending)) {
-                lean_dec_ref(v);
+                lean_dec(v);
                 m_has_updateable_delayed = true;
             }
         }
@@ -333,7 +383,7 @@ class instantiate_direct_fn {
         name const & mid = mvar_name_core(e);
         object * r = get_assignment(mid);
         if (!r) visit_unassigned(mid);
-        return r;
+        return r == in_progress() ? nullptr : r;
     }
 
     obj_res visit_children(b_obj_arg e) {
@@ -344,10 +394,12 @@ class instantiate_direct_fn {
             lean_unreachable();
         case expr_kind::Sort: {
             object * l = m_level_fn.visit(sort_level(e_).raw());
+            if (LEAN_UNLIKELY(m_level_fn.take_cyclic())) m_cyclic = m_any_cyclic = true;
             return l ? lean_expr_mk_sort(l) : nullptr;
         }
         case expr_kind::Const: {
             object * ls = m_level_fn.visit_levels(const_levels(e_).raw());
+            if (LEAN_UNLIKELY(m_level_fn.take_cyclic())) m_cyclic = m_any_cyclic = true;
             return ls ? lean_expr_mk_const(const_name(e_).to_obj_arg(), ls) : nullptr;
         }
         case expr_kind::MVar:
@@ -396,12 +448,24 @@ class instantiate_direct_fn {
     obj_res visit_core(b_obj_arg e) {
         if (is_likely_unshared_core(e)) return visit_children(e);
         if (object * r = m_cache.find(e)) {
+            if (r == in_progress()) {
+                m_cyclic = m_any_cyclic = true;
+                return nullptr;
+            }
+            if (LEAN_UNLIKELY(m_any_cyclic) && m_cache.find(e, 1))
+                m_cyclic = true;
             if (r == e) return nullptr;
             lean_inc_ref(r);
             return r;
         }
+        bool saved_cyclic = m_cyclic;
+        m_cyclic = false;
+        m_cache.insert_new(e, 0, in_progress());
         pending_expr r(visit_children(e));
         m_cache.insert(e, 0, r ? r.get() : e);
+        if (LEAN_UNLIKELY(m_cyclic))
+            m_cache.insert(e, 1, in_progress());
+        m_cyclic |= saved_cyclic;
         return r.release();
     }
 
@@ -657,7 +721,7 @@ class instantiate_delayed_fn {
                 name const & mid = mvar_name(f);
                 option_ref<delayed_assignment> d =
                     get_delayed_mvar_assignment(m_mctx, mid);
-                if (!d) return false;
+                if (!d || get_mvar_assignment(m_mctx, mid)) return false;
                 array_ref<expr> fvars = delayed_assignment_fvars(d.get_val());
                 if (fvars.size() > get_app_num_args(e))
                     return false; /* not enough args */
@@ -812,11 +876,10 @@ class instantiate_delayed_fn {
             return visit_nonmvar_app(e);
         }
         name const & mid = mvar_name(f);
-        /* Direct MVar assignments were resolved by pass 1. */
-        lean_assert(!get_mvar_assignment(m_mctx, mid));
-        /* Check for delayed-assigned MVar. */
+        /* Direct MVar assignments take precedence; any remaining direct
+           assignment here was part of a cycle in pass 1. */
         option_ref<delayed_assignment> d = get_delayed_mvar_assignment(m_mctx, mid);
-        if (!d) {
+        if (!d || get_mvar_assignment(m_mctx, mid)) {
             return visit_nonmvar_app(e);
         }
         array_ref<expr> fvars = delayed_assignment_fvars(d.get_val());
@@ -883,12 +946,12 @@ public:
                were resolved by pass 1), so the early exit above catches them. */
             lean_unreachable();
         case expr_kind::MVar:
-            /* Bare MVars in pass 2 are unassigned direct MVars: direct MVar
-               assignments were resolved by pass 1, and resolvable pending MVar
-               values contain no bare unassigned MVars. They only appear in
-               outer mode (at the top level or during write-back normalization). */
+            /* Bare MVars in pass 2 are unassigned (or cyclic) direct MVars:
+               non-cyclic direct MVar assignments were resolved by pass 1, and
+               resolvable pending MVar values contain no bare MVars. They only
+               appear in outer mode (at the top level or during write-back
+               normalization). */
             lean_assert(in_outer_mode());
-            lean_assert(!get_mvar_assignment(m_mctx, mvar_name(e)));
             r = e;
             goto done;
         case expr_kind::MData:

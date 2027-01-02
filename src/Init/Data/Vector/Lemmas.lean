@@ -172,8 +172,7 @@ theorem toArray_mk {xs : Array α} (h : xs.size = n) : (Vector.mk xs h).toArray 
   simp [Vector.isEqv, Array.isEqv, h, h']
 
 @[simp] theorem mk_isPrefixOf_mk [BEq α] {xs ys : Array α} (h : xs.size = n) (h' : ys.size = n) :
-    (Vector.mk xs h).isPrefixOf (Vector.mk ys h') = xs.isPrefixOf ys := by
-  simp [Vector.isPrefixOf, Array.isPrefixOf, h, h']
+    (Vector.mk xs h).isPrefixOf (Vector.mk ys h') = xs.isPrefixOf ys := rfl
 
 @[simp] theorem map_mk {f : α → β} {xs : Array α} (h : xs.size = n) :
     (Vector.mk xs h).map f = Vector.mk (xs.map f) (by simp [h]) := rfl

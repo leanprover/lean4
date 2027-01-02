@@ -420,8 +420,26 @@ This will perform the update destructively provided that the vector has a refere
 Compares two vectors of the same size using a given boolean relation `r`. `isEqv v w r` returns
 `true` if and only if `r v[i] w[i]` is true for all indices `i`.
 -/
-@[inline, expose] def isEqv (xs ys : Vector α n) (r : α → α → Bool) : Bool :=
+-- Reference implementation, linear under kernel reduction, comparing pairs from the last to the
+-- first as `isEqvImpl` does. Vectors of length `0` are equal without inspecting them, as in
+-- `isEqvImpl`. Compiled code uses `isEqvImpl` (see `isEqv_eq_isEqvImpl`).
+@[expose] noncomputable def isEqv (xs ys : Vector α n) (r : α → α → Bool) : Bool :=
+  match n with
+  | 0 => true
+  | _ + 1 => xs.toArray.toList.reverse.isEqv ys.toArray.toList.reverse r
+
+/-- Implementation of `isEqv`, used by the compiler via `@[csimp]`. -/
+@[inline, expose] def isEqvImpl (xs ys : Vector α n) (r : α → α → Bool) : Bool :=
   Array.isEqvAux xs.toArray ys.toArray (by simp) r n (by simp)
+
+@[csimp] theorem isEqv_eq_isEqvImpl : @isEqv = @isEqvImpl := by
+  funext α n xs ys r
+  cases n with
+  | zero => rfl
+  | succ n =>
+    rcases xs with ⟨xs, hxs⟩
+    simp only [isEqv, isEqvImpl]
+    exact (Array.isEqvAux_size _ _ hxs.symm _).symm
 
 instance [BEq α] : BEq (Vector α n) where
   beq xs ys := isEqv xs ys (· == ·)

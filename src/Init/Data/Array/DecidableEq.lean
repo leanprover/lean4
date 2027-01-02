@@ -50,7 +50,7 @@ private theorem isEqvAux_of_rel {r : α → α → Bool} {xs ys : Array α} (hsz
 -- This is private as the forward direction of `isEqv_iff_rel` may be used.
 private theorem rel_of_isEqv {r : α → α → Bool} {xs ys : Array α} :
     Array.isEqv xs ys r → ∃ h : xs.size = ys.size, ∀ (i : Nat) (h' : i < xs.size), r (xs[i]) (ys[i]'(h ▸ h')) := by
-  simp only [isEqv]
+  simp only [isEqv_eq_isEqvImpl, isEqvImpl]
   split <;> rename_i h
   · exact fun h' => ⟨h, fun i => rel_of_isEqvAux h (Nat.le_refl ..) h'⟩
   · intro; contradiction
@@ -58,7 +58,7 @@ private theorem rel_of_isEqv {r : α → α → Bool} {xs ys : Array α} :
 theorem isEqv_iff_rel {xs ys : Array α} {r} :
     Array.isEqv xs ys r ↔ ∃ h : xs.size = ys.size, ∀ (i : Nat) (h' : i < xs.size), r (xs[i]) (ys[i]'(h ▸ h')) :=
   ⟨rel_of_isEqv, fun ⟨h, w⟩ => by
-    simp only [isEqv, ← h, ↓reduceDIte]
+    simp only [isEqv_eq_isEqvImpl, isEqvImpl, ← h, ↓reduceDIte]
     exact isEqvAux_of_rel h (by simp [h]) w⟩
 
 theorem isEqv_eq_decide (xs ys : Array α) (r) :
@@ -91,10 +91,10 @@ private theorem isEqvAux_self (r : α → α → Bool) (hr : ∀ a, r a a) (xs :
     simp_all only [isEqvAux, Bool.and_self]
 
 theorem isEqv_self_beq [BEq α] [ReflBEq α] (xs : Array α) : Array.isEqv xs xs (· == ·) = true := by
-  simp [isEqv, isEqvAux_self]
+  simp [isEqv_eq_isEqvImpl, isEqvImpl, isEqvAux_self]
 
 theorem isEqv_self [DecidableEq α] (xs : Array α) : Array.isEqv xs xs (· = ·) = true := by
-  simp [isEqv, isEqvAux_self]
+  simp [isEqv_eq_isEqvImpl, isEqvImpl, isEqvAux_self]
 
 -- Exposed so that `Array` equality reduces across module boundaries.
 @[expose]

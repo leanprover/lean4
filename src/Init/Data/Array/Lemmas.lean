@@ -1117,7 +1117,7 @@ theorem size_eq_of_beq [BEq α] {xs ys : Array α} (h : xs == ys) : xs.size = ys
 private theorem beq_of_beq_singleton [BEq α] {a b : α} : #[a] == #[b] → a == b := by
   intro h
   have : isEqv #[a] #[b] BEq.beq = true := h
-  simp [isEqv, isEqvAux] at this
+  simp [isEqv, List.isEqv_cons_cons] at this
   assumption
 
 @[simp] theorem reflBEq_iff [BEq α] : ReflBEq (Array α) ↔ ReflBEq α := by
@@ -1138,7 +1138,7 @@ private theorem beq_of_beq_singleton [BEq α] {a b : α} : #[a] == #[b] → a ==
     intro a b h
     apply singleton_inj.1
     apply eq_of_beq
-    simpa [instBEq, isEqv, isEqvAux]
+    simpa [instBEq, isEqv, List.isEqv_cons_cons]
   · intro h
     infer_instance
 

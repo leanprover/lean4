@@ -337,11 +337,66 @@ Examples:
 * `#[1, 2, 3].isEqv #[2, 2, 4] (· < ·) = false`
 * `#[1, 2, 3].isEqv #[2, 3] (· < ·) = false`
 -/
-@[inline, expose] def isEqv (xs ys : Array α) (p : α → α → Bool) : Bool :=
+-- Reference implementation, linear under kernel reduction. Pairs are compared from the last to the
+-- first, as in `isEqvImpl`, so that the same comparisons of partially symbolic arrays reduce.
+-- Compiled code uses `isEqvImpl` (see `isEqv_eq_isEqvImpl`).
+@[expose]
+noncomputable def isEqv (xs ys : Array α) (p : α → α → Bool) : Bool :=
+  if xs.size = ys.size then xs.toList.reverse.isEqv ys.toList.reverse p else false
+
+/-- Implementation of `isEqv`, used by the compiler via `@[csimp]`. -/
+@[inline, expose] def isEqvImpl (xs ys : Array α) (p : α → α → Bool) : Bool :=
   if h : xs.size = ys.size then
     isEqvAux xs ys h p xs.size (Nat.le_refl xs.size)
   else
     false
+
+private theorem take_succ_of_lt_aux {l : List α} {i : Nat} (h : i < l.length) :
+    l.take (i + 1) = l.take i ++ [l[i]] := by
+  induction l generalizing i with
+  | nil => cases h
+  | cons a l ih =>
+    cases i with
+    | zero => rfl
+    | succ i =>
+      rw [List.take_succ_cons, List.take_succ_cons, ih (Nat.lt_of_succ_lt_succ h)]
+      rfl
+
+private theorem reverse_concat_aux {l : List α} {a : α} :
+    (l ++ [a]).reverse = a :: l.reverse := by
+  induction l with
+  | nil => rfl
+  | cons b l ih => rw [List.cons_append, List.reverse_cons, ih, List.reverse_cons]; rfl
+
+private theorem take_length_aux {l : List α} : l.take l.length = l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => rw [List.length_cons, List.take_succ_cons, ih]
+
+private theorem isEqvAux_eq {xs ys : Array α} (hsz : xs.size = ys.size) (p : α → α → Bool) (i : Nat)
+    (h : i ≤ xs.size) :
+    isEqvAux xs ys hsz p i h = (xs.toList.take i).reverse.isEqv (ys.toList.take i).reverse p := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    rw [isEqvAux, ih, take_succ_of_lt_aux h, take_succ_of_lt_aux (show i < ys.size from hsz ▸ h),
+      reverse_concat_aux, reverse_concat_aux]
+    rfl
+
+theorem isEqvAux_size {xs ys : Array α} (hsz : xs.size = ys.size) (p : α → α → Bool) {i : Nat}
+    (hi : i = xs.size) (h) :
+    isEqvAux xs ys hsz p i h = xs.toList.reverse.isEqv ys.toList.reverse p := by
+  subst hi
+  have h₁ : xs.toList.take xs.size = xs.toList := take_length_aux
+  have h₂ : ys.toList.take xs.size = ys.toList := by rw [hsz]; exact take_length_aux
+  rw [isEqvAux_eq, h₁, h₂]
+
+@[csimp] theorem isEqv_eq_isEqvImpl : @isEqv = @isEqvImpl := by
+  apply funext; intro α; apply funext; intro xs; apply funext; intro ys; apply funext; intro p
+  unfold isEqv isEqvImpl
+  split
+  next h => rw [isEqvAux_size _ _ rfl]
+  next => rfl
 
 instance [BEq α] : BEq (Array α) :=
   ⟨fun xs ys => isEqv xs ys BEq.beq⟩

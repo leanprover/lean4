@@ -51,6 +51,8 @@ public:
     // Initializes the loop and starts the loop thread.
     void start();
 
+    // Whether the loop has a handle other than `m_async`, active or not.
+    bool has_handles(event_loop_guard const &);
     // Whether the loop has work other than `m_async`.
     bool alive(event_loop_guard const &);
 

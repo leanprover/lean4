@@ -91,6 +91,15 @@ bool event_loop::alive(event_loop_guard const &) {
     return alive;
 }
 
+bool event_loop::has_handles(event_loop_guard const &) {
+    struct walk { uv_handle_t * m_async; bool m_found; } w = { (uv_handle_t*)&m_async, false };
+    uv_walk(m_loop, [](uv_handle_t * h, void * arg) {
+        walk * w = static_cast<walk *>(arg);
+        if (h != w->m_async) w->m_found = true;
+    }, &w);
+    return w.m_found;
+}
+
 bool event_loop::on_loop_thread() const {
     return g_on_loop_thread;
 }
@@ -253,6 +262,11 @@ extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive() {
     return !guard.stopped() && global_ev.alive(guard);
 }
 
+extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_has_handles() {
+    event_loop_guard guard;
+    return !guard.stopped() && global_ev.has_handles(guard);
+}
+
 #else
 
 /* Std.Internal.UV.Loop.configure (options : @& Loop.Options) : IO Unit */
@@ -262,6 +276,10 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_event_loop_configure(b_obj_arg optio
 
 /* Std.Internal.UV.Loop.alive : BaseIO Bool */
 extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive() {
+    return 0;
+}
+
+extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_has_handles() {
     return 0;
 }
 

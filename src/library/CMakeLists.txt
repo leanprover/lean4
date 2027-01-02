@@ -4,6 +4,7 @@ add_library(
   expr_lt.cpp
   constants.cpp
   module.cpp
+  build_worker.cpp
   dynlib.cpp
   util.cpp
   print.cpp

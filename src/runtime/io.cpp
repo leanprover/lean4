@@ -164,6 +164,26 @@ extern "C" LEAN_EXPORT obj_res lean_get_stderr() {
     return get_stream(get_stream_current_stderr(), g_stream_stderr);
 }
 
+/* setDefaultStdout, setDefaultStderr : FS.Stream -> BaseIO FS.Stream
+
+   Replaces the stream that a thread writes to when it did not set one of its own, and returns
+   the previous one. A `lean` process writes the output of all its threads to its standard
+   streams; a build worker collects the output of a request in buffers, and the tasks of the
+   request run on threads that start with these defaults. */
+extern "C" LEAN_EXPORT obj_res lean_get_set_default_stdout(obj_arg h) {
+    lean_mark_mt(h);
+    object * r = g_stream_stdout;
+    g_stream_stdout = h;
+    return r;
+}
+
+extern "C" LEAN_EXPORT obj_res lean_get_set_default_stderr(obj_arg h) {
+    lean_mark_mt(h);
+    object * r = g_stream_stderr;
+    g_stream_stderr = h;
+    return r;
+}
+
 /* setStdin  : FS.Stream -> BaseIO FS.Stream */
 extern "C" LEAN_EXPORT obj_res lean_get_set_stdin(obj_arg h) {
     return get_set_stream(get_stream_current_stdin(), g_stream_stdin, h);
@@ -1763,12 +1783,22 @@ void exit_without_finalization(int code) {
     std::_Exit(code);
 }
 
+static void (*g_exit_hook)(uint8_t) = nullptr;
+
+/* Installs a function that `IO.Process.exit` and `IO.Process.forceExit` call first. A build
+   worker ends the request of its client with it. */
+extern "C" LEAN_EXPORT void lean_io_set_exit_hook(void (*hook)(uint8_t)) {
+    g_exit_hook = hook;
+}
+
 extern "C" LEAN_EXPORT obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms) {
+    if (g_exit_hook) g_exit_hook(code);
     if (!lean_uv_stop_for_exit(grace_period_ms)) exit_without_finalization(code);
     exit(code);
 }
 
 extern "C" LEAN_EXPORT obj_res lean_io_force_exit(uint8_t code) {
+    if (g_exit_hook) g_exit_hook(code);
     std::_Exit((int)code);
 }
 

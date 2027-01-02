@@ -13,6 +13,7 @@ import Lean.Server.FileWorker
 import Lean.Compiler.LCNF.EmitC
 import Init.System.Platform
 import Init.Data.String.Lossy
+import Init.Data.ByteArray.Extra
 import Lean.Compiler.Options
 import Std.Async.Process
 
@@ -180,6 +181,8 @@ inductive ShellComponent
 | frontend
 | watchdog
 | worker
+/-- Serve the module build requests of a build session. -/
+| buildWorker
 
 builtin_initialize maxMemory : Lean.Option Nat ←
   Lean.Option.register `max_memory {defValue := Internal.getDefaultMaxMemory ()}
@@ -239,6 +242,8 @@ structure ShellOptions where
   incrSaveFileName? : Option System.FilePath := none
   incrLoadFileName? : Option System.FilePath := none
   incrHeaderSaveFileName? : Option System.FilePath := none
+  /-- The request pipe a build worker serves. -/
+  buildWorkerSocket? : Option String := none
 
 @[export lean_shell_options_mk]
 def mkShellOptions (_ : Unit) : ShellOptions := {}
@@ -393,6 +398,8 @@ def ShellOptions.process (opts : ShellOptions)
     return {opts with component := .watchdog}
   | 'W' => -- `--worker`
     return {opts with component := .worker}
+  | 'K' => -- `--build-worker[=socket]`
+    return {opts with component := .buildWorker, buildWorkerSocket? := optArg?}
   | 'P' => -- `--profile`
     return {opts with leanOpts := profiler.set opts.leanOpts true}
   | 'B' => -- `--debug=tag`
@@ -455,8 +462,13 @@ where
     eprint s!"error: argument value for '-{opt}' is too large\n"
     throw 1
 
-@[export lean_shell_main]
-def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 := do
+/--
+Runs the frontend on the given command line. If `noExit` is set, returns after an elaboration
+instead of exiting the process without garbage collection.
+-/
+def shellMainCore (args : List String) (opts : ShellOptions) (noExit := false)
+    (preloadedSetup? : Option ModuleSetup := none)
+    (buildWorkerMain : ShellOptions → IO UInt32 := fun _ => pure 1) : IO UInt32 := do
   let opts := { opts with leanOpts := opts.leanOpts.mergeBy (fun _ _ v => v) (Internal.getOptionOverrides ()) }
   if opts.printPrefix then
     IO.println (← getBuildDir)
@@ -477,6 +489,8 @@ def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 := do
     return ← Server.Watchdog.watchdogMain opts.forwardedArgs.toList
   | .worker =>
     return ← Server.FileWorker.workerMain opts.leanOpts
+  | .buildWorker =>
+    return ← buildWorkerMain opts
   if opts.onlyDeps && opts.depsJson then
     let fns ←
       if opts.useStdin then
@@ -528,7 +542,10 @@ def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 := do
       pure (contents.sliceFrom endLinePos).copy
     else
       pure contents
-  let setup? ← opts.setupFileName?.mapM ModuleSetup.load
+  -- a build worker has read the setup file already, which for a large project is not small
+  let setup? ← match preloadedSetup? with
+    | some setup => pure (some setup)
+    | none => opts.setupFileName?.mapM ModuleSetup.load
   let mainModuleName ←
     if let some setup := setup? then
       pure setup.name
@@ -560,7 +577,7 @@ def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 := do
       profileitIO "LLVM code generation" opts.leanOpts do
         emitLLVM env mainModuleName bc
   displayCumulativeProfilingTimes
-  if Internal.hasAddressSanitizer () then
+  if noExit || Internal.hasAddressSanitizer () then
     return if env?.isSome then 0 else 1
   else
     -- When not using the address/leak sanitizer, we interrupt execution without garbage collecting.
@@ -579,3 +596,225 @@ where
       if ← tempName.pathExists then
         IO.FS.removeFile tempName
       throw e
+
+/-! ## Build workers
+
+`lean --build-worker=<pipe>` serves the `lean` processes of a build session, one request at a
+time; see `run_in_build_session` in `shell.cpp`. All requests share the memory-mapped `.olean`
+files and the process-wide initialization, and each one allocates in a heap of its own.
+-/
+
+/-- Long options a build request may use, with their short option and whether they take a value. -/
+def buildWorkerLongOpts : List (String × Char × Bool) := [
+  ("setup", 'u', true), ("json", 'J', false), ("error", 'E', true), ("root", 'R', true),
+  ("o", 'o', true), ("i", 'i', true), ("c", 'c', true), ("bc", 'b', true), ("stats", 'a', false),
+  ("quiet", 'q', false), ("profile", 'P', false), ("trust", 't', true), ("memory", 'M', true),
+  ("timeout", 'T', true), ("plugin", 'p', true), ("load-dynlib", 'l', true)]
+
+/-- Short options of a build request that take a value. -/
+def buildWorkerShortOptsWithArg : List Char :=
+  ['o', 'i', 'c', 'b', 'R', 'D', 'E', 't', 'M', 'T', 'p', 'l']
+
+/-- Parses the command line of a build request, which `getopt` handles in a regular `lean` run. -/
+partial def parseBuildWorkerArgs (args : List String) (opts : ShellOptions := {})
+    (files : Array String := #[]) : EIO UInt32 (ShellOptions × List String) := do
+  match args with
+  | [] => return (opts, files.toList)
+  | arg :: args =>
+    if arg.startsWith "--" then
+      let body := (arg.drop 2).copy
+      let pos := body.find '='
+      let (name, val?) :=
+        if h : pos.IsAtEnd then
+          (body, none)
+        else
+          ((body.sliceTo pos).copy, some (body.sliceFrom (pos.next h)).copy)
+      let some (_, c, hasArg) := buildWorkerLongOpts.find? (·.1 == name)
+        | unknown arg
+      if !hasArg then
+        parseBuildWorkerArgs args (← opts.process c none) files
+      else if let some val := val? then
+        parseBuildWorkerArgs args (← opts.process c (some val)) files
+      else match args with
+        | val :: args => parseBuildWorkerArgs args (← opts.process c (some val)) files
+        | [] => unknown arg
+    else if arg.startsWith "-" && arg.length > 1 then
+      let some c := (buildWorkerShortOptsWithArg ++ ['q', 'a']).find? fun c =>
+          arg.startsWith ("-" ++ c.toString)
+        | unknown arg
+      let rest := (arg.drop 2).copy
+      if buildWorkerShortOptsWithArg.contains c then
+        if !rest.isEmpty then
+          parseBuildWorkerArgs args (← opts.process c (some rest)) files
+        else match args with
+          | val :: args => parseBuildWorkerArgs args (← opts.process c (some val)) files
+          | [] => unknown arg
+      else if rest.isEmpty && (c == 'q' || c == 'a') then
+        parseBuildWorkerArgs args (← opts.process c none) files
+      else
+        unknown arg
+    else
+      parseBuildWorkerArgs args opts (files.push arg)
+where
+  unknown {α} (arg : String) : EIO UInt32 α := do
+    (IO.eprintln s!"build worker: unsupported command-line argument '{arg}'").catchExceptions
+      fun _ => pure ()
+    throw 1
+
+/--
+Loads the setup file of a request, if it has one that can be read. If not, running the request
+reports the problem.
+-/
+def buildWorkerRequestSetup? (args : Array String) : IO (Option ModuleSetup) := do
+  match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
+  | .error _ => return none
+  | .ok (opts, _) =>
+    let some setupFile := opts.setupFileName? | return none
+    try
+      return some (← ModuleSetup.load setupFile)
+    catch _ =>
+      return none
+
+/--
+Returns whether a request must run in a process of its own:
+* The worker's parser does not accept its command line, which `getopt` may still do.
+* It sets a limit of the process, which would stay in force for later requests.
+* It loads a plugin or dynamic library. That one stays loaded in the worker, and its native
+  initializer runs only once, so what it registered and created would belong to the first request
+  that loaded it.
+-/
+def buildWorkerRequestNeedsProcess (args : Array String) (setup? : Option ModuleSetup) :
+    BaseIO Bool := do
+  match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
+  | .error _ => return true
+  | .ok (opts, _) =>
+    return maxMemory.get opts.leanOpts != 0 || timeout.get opts.leanOpts != 0 ||
+      setup?.any fun setup => !setup.dynlibs.isEmpty || !setup.plugins.isEmpty
+
+def runBuildWorkerRequest (args : Array String) (setup? : Option ModuleSetup := none) :
+    IO UInt32 := do
+  match (← (parseBuildWorkerArgs args.toList).toBaseIO) with
+  | .error rc => return rc
+  | .ok (opts, files) =>
+    try
+      shellMainCore files opts (noExit := true) (preloadedSetup? := setup?)
+    catch e =>
+      -- as `lean_main` reports it
+      IO.eprintln s!"{e}"
+      return 1
+
+@[extern "lean_build_worker_reset_threads"]
+opaque buildWorkerResetThreads : BaseIO Unit
+
+@[extern "lean_get_set_default_stdout"]
+opaque setDefaultStdout : IO.FS.Stream → BaseIO IO.FS.Stream
+
+@[extern "lean_get_set_default_stderr"]
+opaque setDefaultStderr : IO.FS.Stream → BaseIO IO.FS.Stream
+
+@[extern "lean_build_worker_listen"]
+opaque buildWorkerListen (sock : @& String) : IO UInt32
+
+@[extern "lean_build_worker_accept"]
+opaque buildWorkerAccept (listenFd : UInt32) : IO UInt32
+
+@[extern "lean_build_worker_recv"]
+opaque buildWorkerRecv (fd : UInt32) : IO (Array String)
+
+@[extern "lean_build_worker_send"]
+opaque buildWorkerSend (fd status exitCode : UInt32) (out err : @& ByteArray) : IO Unit
+
+@[extern "lean_build_worker_context"]
+opaque buildWorkerContext : BaseIO String
+
+@[extern "lean_build_worker_context_diff"]
+opaque buildWorkerContextDiff (client : @& String) : BaseIO String
+
+@[extern "lean_build_worker_retire"]
+opaque buildWorkerRetire : BaseIO Bool
+
+@[extern "lean_build_worker_finish"]
+opaque buildWorkerFinish : BaseIO Unit
+
+@[extern "lean_build_worker_set_exit_handler"]
+opaque buildWorkerSetExitHandler (handler : Option (UInt8 → BaseIO Unit)) : BaseIO Unit
+
+/--
+Serves the `lean` processes of a build session on the socket `sock`; see `run_in_build_session`
+in `shell.cpp`. Each connection carries one command line. The process exits when the session ends.
+-/
+def serveBuildWorkerRequest (fd : UInt32) (context : String) : IO Unit := do
+  let bOut ← IO.mkRef {}
+  let bErr ← IO.mkRef {}
+  try
+    let req ← buildWorkerRecv fd
+    -- Paths in the request are relative to the working directory of the client.
+    if req[0]? != some context then
+      IO.eprintln s!"build worker: declined a request from another working directory or environment; \
+        it differs in: {← buildWorkerContextDiff (req[0]?.getD "")}"
+      buildWorkerSend fd 1 0 .empty .empty
+    else
+    let args := req.extract 1 req.size
+    let setup? ← buildWorkerRequestSetup? args
+    if (← buildWorkerRequestNeedsProcess args setup?) then
+      IO.eprintln "build worker: declined a request that needs a process of its own"
+      buildWorkerSend fd 1 0 .empty .empty
+    else
+      let out := IO.FS.Stream.ofBuffer bOut
+      let err := IO.FS.Stream.ofBuffer bErr
+      -- The tasks of the request write to its output as well, as the threads of a process write
+      -- to its standard streams: their threads start with these streams.
+      let oldOut ← setDefaultStdout out
+      let oldErr ← setDefaultStderr err
+      -- `IO.Process.exit` in the request ends the request of the client, and then the worker
+      buildWorkerSetExitHandler <| some fun code => do
+        discard <| EIO.toBaseIO do
+          buildWorkerSend fd 0 code.toUInt32 (← bOut.get).data (← bErr.get).data
+      let exitCode ← try
+          IO.withStdout out <| IO.withStderr err <| runBuildWorkerRequest args setup?
+        finally
+          buildWorkerSetExitHandler none
+          discard <| setDefaultStdout oldOut
+          discard <| setDefaultStderr oldErr
+      -- State that only the end of a process discards ends this worker with the request.
+      let retire ← buildWorkerRetire
+      buildWorkerSend fd 0 exitCode (← bOut.get).data (← bErr.get).data
+      if retire then
+        buildWorkerFinish
+  catch e =>
+    -- decline, so that the client does the work itself
+    IO.eprintln s!"build worker: {e}"
+    buildWorkerSend fd 1 0 .empty .empty
+
+partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
+  let some sock := opts.buildWorkerSocket?
+    | IO.eprintln "build worker: `--build-worker` needs the path of the request pipe"
+      return 1
+  unsafe enableSharedProcess
+  let context ← buildWorkerContext
+  let listenFd ← buildWorkerListen sock
+  -- every request starts from the global state the worker has now
+  requestSnapshotGlobals
+  repeat
+    let fd ← buildWorkerAccept listenFd
+    -- The request runs on this thread, which has the large stack that a process elaborates on.
+    -- as the frontend does at the start of a process; the import of the request turns it off
+    unsafe enableInitializersExecution
+    requestBegin
+    -- a process seeds `IO.rand` when it starts
+    if let .ok seed ← (IO.getRandomBytes 8).toBaseIO then
+      IO.setRandSeed seed.toUInt64LE!.toNat
+    -- no object of the request may be in use after `requestEnd`
+    match (← (serveBuildWorkerRequest fd context).toBaseIO) with
+    | .ok _ => pure ()
+    | .error _ => pure ()
+    requestEnd
+    -- the next request starts with the threads of a fresh process
+    buildWorkerResetThreads
+  return 0
+
+@[export lean_shell_main]
+def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 :=
+  shellMainCore args opts (buildWorkerMain := buildWorkerMain)
+
+end Lean

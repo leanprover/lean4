@@ -183,6 +183,7 @@ static struct option g_long_options[] = {
     {"tstack",       required_argument, 0, 's'},
     {"server",       no_argument,       0, 'S'},
     {"worker",       no_argument,       0, 'W'},
+    {"build-worker", optional_argument, 0, 'K'},
 #endif
     {"plugin",       required_argument, 0, 'p'},
     {"load-dynlib",  required_argument, 0, 'l'},
@@ -282,6 +283,8 @@ static void report_task_get_blocked_time(std::chrono::nanoseconds d) {
     }
 }
 
+extern "C" void lean_request_record_init_refs();
+
 extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
 #ifdef LEAN_EMSCRIPTEN
     // When running in command-line mode under Node.js, we make system directories available in the virtual filesystem.
@@ -308,6 +311,11 @@ extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
     // see https://github.com/leanprover/lean4/issues/4291
     SetConsoleOutputCP(CP_UTF8);
 #endif
+    for (int i = 1; i < argc; i++) {
+        // a build worker needs the reference cells of the initialization, see `buildWorkerMain`
+        if (strncmp(argv[i], "--build-worker", strlen("--build-worker")) == 0)
+            lean_request_record_init_refs();
+    }
     auto init_start = std::chrono::steady_clock::now();
     lean::initializer init;
     second_duration init_time = std::chrono::steady_clock::now() - init_start;

@@ -1900,8 +1900,14 @@ def mkEmptyEnvironment (trustLevel : UInt32 := 0) : IO Environment := do
   }
 
 structure PersistentEnvExtensionState (α : Type) (σ : Type) where
-  importedEntries : Array (Array α)  -- entries per imported module
+  /-- Entries per imported module, gathered from the imported module data on first access. -/
+  lazyImportedEntries : Thunk (Array (Array α))
   state : σ
+
+/-- Entries per imported module. -/
+@[inline] def PersistentEnvExtensionState.importedEntries (s : PersistentEnvExtensionState α σ) :
+    Array (Array α) :=
+  s.lazyImportedEntries.get
 
 structure ImportM.Context where
   env  : Environment
@@ -2002,9 +2008,15 @@ structure PersistentEnvExtension (α : Type) (β : Type) (σ : Type) where
   -/
   exportEntriesFn : Environment → σ → OLeanEntries (Array α)
   statsFn         : σ → Format
+  /--
+  `addImportedFn` with the imported entries passed as a `Thunk`, which `finalizeImport` calls. Only
+  forcing the thunk gathers the entries from the imported modules. See
+  `registerPersistentEnvExtensionWithLazyImport`.
+  -/
+  addImportedLazyFn : Thunk (Array (Array α)) → ImportM σ := fun es => addImportedFn es.get
 
 instance {α σ} [Inhabited σ] : Inhabited (PersistentEnvExtensionState α σ) :=
-  ⟨{importedEntries := #[], state := default }⟩
+  ⟨{ lazyImportedEntries := .pure #[], state := default }⟩
 
 instance {α β σ} [Inhabited σ] : Inhabited (PersistentEnvExtension α β σ) where
   default := {
@@ -2014,6 +2026,7 @@ instance {α β σ} [Inhabited σ] : Inhabited (PersistentEnvExtension α β σ)
      addEntryFn := fun s _ => s,
      exportEntriesFn := fun _ _ => .uniform #[],
      statsFn := fun _ => Format.nil
+     addImportedLazyFn := fun _ => default
   }
 
 namespace PersistentEnvExtension
@@ -2129,7 +2142,10 @@ private def checkPersistentEnvExtensionName (name : Name) : IO Unit := do
   if (← persistentEnvExtensionsRef.get).any (·.name == name) then
     throw <| IO.userError s!"invalid environment extension, '{name}' has already been used"
 
-unsafe def registerPersistentEnvExtensionUnsafe {α β σ : Type} [Inhabited σ] (descr : PersistentEnvExtensionDescr α β σ) : IO (PersistentEnvExtension α β σ) := do
+private unsafe def registerPersistentEnvExtensionCoreUnsafe {α β σ : Type} [Inhabited σ]
+    (descr : PersistentEnvExtensionDescr α β σ)
+    (addImportedLazyFn? : Option (Thunk (Array (Array α)) → ImportM σ)) :
+    IO (PersistentEnvExtension α β σ) := do
   checkPersistentEnvExtensionName descr.name
   let replay? := descr.replay?.map fun replay =>
     fun oldState newState newConsts s => { s with state := replay oldState.state newState.state newConsts s.state }
@@ -2138,23 +2154,51 @@ unsafe def registerPersistentEnvExtensionUnsafe {α β σ : Type} [Inhabited σ]
       (logWrites := descr.logWrites) do
     let initial ← descr.mkInitial
     let s : PersistentEnvExtensionState α σ := {
-      importedEntries := #[],
-      state           := initial
+      lazyImportedEntries := .pure #[],
+      state               := initial
     }
     pure s
-  let pExt : PersistentEnvExtension α β σ := {
-    toEnvExtension  := ext,
-    name            := descr.name,
-    addImportedFn   := descr.addImportedFn,
-    addEntryFn      := descr.addEntryFn,
-    exportEntriesFn := descr.exportEntriesFnEx,
-    statsFn         := descr.statsFn
-  }
+  let pExt : PersistentEnvExtension α β σ := match addImportedLazyFn? with
+    | some addImportedLazyFn => {
+      toEnvExtension  := ext,
+      name            := descr.name,
+      addImportedFn   := fun es => addImportedLazyFn (.pure es),
+      addEntryFn      := descr.addEntryFn,
+      exportEntriesFn := descr.exportEntriesFnEx,
+      statsFn         := descr.statsFn
+      addImportedLazyFn
+    }
+    | none => {
+      toEnvExtension  := ext,
+      name            := descr.name,
+      addImportedFn   := descr.addImportedFn,
+      addEntryFn      := descr.addEntryFn,
+      exportEntriesFn := descr.exportEntriesFnEx,
+      statsFn         := descr.statsFn
+    }
   persistentEnvExtensionsRef.modify fun pExts => pExts.push (unsafeCast pExt)
   return pExt
 
+unsafe def registerPersistentEnvExtensionUnsafe {α β σ : Type} [Inhabited σ] (descr : PersistentEnvExtensionDescr α β σ) : IO (PersistentEnvExtension α β σ) :=
+  registerPersistentEnvExtensionCoreUnsafe descr none
+
 @[implemented_by registerPersistentEnvExtensionUnsafe]
 opaque registerPersistentEnvExtension {α β σ : Type} [Inhabited σ] (descr : PersistentEnvExtensionDescr α β σ) : IO (PersistentEnvExtension α β σ)
+
+unsafe def registerPersistentEnvExtensionWithLazyImportUnsafe {α β σ : Type} [Inhabited σ]
+    (descr : PersistentEnvExtensionDescr α β σ)
+    (addImportedFn : Thunk (Array (Array α)) → ImportM σ) : IO (PersistentEnvExtension α β σ) :=
+  registerPersistentEnvExtensionCoreUnsafe descr (some addImportedFn)
+
+/--
+Registers an extension like `registerPersistentEnvExtension`, using the given `addImportedFn` in
+place of `descr.addImportedFn`. It receives the imported entries as a `Thunk`, so that they are
+gathered from the imported modules only when needed, e.g. by `getModuleEntries`.
+-/
+@[implemented_by registerPersistentEnvExtensionWithLazyImportUnsafe]
+opaque registerPersistentEnvExtensionWithLazyImport {α β σ : Type} [Inhabited σ]
+    (descr : PersistentEnvExtensionDescr α β σ)
+    (addImportedFn : Thunk (Array (Array α)) → ImportM σ) : IO (PersistentEnvExtension α β σ)
 
 /--
 Fills the `ModuleData` prefix tree fields from the corresponding arrays. Done by the module writers
@@ -2332,44 +2376,67 @@ def mkExtNameMap (startingAt : Nat) : IO (Std.HashMap Name Nat) := do
     result := result.insert descr.name i
   return result
 
-private def setImportedEntries (states : Array EnvExtensionState) (mods : Array ModuleData)
-    (startingAt : Nat := 0) : IO (Array EnvExtensionState) := do
-  let mut states := states
-  let extDescrs ← persistentEnvExtensionsRef.get
-  /- For extensions starting at `startingAt`, ensure their `importedEntries` array have size `mods.size`. -/
-  for extDescr in extDescrs[startingAt...*] do
-    -- safety: as in `modifyState`
-    states := unsafe extDescr.toEnvExtension.modifyStateImpl states fun s =>
-      { s with importedEntries := .replicate mods.size #[] }
-  /- For each module `mod`, and `mod.entries`, if the extension name is one of the extensions after `startingAt`, set `entries` -/
-  let extNameIdx ← mkExtNameMap startingAt
+/--
+The extension entries of all imported modules, grouped by the hash of the extension name. Built once
+per import so that each extension's entries are gathered, and extension names compared, only when
+first needed.
+-/
+private structure ImportedEntriesIndex where
+  numMods   : Nat
+  /-- Bucket per extension name hash. -/
+  bucketIdx : Std.HashMap UInt64 Nat
+  /-- Per bucket, the indices of the modules the entries of `entries` come from. -/
+  modIdxs   : Array (Array Nat)
+  /-- Per bucket, the entries with their extension name, ordered by module. -/
+  entries   : Array (Array (Name × Array EnvExtensionEntry))
+
+private def ImportedEntriesIndex.build (mods : Array ModuleData) : ImportedEntriesIndex := Id.run do
+  let mut bucketIdx : Std.HashMap UInt64 Nat := {}
+  let mut modIdxs : Array (Array Nat) := #[]
+  let mut entries : Array (Array (Name × Array EnvExtensionEntry)) := #[]
   for h : modIdx in *...mods.size do
-    let mod := mods[modIdx]
-    for (extName, entries) in mod.entries do
-      if let some entryIdx := extNameIdx[extName]? then
-        -- safety: as in `modifyState`
-        states := unsafe extDescrs[entryIdx]!.toEnvExtension.modifyStateImpl states fun s =>
-          { s with importedEntries := s.importedEntries.set! modIdx entries }
-  return states
+    for p in mods[modIdx].entries do
+      let hash := p.1.hash
+      if let some b := bucketIdx[hash]? then
+        modIdxs := modIdxs.modify b (·.push modIdx)
+        entries := entries.modify b (·.push p)
+      else
+        bucketIdx := bucketIdx.insert hash modIdxs.size
+        modIdxs := modIdxs.push #[modIdx]
+        entries := entries.push #[p]
+  return { numMods := mods.size, bucketIdx, modIdxs, entries }
 
 /--
-Variant of `setImportedEntries` for `irBaseExts` that leaves `importedEntries` empty for extensions
-without entries in `mods`, which `getModuleIREntries` accounts for.
+Returns the entries of extension `ext` per module, or `none` if there are none in any module.
 -/
-private def setImportedIREntries (states : Array EnvExtensionState) (mods : Array ModuleData) :
+private def ImportedEntriesIndex.get? (idx : ImportedEntriesIndex) (ext : Name) :
+    Option (Array (Array EnvExtensionEntry)) := Id.run do
+  let some b := idx.bucketIdx[ext.hash]? | return none
+  let modIdxs := idx.modIdxs[b]!
+  let entries := idx.entries[b]!
+  let mut r := #[]
+  for h : i in *...entries.size do
+    let (name, es) := entries[i]
+    if name == ext then
+      if r.isEmpty then
+        r := .replicate idx.numMods #[]
+      r := r.set! modIdxs[i]! es
+  return if r.isEmpty then none else some r
+
+/--
+Sets the imported entries of the extensions starting at `startingAt` to thunks gathering them from
+`idx`. Without entries in any module, the result is `noEntries`.
+-/
+private def setImportedEntries (states : Array EnvExtensionState) (idx : ImportedEntriesIndex)
+    (noEntries : Array (Array EnvExtensionEntry)) (startingAt : Nat := 0) :
     IO (Array EnvExtensionState) := do
   let mut states := states
   let extDescrs ← persistentEnvExtensionsRef.get
-  let extNameIdx ← mkExtNameMap 0
-  for h : modIdx in *...mods.size do
-    let mod := mods[modIdx]
-    for (extName, entries) in mod.entries do
-      if let some entryIdx := extNameIdx[extName]? then
-        -- safety: as in `modifyState`
-        states := unsafe extDescrs[entryIdx]!.toEnvExtension.modifyStateImpl states fun s =>
-          let importedEntries :=
-            if s.importedEntries.isEmpty then .replicate mods.size #[] else s.importedEntries
-          { s with importedEntries := importedEntries.set! modIdx entries }
+  for extDescr in extDescrs[startingAt...*] do
+    let name := extDescr.name
+    -- safety: as in `modifyState`
+    states := unsafe extDescr.toEnvExtension.modifyStateImpl states fun s =>
+      { s with lazyImportedEntries := Thunk.mk fun _ => idx.get? name |>.getD noEntries }
   return states
 
 /--
@@ -2394,7 +2461,8 @@ private def ensureExtensionsArraySize (env : Environment) : IO Environment := do
   let extGens ← EnvExtension.ensureGensArraySize env.base.private.extGens
   return env.modifyCheckedAsync ({ · with extensions := exts, extGens })
 
-private partial def finalizePersistentExtensions (env : Environment) (mods : Array ModuleData) (opts : Options) : IO Environment := do
+private partial def finalizePersistentExtensions (env : Environment) (idx : ImportedEntriesIndex)
+    (noEntries : Array (Array EnvExtensionEntry)) (opts : Options) : IO Environment := do
   loop 0 env
 where
   loop (i : Nat) (env : Environment) : IO Environment := do
@@ -2407,7 +2475,7 @@ where
       let s := extDescr.toEnvExtension.getState (asyncMode := .sync) env
       let prevSize := (← persistentEnvExtensionsRef.get).size
       let prevAttrSize ← getNumBuiltinAttributes
-      let newState ← extDescr.addImportedFn s.importedEntries { env := env, opts := opts }
+      let newState ← extDescr.addImportedLazyFn s.lazyImportedEntries { env := env, opts := opts }
       -- unlogged: nothing has been recorded against this environment yet
       let mut env := extDescr.toEnvExtension.setState (asyncMode := .sync) (log := .unlogged) env
         { s with state := newState }
@@ -2420,8 +2488,9 @@ where
       if (← persistentEnvExtensionsRef.get).size > prevSize || (← getNumBuiltinAttributes) > prevAttrSize then
         -- This branch is executed when `pExtDescrs[i]` is the extension associated with the `init` attribute, and
         -- a user-defined persistent extension is imported.
-        -- Thus, we invoke `setImportedEntries` to update the array `importedEntries` with the entries for the new extensions.
-        env := env.setCheckedSync { env.base.private with extensions := (← setImportedEntries env.base.private.extensions mods prevSize) }
+        -- Thus, we invoke `setImportedEntries` to set the imported entries of the new extensions.
+        env := env.setCheckedSync { env.base.private with
+          extensions := (← setImportedEntries env.base.private.extensions idx noEntries prevSize) }
         -- See comment at `updateEnvAttributesRef`
         env ← updateEnvAttributes env
       loop (i + 1) env
@@ -2941,16 +3010,21 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
     }
   }
   let publicBase := { privateBase with constants := { map₁ := publicImported }, header.regions := #[] }
-  let extensions ← setImportedEntries privateBase.extensions moduleData
+  let entriesIdx := ImportedEntriesIndex.build moduleData
+  -- shared by all extensions without imported entries
+  let noEntries := .replicate moduleData.size #[]
+  let extensions ← setImportedEntries privateBase.extensions entriesIdx noEntries
   -- fall back to basic data when not in server
   let serverData := modules.mapIdx (fun idx mod => mod.serverData? level |>.getD moduleData[idx]!)
   -- `serverData?` selects a different part than `mainModule?` only at `.server`: at `.private`,
   -- `importModulesCore` loads every module as `importAll`. Assumes `level` is the `globalLevel`
   -- the modules were loaded with.
   let serverIsMain := level != .server
-  let irBaseExts ← setImportedIREntries privateBase.extensions irData
+  -- `getModuleIREntries` accounts for empty arrays of extensions without IR entries
+  let irBaseExts ← setImportedEntries privateBase.extensions (.build irData) #[]
   let serverBaseExts ←
-    if serverIsMain then pure extensions else setImportedEntries privateBase.extensions serverData
+    if serverIsMain then pure extensions
+    else setImportedEntries privateBase.extensions (.build serverData) noEntries
   let privateBase := { privateBase with extensions, irBaseExts }
   let mut env : Environment := {
     base.private := privateBase
@@ -2973,7 +3047,7 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
        Safety: There are no concurrent accesses to `env` at this point. -/
     env ← unsafe Runtime.markPersistentUnshared env
   if loadExts then
-    env ← finalizePersistentExtensions env moduleData opts
+    env ← finalizePersistentExtensions env entriesIdx noEntries opts
     if leakEnv then
       /- Ensure the final environment including environment extension states is
         marked persistent as documented.

@@ -49,7 +49,9 @@ def SimplePersistentEnvExtension.replayOfFilter (p : σ → α → Bool)
     (newEntries, newEntries.foldl (init := s) addEntryFn)
 
 def registerSimplePersistentEnvExtension {α σ : Type} [Inhabited σ] (descr : SimplePersistentEnvExtensionDescr α σ) : IO (SimplePersistentEnvExtension α σ) :=
-  registerPersistentEnvExtension {
+  -- Neither the state nor, until it is computed, the imported entries are needed at import.
+  registerPersistentEnvExtensionWithLazyImport
+      (addImportedFn := fun as => pure ([], .mk fun _ => descr.addImportedFn as.get)) {
     name            := descr.name,
     mkInitial       := pure ([], .pure (descr.addImportedFn #[])),
     addImportedFn   := fun as => pure ([], .mk fun _ => descr.addImportedFn as),
@@ -277,7 +279,7 @@ def mkMapDeclarationExtension (name : Name := by exact decl_name%)
         let exported := all.filter (fun (n, _) => (env.setExporting true).contains n)
         { exported, server := exported, «private» := all }) :
     IO (MapDeclarationExtension α) :=
-  .mk <$> registerPersistentEnvExtension {
+  .mk <$> registerPersistentEnvExtensionWithLazyImport (addImportedFn := fun _ => pure {}) {
     name            := name,
     logWrites       := logWrites,
     mkInitial       := pure {}

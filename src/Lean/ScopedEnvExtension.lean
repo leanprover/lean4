@@ -461,7 +461,8 @@ def registerSimpleScopedEnvExtensionWithSummaries {ι : Type}
           (none, #[])
         else
           ((unsafe unsafeCast summary? : Option ι), a) }
-  let _ : PersistentEnvExtension ι Unit Unit ← registerPersistentEnvExtension {
+  let _ : PersistentEnvExtension ι Unit Unit ←
+      registerPersistentEnvExtensionWithLazyImport (addImportedFn := fun _ => pure ()) {
     name := summaryName
     mkInitial := pure ()
     addImportedFn := fun _ => pure ()

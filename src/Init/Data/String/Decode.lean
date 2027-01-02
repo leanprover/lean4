@@ -1585,6 +1585,28 @@ public theorem isUTF8FirstByte_getElem_zero_utf8EncodeChar {c : Char} :
     ((String.utf8EncodeChar c)[0]'(by simp [c.utf8Size_pos])).IsUTF8FirstByte := by
   simp
 
+public theorem isUTF8ContinuationByte_eq_false_of_isUTF8FirstByte {c : UInt8} (h : c.IsUTF8FirstByte) :
+    c.isUTF8ContinuationByte = false := by
+  rw [isUTF8FirstByte_iff_parseFirstByte_ne_invalid] at h
+  exact Bool.eq_false_iff.2 fun hc => h (parseFirstByte_eq_invalid_of_isUTF8ContinuationByte hc)
+
+@[simp]
+public theorem isUTF8ContinuationByte_getElem_utf8EncodeChar {c : Char} {i : Nat}
+    {hi : i < (String.utf8EncodeChar c).length} :
+    (String.utf8EncodeChar c)[i].isUTF8ContinuationByte = true ↔ i ≠ 0 := by
+  obtain (rfl|hi₀) := Nat.eq_zero_or_pos i
+  · simp [isUTF8ContinuationByte_eq_false_of_isUTF8FirstByte isUTF8FirstByte_getElem_zero_utf8EncodeChar]
+  · simp only [ne_eq, Nat.ne_of_lt' hi₀, not_false_eq_true, iff_true]
+    simp only [String.length_utf8EncodeChar] at hi
+    match h : c.utf8Size, c.utf8Size_pos, c.utf8Size_le_four, i, hi₀, hi with
+    | 1, _, _, 1, _, _ => contradiction
+    | 2, _, _, 1, _, _ => exact isUTF8ContinuationByte_getElem_utf8EncodeChar_one_of_utf8Size_eq_two h
+    | 3, _, _, 1, _, _ => exact isUTF8ContinuationByte_getElem_utf8EncodeChar_one_of_utf8Size_eq_three h
+    | 3, _, _, 2, _, _ => exact isUTF8ContinuationByte_getElem_utf8EncodeChar_two_of_utf8Size_eq_three h
+    | 4, _, _, 1, _, _ => exact isUTF8ContinuationByte_getElem_utf8EncodeChar_one_of_utf8Size_eq_four h
+    | 4, _, _, 2, _, _ => exact isUTF8ContinuationByte_getElem_utf8EncodeChar_two_of_utf8Size_eq_four h
+    | 4, _, _, 3, _, _ => exact isUTF8ContinuationByte_getElem_utf8EncodeChar_three_of_utf8Size_eq_four h
+
 @[expose, inline]
 public def utf8ByteSize (c : UInt8) (_h : c.IsUTF8FirstByte) : Nat :=
   if c &&& 0x80 = 0 then

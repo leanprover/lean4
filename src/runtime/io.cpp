@@ -1528,12 +1528,69 @@ extern "C" LEAN_EXPORT obj_res lean_io_current_dir() {
 // =======================================
 // ST ref primitives
 
+static std::vector<lean_object *> * g_init_refs = new std::vector<lean_object *>();
+static bool g_record_init_refs = false;
+
+/* Makes this process record the reference cells that its initialization creates, for
+   `lean_request_snapshot_globals`. Must be called before the initialization. */
+extern "C" LEAN_EXPORT void lean_request_record_init_refs() {
+    g_record_init_refs = true;
+}
+static inline atomic<object*> * mt_ref_val_addr(object * o);
 
 extern "C" LEAN_EXPORT obj_res lean_st_mk_ref(obj_arg a) {
     lean_ref_object * o = (lean_ref_object*)lean_alloc_small_object(sizeof(lean_ref_object));
     lean_set_st_header((lean_object*)o, LeanRef, 0);
     o->m_value = a;
+    if (LEAN_UNLIKELY(g_record_init_refs) && g_initializing) {
+        // a candidate for a global cell, see `lean_request_snapshot_globals`
+        lean_inc((lean_object*)o);
+        g_init_refs->push_back((lean_object*)o);
+    }
     return (lean_object*)o;
+}
+
+/* Snapshot and restore of the global reference cells of a build worker.
+
+   The global mutable state of Lean code lives in reference cells that `builtin_initialize`
+   declarations create while the process starts. A build worker records their values before its
+   first request. Each request then runs the initializers of its imports itself, as a process
+   does; these add to the builtin tables, that is, they write to the recorded cells. When the
+   request ends, the worker puts the recorded values back, so that the next request starts from
+   the state of a fresh process. Cells that initializers of imported modules create are objects
+   of the request and go away with its heap. */
+struct global_ref_snapshot { object * m_ref; object * m_value; };
+static std::vector<global_ref_snapshot> * g_global_refs = nullptr;
+
+/* requestSnapshotGlobals : BaseIO Unit */
+extern "C" LEAN_EXPORT obj_res lean_request_snapshot_globals() {
+    if (g_global_refs) return box(0);
+    if (!g_record_init_refs)
+        lean_internal_panic("the reference cells of the initialization were not recorded");
+    g_global_refs = new std::vector<global_ref_snapshot>();
+    for (object * ref : *g_init_refs) {
+        // a cell that is not reachable from a global constant was a temporary of some initializer
+        if (!lean_is_persistent(ref)) { lean_dec(ref); continue; }
+        object * v = mt_ref_val_addr(ref)->load();
+        if (!v) continue;
+        if (!lean_is_scalar(v)) lean_inc(v);
+        g_global_refs->push_back({ref, v});
+    }
+    g_init_refs->clear();
+    return box(0);
+}
+
+/* Puts the recorded values back. No thread may run code of a request. */
+extern "C" LEAN_EXPORT void lean_request_restore_globals() {
+    if (!g_global_refs) return;
+    for (global_ref_snapshot const & s : *g_global_refs) {
+        atomic<object *> * addr = mt_ref_val_addr(s.m_ref);
+        if (addr->load(std::memory_order_relaxed) == s.m_value) continue;
+        // The current value is an object of the request, or was replaced by one: it is not
+        // released. The cell owns a reference to its value again.
+        if (!lean_is_scalar(s.m_value)) lean_inc(s.m_value);
+        addr->store(s.m_value);
+    }
 }
 
 static inline atomic<object*> * mt_ref_val_addr(object * o) {

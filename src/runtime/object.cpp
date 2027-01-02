@@ -1024,6 +1024,7 @@ static void return_idle_memory() {
 #endif
 }
 
+extern "C" void lean_request_restore_globals();
 static std::atomic<size_t> g_request_generation(0);
 static void request_wake_idle_workers();
 // constructed on first use: other translation units register from their static initializers
@@ -1076,6 +1077,7 @@ static void request_release(lean_request * r) {
     }
     // back to the state of a fresh process, while the objects of the request still exist
     for (void (*reset)() : request_resets()) reset();
+    lean_request_restore_globals();
 #ifdef LEAN_REQUEST_HEAPS
     if (r->m_debug)
         mi_heap_visit_blocks(r->m_heap, true, request_debug_poison, nullptr);

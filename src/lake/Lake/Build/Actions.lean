@@ -8,6 +8,7 @@ module
 prelude
 public import Lake.Util.Log
 import Lake.Util.Proc
+import Lake.Build.BuildSession
 import Lake.Util.FilePath
 import Lake.Util.IO
 import Lake.Util.Url
@@ -68,12 +69,16 @@ public def compileLeanModule
   args := args ++ #["--setup", setupFile.toString]
   args := args.push "--json"
   withLogErrorPos do
+  -- the build steps of one Lake process form a build session
+  let sessionEnv ← match (← getBuildSessionEnv.toBaseIO) with
+    | .ok env => pure env
+    | .error err => error s!"failed to create a build session: {err}"
   let out ← rawProc {
     args
     cmd := lean.toString
     env := #[
-      ("LEAN_PATH", leanPath.toString)
-    ]
+      ("LEAN_PATH", some leanPath.toString)
+    ] ++ sessionEnv
   }
   let outLogPos ← getLogPos
   unless out.stdout.isEmpty do

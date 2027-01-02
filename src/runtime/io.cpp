@@ -121,47 +121,62 @@ extern "C" obj_res lean_stream_of_handle(obj_arg h);
 static object * g_stream_stdin  = nullptr;
 static object * g_stream_stdout = nullptr;
 static object * g_stream_stderr = nullptr;
-MK_THREAD_LOCAL_GET(object_ref, get_stream_current_stdin,  g_stream_stdin);
-MK_THREAD_LOCAL_GET(object_ref, get_stream_current_stdout, g_stream_stdout);
-MK_THREAD_LOCAL_GET(object_ref, get_stream_current_stderr, g_stream_stderr);
+/* The stream that a thread set for itself, if any. A thread without one uses the default stream
+   of the process at each use and keeps no reference to it, so that the default can be an object
+   of a build worker request. */
+MK_THREAD_LOCAL_GET(object_ref, get_stream_current_stdin,  box(0));
+MK_THREAD_LOCAL_GET(object_ref, get_stream_current_stdout, box(0));
+MK_THREAD_LOCAL_GET(object_ref, get_stream_current_stderr, box(0));
+
+static obj_res get_stream(object_ref & x, object * def) {
+    // `box(0)` stands for no stream
+    object * r = lean_is_scalar(x.raw()) ? def : x.raw();
+    lean_inc(r);
+    return r;
+}
+
+static obj_res get_set_stream(object_ref & x, object * def, obj_arg h) {
+    object * r = x.steal();
+    if (lean_is_scalar(r)) {
+        r = def;
+        lean_inc(r);
+    }
+    if (h == def) {
+        lean_dec(h);
+    } else {
+        x = object_ref(h);
+    }
+    return r;
+}
 
 /* getStdin : BaseIO FS.Stream */
 extern "C" LEAN_EXPORT obj_res lean_get_stdin() {
-    return get_stream_current_stdin().to_obj_arg();
+    return get_stream(get_stream_current_stdin(), g_stream_stdin);
 }
 
 /* getStdout : BaseIO FS.Stream */
 extern "C" LEAN_EXPORT obj_res lean_get_stdout() {
-    return get_stream_current_stdout().to_obj_arg();
+    return get_stream(get_stream_current_stdout(), g_stream_stdout);
 }
 
 /* getStderr : BaseIO FS.Stream */
 extern "C" LEAN_EXPORT obj_res lean_get_stderr() {
-    return get_stream_current_stderr().to_obj_arg();
+    return get_stream(get_stream_current_stderr(), g_stream_stderr);
 }
 
 /* setStdin  : FS.Stream -> BaseIO FS.Stream */
 extern "C" LEAN_EXPORT obj_res lean_get_set_stdin(obj_arg h) {
-    object_ref & x = get_stream_current_stdin();
-    object * r = x.steal();
-    x = object_ref(h);
-    return r;
+    return get_set_stream(get_stream_current_stdin(), g_stream_stdin, h);
 }
 
 /* setStdout  : FS.Stream -> BaseIO FS.Stream */
 extern "C" LEAN_EXPORT obj_res lean_get_set_stdout(obj_arg h) {
-    object_ref & x = get_stream_current_stdout();
-    object * r = x.steal();
-    x = object_ref(h);
-    return r;
+    return get_set_stream(get_stream_current_stdout(), g_stream_stdout, h);
 }
 
 /* setStderr  : FS.Stream -> BaseIO FS.Stream */
 extern "C" LEAN_EXPORT obj_res lean_get_set_stderr(obj_arg h) {
-    object_ref & x = get_stream_current_stderr();
-    object * r = x.steal();
-    x = object_ref(h);
-    return r;
+    return get_set_stream(get_stream_current_stderr(), g_stream_stderr, h);
 }
 
 /* Sets the stdin and stdout streams that threads start with. Threads read these when they first use

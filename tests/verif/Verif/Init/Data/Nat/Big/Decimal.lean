@@ -5,7 +5,7 @@ import all Init.Data.ByteArray.Extra
 import all Init.Data.ByteArray.Wide
 import all Init.Data.UInt.Log2
 import all Init.Data.Fin.Log2
-public import Verif.Init.Data.Nat.Big.Algo
+public import Verif.Init.Data.Nat.Big.Pow
 
 /-! Correctness of decimal conversion. -/
 
@@ -570,7 +570,7 @@ public theorem decimalPows_spec (n fuel : Nat) (acc : Array BigNat) (hne : 0 < a
         rw [Array.back!, getElem!_pos acc _ (by omega)]
       obtain ⟨hv, hn⟩ := hacc (acc.size - 1) (by omega)
       rw [← hb] at hv hn
-      obtain ⟨mv, mn⟩ := val_mul acc.back! acc.back! hn hn hok1
+      obtain ⟨mv, mn⟩ := mul_spec acc.back! acc.back! hn hn hok1
       intro j hj
       rw [Array.size_push] at hj
       rw [Array.getElem_push]
@@ -600,7 +600,7 @@ public theorem decimalPows_ok (n fuel : Nat) (acc : Array BigNat) (hne : 0 < acc
       rw [← hb] at hv hn
       have hok1 := mul_ok acc.back! acc.back! hn hn (by omega)
       refine ⟨hok1, ih _ (by simp) ?_⟩
-      obtain ⟨mv, mn⟩ := val_mul acc.back! acc.back! hn hn hok1
+      obtain ⟨mv, mn⟩ := mul_spec acc.back! acc.back! hn hn hok1
       intro j hj
       rw [Array.size_push] at hj
       rw [Array.getElem_push]
@@ -735,7 +735,7 @@ public theorem parsePows_spec (len fuel : Nat) (acc : Array BigNat) (hne : 0 < a
         rw [Array.back!, getElem!_pos acc _ (by omega)]
       obtain ⟨hv, hn⟩ := hacc (acc.size - 1) (by omega)
       rw [← hb] at hv hn
-      obtain ⟨mv, mn⟩ := val_mul acc.back! acc.back! hn hn hok1
+      obtain ⟨mv, mn⟩ := mul_spec acc.back! acc.back! hn hn hok1
       intro j hj
       rw [Array.size_push] at hj
       rw [Array.getElem_push]
@@ -765,7 +765,7 @@ public theorem parsePows_ok (len fuel : Nat) (acc : Array BigNat) (hne : 0 < acc
       rw [← hb] at hv hn
       have hok1 := mul_ok acc.back! acc.back! hn hn (by omega)
       refine ⟨hok1, ih _ (by simp) ?_⟩
-      obtain ⟨mv, mn⟩ := val_mul acc.back! acc.back! hn hn hok1
+      obtain ⟨mv, mn⟩ := mul_spec acc.back! acc.back! hn hn hok1
       intro j hj
       rw [Array.size_push] at hj
       rw [Array.getElem_push]
@@ -782,7 +782,7 @@ public theorem parsePows_ok (len fuel : Nat) (acc : Array BigNat) (hne : 0 < acc
 /-- The product of normalized numbers has at most the sum of their digit counts. -/
 public theorem n_mul_le (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hok : (mul a b).ok) :
     (mul a b).get.n ≤ a.n + b.n := by
-  obtain ⟨v, nm⟩ := val_mul a b ha hb hok
+  obtain ⟨v, nm⟩ := mul_spec a b ha hb hok
   refine (mul a b).get.n_le_of_val_lt nm _ ?_
   rw [v, Nat.mul_add, Nat.pow_add]
   exact Nat.mul_lt_mul_of_lt_of_le a.val_lt (Nat.le_of_lt b.val_lt) (Nat.two_pow_pos _)
@@ -815,8 +815,8 @@ public theorem ofDigitsRec_spec (pows : Array BigNat) (hp : PowsInv pows) (b : B
         split
         · simp only [Res.bind_get, Res.bind_ok]
           intro ⟨hok4, hok5⟩
-          obtain ⟨mv, mn⟩ := val_mul x pows[i] hn pn hok4
-          obtain ⟨av, an⟩ := val_add _ y hok5
+          obtain ⟨mv, mn⟩ := mul_spec x pows[i] hn pn hok4
+          obtain ⟨av, an⟩ := add_spec _ y hok5
           refine ⟨?_, an⟩
           rw [av, mv, hv, lv, pv]
           conv => rhs; rw [show len = (len - 9 * 2 ^ i) + 9 * 2 ^ i by omega]

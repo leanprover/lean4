@@ -2204,7 +2204,8 @@ def readModuleData (fname : @& System.FilePath) : IO (ModuleData × CompactedReg
 /--
   Free compacted regions of imports. Requires `env.header.importsPermanent = false`.
   No live references to imported objects may remain. In particular, `env` should be the last
-  reference to any `Environment` derived from these imports. -/
+  reference to any `Environment` derived from these imports. See `CompactedRegion.freeAll` for the
+  regions that stay mapped. -/
 @[noinline, export lean_environment_free_regions]
 unsafe def Environment.freeRegions (env : Environment) : IO Unit :=
   /-
@@ -2222,7 +2223,7 @@ unsafe def Environment.freeRegions (env : Environment) : IO Unit :=
     ```
 
     TODO: statically check for this. -/
-  env.header.regions.forM CompactedRegion.free
+  CompactedRegion.freeAll env.header.regions
 
 def OLeanLevel.adjustFileName (base : System.FilePath) : OLeanLevel → System.FilePath
   | .exported => base

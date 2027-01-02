@@ -29,3 +29,29 @@ def rssMB? : IO (Option Nat) := do
   -- 100 leaked copies of `big` take 800 MB; the AddressSanitizer quarantine alone can hold 256 MB
   if r1 > r0 + 400 then
     throw <| IO.userError s!"100 dedicated tasks grew the resident set from {r0} MB to {r1} MB"
+
+/-!
+The release of the caches can run code that registers new data of the thread. In this test, the
+release of the promise `cached` installs a `stdout` stream that refers to another promise. The thread
+must also release this stream, so the task of the other promise finishes.
+-/
+
+@[noinline] unsafe def cached : IO.Promise Unit := unsafeBaseIO IO.Promise.new
+
+@[noinline] def install (_ : Option Unit) : BaseIO (Task (Option Unit)) := do
+  let p ← IO.Promise.new
+  discard <| IO.setStdout { (← IO.getStdout) with flush := p.resolve () }
+  return p.result?
+
+@[noinline] unsafe def worker : BaseIO (Task (Task (Option Unit))) := do
+  discard IO.getStdout
+  BaseIO.mapTask install cached.result? (sync := true)
+
+/-- info: true -/
+#guard_msgs in
+#eval show IO Unit from do
+  let t ← BaseIO.asTask (prio := .dedicated) worker
+  let released ← IO.wait (← IO.wait t)
+  for _ in [0:100] do
+    unless (← IO.hasFinished released) do IO.sleep 50
+  IO.println (← IO.hasFinished released)

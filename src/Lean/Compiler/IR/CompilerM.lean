@@ -101,11 +101,9 @@ builtin_initialize declMapExt : SimplePersistentEnvExtension Decl DeclMap ←
             return d
           -- Bodies of imported IR decls are not relevant for codegen, only interpretation
           match d with
-          | .fdecl f xs ty b info =>
-            if let some (.str _ s) := getExportNameFor? env f then
-              return .extern f xs ty { entries := [.standard `all s] }
-            else
-              return .extern f xs ty { entries := [.opaque] }
+          -- Not even an exported function becomes an `extern` with a C name: a call of a C function
+          -- omits the erased arguments, but a compiled Lean function has parameters for them.
+          | .fdecl f xs ty b info => return .extern f xs ty { entries := [.opaque] }
           | d => some d
       else entries
     -- Written to on codegen environment branch but accessed from other elaboration branches when
@@ -216,6 +214,18 @@ private def findInterpDeclIn (env : @& Environment) (mod : @& Name) (declName : 
   match env.getModuleIdx? mod with
   | some modIdx => (findInterpDeclAt env (some modIdx) declName).map (·, modIdx.toNat + 1)
   | none => (findInterpDeclAt env none declName).map (·, 0)
+
+set_option compiler.exportBorrowAnnotation true in
+/--
+Whether the lookup of `declName` waits for other threads. The declarations of the current module are
+known only after all previous environment branches are checked. `mod` is as in `findInterpDeclIn`, or
+anonymous.
+-/
+@[export lean_ir_lookup_waits]
+private def lookupWaits (env : @& Environment) (mod declName : @& Name) : BaseIO Bool := do
+  if (← IO.hasFinished env.checked) then return false
+  let modIdx? := if mod.isAnonymous then env.getModuleIdxFor? declName else env.getModuleIdx? mod
+  return modIdx?.isNone
 
 set_option compiler.exportBorrowAnnotation true in
 /-- Finds the boxed version of a declaration of the given module, if any. -/

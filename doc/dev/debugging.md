@@ -18,7 +18,7 @@ Notable trace classes:
   ```
 * `Meta.synthInstance`: typeclass resolution
 * `Meta.isDefEq`: unification
-* `interpreter`: full execution trace of the interpreter. Only available in debug builds.
+* `compiler.bytecode`: the bytecode of each compiled function, as the interpreter executes it
 
 In pure contexts or when execution is aborted before the messages are finally printed, one can instead use the term `dbg_trace "msg with {interpolations}"; val` (`;` can also be replaced by a newline), which will print the message to stderr before evaluating `val`. `dbgTraceVal val` can be used as a shorthand for `dbg_trace "{val}"; val`.
 Note that if the return value is not actually used, the trace code is silently dropped as well.

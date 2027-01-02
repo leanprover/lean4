@@ -126,6 +126,10 @@ void set_max_memory(size_t max) {
     g_max_memory = max;
 }
 
+bool has_max_memory() {
+    return g_max_memory != 0;
+}
+
 extern "C" LEAN_EXPORT lean_obj_res lean_internal_set_max_memory(size_t max) {
     set_max_memory(max);
     return lean_box(0);

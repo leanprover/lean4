@@ -18,9 +18,12 @@ namespace lean {
 extern "C" object* initialize_Init(uint8_t);
 extern "C" object* initialize_Std(uint8_t);
 extern "C" object* initialize_Lean(uint8_t);
+extern "C" object* initialize_Lean_Compiler_Bytecode_Loop(uint8_t);
+extern "C" object* initialize_Lean_Compiler_Bytecode_Lower(uint8_t);
 extern "C" object* initialize_Lean_Compiler_ExportAttr(uint8_t);
 extern "C" object* initialize_Lean_Compiler_IR_CompilerM(uint8_t);
 extern "C" object* initialize_Lean_Compiler_IR_EmitLLVM(uint8_t);
+extern "C" object* initialize_Lean_Compiler_IR_EvalConst(uint8_t);
 extern "C" object* initialize_Lean_Compiler_IR_Format(uint8_t);
 extern "C" object* initialize_Lean_Compiler_InitAttr(uint8_t);
 extern "C" object* initialize_Lean_Compiler_ModPkgExt(uint8_t);
@@ -51,9 +54,12 @@ static bool g_initialized = false;
    Only sound for a binary that never elaborates Lean source; see `initialize_minimal` in
    `src/initialize/CMakeLists.txt`. */
 static void initialize_minimal_core(uint8_t builtin) {
+    consume_io_result(initialize_Lean_Compiler_Bytecode_Loop(builtin));
+    consume_io_result(initialize_Lean_Compiler_Bytecode_Lower(builtin));
     consume_io_result(initialize_Lean_Compiler_ExportAttr(builtin));
     consume_io_result(initialize_Lean_Compiler_IR_CompilerM(builtin));
     consume_io_result(initialize_Lean_Compiler_IR_EmitLLVM(builtin));
+    consume_io_result(initialize_Lean_Compiler_IR_EvalConst(builtin));
     consume_io_result(initialize_Lean_Compiler_IR_Format(builtin));
     consume_io_result(initialize_Lean_Compiler_InitAttr(builtin));
     consume_io_result(initialize_Lean_Compiler_ModPkgExt(builtin));

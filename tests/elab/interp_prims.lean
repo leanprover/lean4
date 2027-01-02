@@ -1,6 +1,6 @@
 /-!
-Tests the `USize`, `UInt64` and `Array.uget`/`uset` primitives that the IR interpreter evaluates
-in place instead of calling their boxed native wrappers: wrap-around, division by zero, shift
+Tests the `USize`, `UInt64` and `Array.uget`/`uset` primitives in the
+interpreter: wrap-around, division by zero, shift
 amounts at least the bit width, big `Nat` conversions, and the borrow/ownership of array arguments.
 -/
 

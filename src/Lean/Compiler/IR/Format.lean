@@ -96,25 +96,6 @@ def formatAlt (fmt : FnBody → Format) (indent : Nat) : Alt → Format
 def formatParams (ps : Array Param) : Format :=
   formatArray ps
 
-def formatFnBodyHead : FnBody → Format
-  | FnBody.vdecl x ty e _      => "let " ++ format x ++ " : " ++ format ty ++ " := " ++ format e
-  | FnBody.jdecl j xs _ _      => format j ++ formatParams xs ++ " := ..."
-  | FnBody.set x i y _         => "set " ++ format x ++ "[" ++ format i ++ "] := " ++ format y
-  | FnBody.uset x i y _        => "uset " ++ format x ++ "[" ++ format i ++ "] := " ++ format y
-  | FnBody.sset x i o y ty _   => "sset " ++ format x ++ "[" ++ format i ++ ", " ++ format o ++ "] : " ++ format ty ++ " := " ++ format y
-  | FnBody.setTag x cidx _     => "setTag " ++ format x ++ " := " ++ format cidx
-  | FnBody.inc x n _ _ _       => "inc" ++ (if n != 1 then Format.sbracket (format n) else "") ++ " " ++ format x
-  | FnBody.dec x n _ _ _       => "dec" ++ (if n != 1 then Format.sbracket (format n) else "") ++ " " ++ format x
-  | FnBody.del x _             => "del " ++ format x
-  | FnBody.case _   x _     _  => "case " ++ format x ++ " of ..."
-  | FnBody.jmp j ys            => "jmp " ++ format j ++ formatArray ys
-  | FnBody.ret x               => "ret " ++ format x
-  | FnBody.unreachable         => "⊥"
-
-@[export lean_ir_format_fn_body_head]
-private def formatFnBodyHead' (fn : FnBody) : String :=
-  formatFnBodyHead fn |>.pretty
-
 partial def formatFnBody (fnBody : FnBody) (indent : Nat := 2) : Format :=
   let rec loop : FnBody → Format
     | FnBody.vdecl x ty e b      => "let " ++ format x ++ " : " ++ format ty ++ " := " ++ format e ++ ";" ++ Format.line ++ loop b

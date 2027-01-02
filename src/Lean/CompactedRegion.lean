@@ -62,11 +62,22 @@ subsequent saves will dereference dangling pointers.
 public def Compactor := CompactorSpec.type
 
 /--
-Frees a compacted region and its contents. No live references to the contents may exist at the
+Frees compacted regions and their contents. No live references to the contents may exist at the
 time of invocation.
+
+An interpreted function keeps the callees with which it ran first. If one of these callees lies in
+a region or refers to it, and the function itself lies outside of `regions`, then this region stays
+mapped until the process ends. Regions that refer to each other must therefore be freed by one call.
 -/
-@[extern "lean_compacted_region_free"]
-public unsafe opaque CompactedRegion.free (region : CompactedRegion) : IO Unit
+@[extern "lean_compacted_regions_free"]
+public unsafe opaque CompactedRegion.freeAll (regions : Array CompactedRegion) : IO Unit
+
+/--
+Frees a compacted region and its contents. No live references to the contents may exist at the
+time of invocation. See `CompactedRegion.freeAll` for the regions that stay mapped.
+-/
+public unsafe def CompactedRegion.free (region : CompactedRegion) : IO Unit :=
+  CompactedRegion.freeAll #[region]
 
 /--
 Saves arbitrary data to a compacted region on disk.

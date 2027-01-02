@@ -282,7 +282,7 @@ public:
 
 // A transient, non-owning read context: it walks a just-mapped buffer to fix up its pointers
 // (`read`), then is discarded. The buffer itself is owned by the Lean `CompactedRegion` and freed
-// via `lean_compacted_region_free`, not here, so this class holds no finalizer.
+// via `lean_compacted_regions_free`, not here, so this class holds no finalizer.
 class region_reader {
     size_t m_size;
     // see `object_compactor::m_base_addr`

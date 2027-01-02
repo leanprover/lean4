@@ -1,0 +1,121 @@
+[compiler.bytecode] f
+       0: 2 := nat_mul 0 1
+       6: 3 := nat_add 2 0
+      12: dec 2
+      16: ret 3
+[compiler.bytecode] f._boxed
+       0: 2 := call2 f 0 1
+      10: dec 1
+      14: dec 0
+      18: ret 2
+[compiler.bytecode] g
+       0: 1 := call2 f 0 0
+      10: 2 := movi 3
+      14: 3 := nat_add 1 2
+      20: dec 1
+      24: ret 3
+[compiler.bytecode] g._boxed
+       0: 1 := call1 g 0
+       8: dec 0
+      12: ret 1
+[compiler.bytecode] h
+       0: br_eq 14 0 0
+       6: inc 1
+      10: ret 1
+      14: inc 2
+      18: ret 2
+[compiler.bytecode] h._boxed
+       0: 3 := unbox8 0
+       4: 4 := call3 h 3 1 2
+      14: dec 2
+      18: dec 1
+      22: ret 4
+[compiler.bytecode] join._closed_0
+       0: 0 := movk 1
+       6: inc_ref 0
+      10: ret 0
+[compiler.bytecode] join
+       0: 3 := movi 1
+       4: 4 := nat_dec_eq 2 3
+      10: br_eq 90 4 1
+      16: 5 := movi 3
+      20: 6 := nat_sub 2 5
+      26: dec 2
+      30: inc 1
+      34: 8 := mov 1
+      38: 7 := site_call missing 8 1
+      52: inc 7
+      56: 8 := ncall1 Nat.reprFast 7
+      62: dec 7
+      66: inc 8
+      70: 9 := ncall2 String.append 0 8
+      78: dec_ref 8
+      82: jmp_mov2 0 0 2 9 6
+      90: dec 2
+      94: dec 1
+      98: 5 := ldconst join._closed_0
+     108: inc 5
+     112: 6 := ncall2 String.append 0 5
+     120: ret 6
+[compiler.bytecode] closure
+       0: tailcall f
+[compiler.bytecode] closure._boxed
+       0: 2 := call2 closure 0 1
+      10: dec 1
+      14: dec 0
+      18: ret 2
+[compiler.bytecode] first
+       0: inc 0
+       4: inc 1
+       8: 2 := ncall2 Nat.gcd 0 1
+      16: ret 2
+[compiler.bytecode] first._boxed
+       0: 2 := call2 first 0 1
+      10: dec 1
+      14: dec 0
+      18: ret 2
+[compiler.bytecode] second._closed_0
+       0: 0 := alloc_closure 2 0 Nat.gcd._boxed
+      10: ret 0
+[compiler.bytecode] second
+       0: 0 := ldconst second._closed_0
+      10: inc_ref 0
+      14: ret 0
+   0: 2 := reset 1 9
+   6: 3 := reuse_n 2 3 9 300
+  14: store64 3 0 8
+  20: store64 3 0 16
+  26: store64 3 0 24
+  32: store64 3 0 32
+  38: store64 3 0 40
+  44: store64 3 0 48
+  50: store64 3 0 56
+  56: store64 3 0 64
+  62: store64 3 0 72
+  68: 4 := alloc_ctor 4 9 300
+  76: store64 4 0 8
+  82: store64 4 0 16
+  88: store64 4 0 24
+  94: store64 4 0 32
+ 100: store64 4 0 40
+ 106: store64 4 0 48
+ 112: store64 4 0 56
+ 118: store64 4 0 64
+ 124: store64 4 0 72
+ 130: 6 := mov 0
+ 134: 7 := mov 0
+ 138: 8 := mov 0
+ 142: 9 := mov 0
+ 146: 10 := mov 0
+ 150: 11 := mov 0
+ 154: 5 := apply_n 0 6 6
+ 166: 7 := mov 0
+ 170: 6 := site_call unknown 7 1
+ 184: 8 := mov 0
+ 188: 7 := site_call pap unknown 8 1
+ 202: 8 := load32 3 84
+ 208: store32 3 8 84
+ 214: set_tag 3 7
+ 218: inc_n 3 255
+ 222: inc_n 3 45
+ 226: ret 3

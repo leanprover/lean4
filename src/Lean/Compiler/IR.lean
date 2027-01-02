@@ -16,6 +16,9 @@ public import Lean.Compiler.IR.Sorry
 public import Lean.Compiler.IR.ToIR
 public import Lean.Compiler.IR.ToIRType
 public import Lean.Compiler.IR.Meta
+public import Lean.Compiler.IR.Machine
+public import Lean.Compiler.IR.EvalConst
+import Lean.Compiler.Bytecode.Format
 
 -- The following imports are not required by the compiler. They are here to ensure that there
 -- are no orphaned modules.
@@ -34,6 +37,7 @@ def compile (decls : Array Decl) : CompilerM (Array Decl) := do
   logDecls `result decls
   addDecls decls
   inferMeta decls
+  Compiler.Bytecode.Format.traceDecls decls
   return decls
 
 builtin_initialize

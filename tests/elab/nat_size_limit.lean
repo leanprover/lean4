@@ -51,3 +51,8 @@ def shiftBig : Nat := 1 <<< 200
 /-- error: (kernel) the kernel refused a `Nat` numeral because its size exceeds the maximum; increase the LEAN_NAT_MAX_SIZE environment variable to allow it -/
 #guard_msgs in
 def bigLit : Nat := 340282366920938463463374607431768211456   -- 2^128
+
+-- `Expr.toPolyC_k` replaces the base of a numeral power by its balanced residue before taking the
+-- power. With the Euclidean residue `2 ^ 64 - 1`, the cube would exceed the limit.
+example : ((Lean.Grind.CommRing.Expr.pow (.intCast (-1)) 3).toPolyC_k 18446744073709551616).beq'
+    (.num 18446744073709551615) = true := by decide +kernel

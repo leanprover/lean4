@@ -1,0 +1,61 @@
+--- src/Lean/Compiler/LCNF/SimpleGroundExpr.lean
++++ Passes/SimpleGroundExpr.lean
+@@ -5,10 +5,9 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.CompilerM
+-public import Lean.Compiler.LCNF.PassManager
++public import Verif.VerifiedLcnfImpure.Base.PassManager
+ import Init.While
++import all Lean.Compiler.LCNF.Basic
+ 
+ /-!
+ This module contains logic for detecting simple ground expressions that can be extracted into
+@@ -19,6 +18,8 @@
+ declaration.
+ -/
+ 
++@[expose] public section
++
+ namespace Lean.Compiler.LCNF
+ 
+ open ImpureType
+@@ -86,7 +87,7 @@
+   revNames : List Name := []
+   deriving Inhabited
+ 
+-builtin_initialize simpleGroundDeclExt : EnvExtension SimpleGroundExtState ←
++initialize simpleGroundDeclExt : EnvExtension SimpleGroundExtState ←
+   registerEnvExtension (pure {}) (asyncMode := .sync)
+     (replay? := some fun oldState newState _ s =>
+       let newNames := takeNewEntries newState.revNames oldState.revNames
+@@ -159,7 +160,7 @@
+ structure DetectState where
+   groundMap : Std.HashMap FVarId SimpleGroundValue := {}
+ 
+-abbrev DetectM := StateRefT DetectState $ OptionT CompilerM
++abbrev DetectM := StateT DetectState $ OptionT CompilerM
+ 
+ /--
+ Attempt to compile `code` into a `SimpleGroundExpr`. If `code` is not compileable return `none`.
+@@ -415,7 +416,10 @@
+ def Decl.detectSimpleGround (d : Decl .impure) : CompilerM Unit := do
+   let .code code := d.value | return ()
+   if d.type.isPossibleRef && d.params.isEmpty then
+-    if let some groundExpr ← compileToSimpleGroundExpr code then
++    let s ← get
++    let groundExpr? ← compileToSimpleGroundExpr code
++    set s
++    if let some groundExpr := groundExpr? then
+       trace[Compiler.simpleGround] m!"Marked {d.name} as simple ground expr"
+       modifyEnv fun env => addSimpleGroundDecl env d.name groundExpr
+ 
+@@ -426,6 +430,4 @@
+     decls.forM Decl.detectSimpleGround
+     return decls
+ 
+-builtin_initialize registerTraceClass `Compiler.simpleGround (inherited := true)
+-
+ end Lean.Compiler.LCNF

@@ -1,0 +1,191 @@
+--- src/Lean/Compiler/LCNF/Internalize.lean
++++ Base/Internalize.lean
+@@ -5,10 +5,10 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.Bind
++public import Verif.VerifiedLcnfImpure.Base.CompilerM
++import all Lean.Compiler.LCNF.Basic
+ 
+-public section
++@[expose] public section
+ 
+ namespace Lean.Compiler.LCNF
+ 
+@@ -17,19 +17,14 @@
+ structure Context where
+   uniqueIdents : Bool := false
+ 
+-abbrev InternalizeM (pu : Purity) := ReaderT Context StateRefT (FVarSubst pu) CompilerM
+-
+-@[inline]
+-def InternalizeM.run (x : InternalizeM pu α) (state : FVarSubst pu) (ctx : Context := {}) :
+-    CompilerM (α × FVarSubst pu) :=
+-  StateRefT'.run (ReaderT.run x ctx) state
++abbrev InternalizeM (pu : Purity) := ReaderT Context (StateT (FVarSubst pu) CompilerM)
+ 
+ @[inline]
+ def InternalizeM.run' (x : InternalizeM pu α) (state : FVarSubst pu) (ctx : Context := {}) :
+     CompilerM α :=
+-  StateRefT'.run' (ReaderT.run x ctx) state
++  StateT.run' (ReaderT.run x ctx) state
+ 
+-private def refreshBinderName (binderName : Name) : InternalizeM pu Name := do
++def refreshBinderName (binderName : Name) : InternalizeM pu Name := do
+   match binderName with
+   | .num p _ =>
+     return .num p (← modifyGetThe CompilerM.State fun s => (s.nextIdx, { s with nextIdx := s.nextIdx + 1 }))
+@@ -50,21 +45,23 @@
+ instance : MonadFVarSubstState (InternalizeM pu) pu where
+   modifySubst := modify
+ 
+-private def mkNewFVarId (fvarId : FVarId) : InternalizeM pu FVarId := do
++def mkNewFVarId (fvarId : FVarId) : InternalizeM pu FVarId := do
+   let fvarId' ← Lean.mkFreshFVarId
+   addFVarSubst fvarId fvarId'
+   return fvarId'
+ 
+-private partial def internalizeExpr (e : Expr) : InternalizeM pu Expr := do
++def internalizeExpr (e : Expr) : InternalizeM pu Expr := do
+   if pu == .impure then
+     -- impure types don't contain fvars
+     return e
+   go e
+ where
+   goApp (e : Expr) : InternalizeM pu Expr := do
+-    match e with
++    match _h : e with
+     | .app f a => return e.updateApp! (← goApp f) (← go a)
+     | _ => go e
++  termination_by (sizeOf e, 1)
++  decreasing_by all_goals (subst_vars; decreasing_tactic)
+ 
+   go (e : Expr) : InternalizeM pu Expr := do
+     if e.hasFVar then
+@@ -88,6 +85,7 @@
+       | .letE .. => unreachable!
+     else
+       return e
++  termination_by (sizeOf e, 0)
+ 
+ def internalizeParam (p : Param pu) : InternalizeM pu (Param pu) := do
+   let binderName ← refreshBinderName p.binderName
+@@ -110,7 +108,7 @@
+ def internalizeArgs (args : Array (Arg pu)) : InternalizeM pu (Array (Arg pu)) :=
+   args.mapM internalizeArg
+ 
+-private partial def internalizeLetValue (e : LetValue pu) : InternalizeM pu (LetValue pu) := do
++def internalizeLetValue (e : LetValue pu) : InternalizeM pu (LetValue pu) := do
+   match e with
+   | .erased | .lit .. => return e
+   | .proj _ _ fvarId _ | .oproj _ fvarId _ | .sproj _ _ fvarId _ | .uproj _ fvarId _ =>
+@@ -154,7 +152,7 @@
+ 
+ mutual
+ 
+-partial def internalizeFunDecl (decl : FunDecl pu) : InternalizeM pu (FunDecl pu) := do
++def internalizeFunDecl (decl : FunDecl pu) : InternalizeM pu (FunDecl pu) := do
+   let type ← internalizeExpr decl.type
+   let binderName ← refreshBinderName decl.binderName
+   let params ← decl.params.mapM internalizeParam
+@@ -163,8 +161,9 @@
+   let decl := ⟨fvarId, binderName, params, type, value⟩
+   modifyLCtx fun lctx => lctx.addFunDecl decl
+   return decl
++termination_by sizeOf decl
+ 
+-partial def internalizeCode (code : Code pu) : InternalizeM pu (Code pu) := do
++def internalizeCode (code : Code pu) : InternalizeM pu (Code pu) := do
+   match code with
+   | .letValues ps f args k _ =>
+     let args ← internalizeArgs args
+@@ -179,7 +178,7 @@
+   | .cases c =>
+     withNormFVarResult (← normFVar c.discr) fun discr => do
+       let resultType ← internalizeExpr c.resultType
+-      let alts ← c.alts.mapM fun
++      let alts ← c.alts.mapM fun alt => match _h : alt with
+         | .alt ctorName params k _ => return .alt ctorName (← params.mapM internalizeParam) (← internalizeCode k)
+         | .default k => return .default (← internalizeCode k)
+         | .ctorAlt i k _ => return .ctorAlt i (← internalizeCode k)
+@@ -208,54 +207,12 @@
+   | .del fvarId k _ =>
+     withNormFVarResult (← normFVar fvarId) fun fvarId => do
+       return .del fvarId (← internalizeCode k)
++termination_by sizeOf code
+ 
+ end
+ 
+-partial def internalizeCodeDecl (decl : CodeDecl pu) : InternalizeM pu (CodeDecl pu) := do
+-  match decl with
+-  | .letValues ps f args _ =>
+-    let args ← internalizeArgs args
+-    return .letValues (← ps.mapM internalizeParam) f args
+-  | .let decl => return .let (← internalizeLetDecl decl)
+-  | .fun decl _ => return .fun (← internalizeFunDecl decl)
+-  | .jp decl => return .jp (← internalizeFunDecl decl)
+-  | .oset fvarId i y _ =>
+-    -- Something weird should be happening if these become erased...
+-    let .fvar fvarId ← normFVar fvarId | unreachable!
+-    let y ← normArg y
+-    return .oset fvarId i y
+-  | .uset fvarId i y _ =>
+-    let .fvar fvarId ← normFVar fvarId | unreachable!
+-    let .fvar y ← normFVar y | unreachable!
+-    return .uset fvarId i y
+-  | .sset fvarId i offset y ty _ =>
+-    let .fvar fvarId ← normFVar fvarId | unreachable!
+-    let .fvar y ← normFVar y | unreachable!
+-    let ty ← normExpr ty
+-    return .sset fvarId i offset y ty
+-  | .setTag fvarId cidx _ =>
+-    let .fvar fvarId ← normFVar fvarId | unreachable!
+-    return .setTag fvarId cidx
+-  | .inc fvarId n check offset _ =>
+-    let .fvar fvarId ← normFVar fvarId | unreachable!
+-    return .inc fvarId n check offset
+-  | .dec fvarId n check offset objs? _ =>
+-    let .fvar fvarId ← normFVar fvarId | unreachable!
+-    return .dec fvarId n check offset objs?
+-  | .del fvarId _ =>
+-    let .fvar fvarId ← normFVar fvarId | unreachable!
+-    return .del fvarId
+-
+-
+ end Internalize
+ 
+-/--
+-Refresh free variables ids in `code`, and store their declarations in the local context.
+--/
+-partial def Code.internalize (code : Code pu) (s : FVarSubst pu := {})
+-    (uniqueIdents : Bool := false) : CompilerM (Code pu) :=
+-  Internalize.internalizeCode code |>.run' s { uniqueIdents }
+-
+ open Internalize in
+ def Decl.internalize (decl : Decl pu) (s : FVarSubst pu := {}) (uniqueIdents : Bool := false) :
+     CompilerM (Decl pu) :=
+@@ -267,20 +224,11 @@
+     let value ← decl.value.mapCodeM internalizeCode
+     return { decl with type, params, value }
+ 
+-/--
+-Create a fresh local context and internalize the given decls.
+--/
+-def cleanup (decl : Array (Decl pu)) : CompilerM (Array (Decl pu)) := do
+-  modify fun _ => {}
+-  decl.mapM fun decl => do
+-    modify fun s => { s with nextIdx := 1 }
+-    decl.internalize
+-
+-def normalizeFVarIds (decl : Decl pu) : CoreM (Decl pu) := do
++def normalizeFVarIds (decl : Decl pu) : CompilerM (Decl pu) := do
+   let ngenSaved ← getNGen
+   setNGen {}
+   try
+-    CompilerM.run <| decl.internalize
++    CompilerM.runInCore <| decl.internalize
+   finally
+     setNGen ngenSaved
+ 

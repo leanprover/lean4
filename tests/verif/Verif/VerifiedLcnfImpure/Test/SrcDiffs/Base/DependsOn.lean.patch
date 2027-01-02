@@ -1,0 +1,29 @@
+--- src/Lean/Compiler/LCNF/DependsOn.lean
++++ Base/DependsOn.lean
+@@ -5,8 +5,8 @@
+ -/
+ module
+ 
+-prelude
+ public import Lean.Compiler.LCNF.Basic
++public import Verif.VerifiedLcnfImpure.Base.Termination
+ 
+ public section
+ 
+@@ -38,7 +38,7 @@
+ private def LetDecl.depOn (decl : LetDecl pu) : M Bool :=
+   typeDepOn decl.type <||> letValueDepOn decl.value
+ 
+-private partial def depOn (c : Code pu) : M Bool :=
++private def depOn (c : Code pu) : M Bool :=
+   match c with
+   | .let decl k => decl.depOn <||> depOn k
+   | .jp decl k | .fun decl k _ => typeDepOn decl.type <||> depOn decl.value <||> depOn k
+@@ -55,6 +55,7 @@
+   | .inc (fvarId := fvarId) (k := k) .. | .dec (fvarId := fvarId) (k := k) ..
+   | .del (fvarId := fvarId) (k := k) .. | .setTag (fvarId := fvarId) (k := k) .. =>
+     fvarDepOn fvarId <||> depOn k
++termination_by sizeOf c
+ 
+ @[inline] def Arg.dependsOn (arg : Arg pu) (s : FVarIdSet) :  Bool :=
+   argDepOn arg s

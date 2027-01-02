@@ -1,0 +1,126 @@
+--- src/Lean/Compiler/LCNF/LCtx.lean
++++ Base/LCtx.lean
+@@ -5,57 +5,49 @@
+ -/
+ module
+ 
+-prelude
+ public import Lean.Compiler.LCNF.Basic
++import all Lean.Compiler.LCNF.Basic
++public import Verif.VerifiedLcnfImpure.Base.Termination
++public import Lean.Compiler.LCNF.Semantics.Base
+ 
+-public section
++@[expose] public section
+ 
+ namespace Lean.Compiler.LCNF
+ 
+-/--
+-LCNF local context.
+--/
+-structure LCtx where
+-  paramsPure     : Std.HashMap FVarId (Param .pure) := {}
+-  paramsImpure   : Std.HashMap FVarId (Param .impure) := {}
+-  letDeclsPure   : Std.HashMap FVarId (LetDecl .pure) := {}
+-  letDeclsImpure : Std.HashMap FVarId (LetDecl .impure) := {}
+-  funDeclsPure   : Std.HashMap FVarId (FunDecl .pure) := {}
+-  funDeclsImpure : Std.HashMap FVarId (FunDecl .impure) := {}
+-  deriving Inhabited
++abbrev LCtx := LCtxModel
+ 
+-def LCtx.addParam (lctx : LCtx) (param : Param pu) : LCtx :=
++def LCtxModel.addParam (lctx : LCtxModel) (param : Param pu) : LCtxModel :=
+   match pu with
+   | .pure => { lctx with paramsPure := lctx.paramsPure.insert param.fvarId param }
+   | .impure => { lctx with paramsImpure := lctx.paramsImpure.insert param.fvarId param }
+ 
+-def LCtx.addLetDecl (lctx : LCtx) (letDecl : LetDecl pu) : LCtx :=
++def LCtxModel.addLetDecl (lctx : LCtxModel) (letDecl : LetDecl pu) : LCtxModel :=
+   match pu with
+   | .pure => { lctx with letDeclsPure := lctx.letDeclsPure.insert letDecl.fvarId letDecl }
+   | .impure => { lctx with letDeclsImpure := lctx.letDeclsImpure.insert letDecl.fvarId letDecl }
+ 
+-def LCtx.addFunDecl (lctx : LCtx) (funDecl : FunDecl pu) : LCtx :=
++def LCtxModel.addFunDecl (lctx : LCtxModel) (funDecl : FunDecl pu) : LCtxModel :=
+   match pu with
+   | .pure => { lctx with funDeclsPure := lctx.funDeclsPure.insert funDecl.fvarId funDecl }
+   | .impure => { lctx with funDeclsImpure := lctx.funDeclsImpure.insert funDecl.fvarId funDecl }
+ 
+-def LCtx.eraseParam (lctx : LCtx) (param : Param pu) : LCtx :=
++def LCtxModel.eraseParam (lctx : LCtxModel) (param : Param pu) : LCtxModel :=
+   match pu with
+   | .pure => { lctx with paramsPure := lctx.paramsPure.erase param.fvarId }
+   | .impure => { lctx with paramsImpure := lctx.paramsImpure.erase param.fvarId }
+ 
+-def LCtx.eraseParams (lctx : LCtx) (ps : Array (Param pu)) : LCtx :=
++def LCtxModel.eraseParams (lctx : LCtxModel) (ps : Array (Param pu)) : LCtxModel :=
+   match pu with
+   | .pure => { lctx with paramsPure := ps.foldl (init := lctx.paramsPure) fun params p => params.erase p.fvarId }
+   | .impure => { lctx with paramsImpure := ps.foldl (init := lctx.paramsImpure) fun params p => params.erase p.fvarId }
+ 
+-def LCtx.eraseLetDecl (lctx : LCtx) (decl : LetDecl pu) : LCtx :=
++def LCtxModel.eraseLetDecl (lctx : LCtxModel) (decl : LetDecl pu) : LCtxModel :=
+   match pu with
+   | .pure => { lctx with letDeclsPure := lctx.letDeclsPure.erase decl.fvarId }
+   | .impure => { lctx with letDeclsImpure := lctx.letDeclsImpure.erase decl.fvarId }
+ 
+ mutual
+-  partial def LCtx.eraseFunDecl (lctx : LCtx) (decl : FunDecl pu) (recursive := true) : LCtx :=
++  def LCtxModel.eraseFunDecl (lctx : LCtxModel) (decl : FunDecl pu) (recursive := true) : LCtxModel :=
+     let lctx :=
+       match pu with
+       | .pure => { lctx with funDeclsPure := lctx.funDeclsPure.erase decl.fvarId }
+@@ -64,15 +56,17 @@
+       eraseCode decl.value <| eraseParams lctx decl.params
+     else
+       lctx
++  termination_by sizeOf decl
+ 
+-  partial def LCtx.eraseAlts (alts : Array (Alt pu)) (lctx : LCtx) : LCtx :=
++  def LCtxModel.eraseAlts (alts : Array (Alt pu)) (lctx : LCtxModel) : LCtxModel :=
+     alts.foldl (init := lctx) fun lctx alt =>
+-      match alt with
++      match _h : alt with
+       | .default k => eraseCode k lctx
+       | .alt _ ps k _ => eraseCode k <| eraseParams lctx ps
+       | .ctorAlt _ k _ => eraseCode k lctx
++  termination_by sizeOf alts
+ 
+-  partial def LCtx.eraseCode (code : Code pu) (lctx : LCtx) : LCtx :=
++  def LCtxModel.eraseCode (code : Code pu) (lctx : LCtxModel) : LCtxModel :=
+     match code with
+     | .letValues ps _ _ k _ => eraseCode k (lctx.eraseParams ps)
+     | .returnValues .. => lctx
+@@ -83,30 +77,13 @@
+     | .dec (k := k) .. | .del (k := k) .. | .setTag (k := k) .. =>
+       eraseCode k lctx
+     | .return .. | .jmp .. | .unreach .. => lctx
++  termination_by sizeOf code
+ end
+ 
+-@[inline]
+-def LCtx.params (lctx : LCtx) (pu : Purity) : Std.HashMap FVarId (Param pu) :=
+-  match pu with
+-  | .pure => lctx.paramsPure
+-  | .impure => lctx.paramsImpure
+-
+-@[inline]
+-def LCtx.letDecls (lctx : LCtx) (pu : Purity) : Std.HashMap FVarId (LetDecl pu) :=
+-  match pu with
+-  | .pure => lctx.letDeclsPure
+-  | .impure => lctx.letDeclsImpure
+-
+-@[inline]
+-def LCtx.funDecls (lctx : LCtx) (pu : Purity) : Std.HashMap FVarId (FunDecl pu) :=
+-  match pu with
+-  | .pure => lctx.funDeclsPure
+-  | .impure => lctx.funDeclsImpure
+-
+ /--
+ Convert a LCNF local context into a regular Lean local context.
+ -/
+-def LCtx.toLocalContext (lctx : LCtx) (pu : Purity) : LocalContext := Id.run do
++def LCtxModel.toLocalContext (lctx : LCtxModel) (pu : Purity) : LocalContext := Id.run do
+   let mut result := {}
+   for (_, param) in lctx.params pu do
+     result := result.addDecl (.cdecl 0 param.fvarId param.binderName param.type .default .default)

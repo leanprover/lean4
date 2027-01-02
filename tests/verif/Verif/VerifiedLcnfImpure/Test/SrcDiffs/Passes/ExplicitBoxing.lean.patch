@@ -1,0 +1,65 @@
+--- src/Lean/Compiler/LCNF/ExplicitBoxing.lean
++++ Passes/ExplicitBoxing.lean
+@@ -5,13 +5,14 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.CompilerM
+-public import Lean.Compiler.LCNF.PassManager
+-import Lean.Compiler.LCNF.ElimDead
+-import Lean.Compiler.LCNF.PhaseExt
+-import Lean.Compiler.LCNF.AuxDeclCache
++public import Verif.VerifiedLcnfImpure.Base.CompilerM
++public import Verif.VerifiedLcnfImpure.Base.PassManager
++public import Verif.VerifiedLcnfImpure.Passes.ElimDead
++public import Verif.VerifiedLcnfImpure.Base.PhaseExt
++public import Verif.VerifiedLcnfImpure.Base.AuxDeclCache
++public import Verif.VerifiedLcnfImpure.Base.Termination
+ import Lean.Runtime
++import all Lean.Compiler.LCNF.Basic
+ 
+ /-!
+ This pass is responsible for inserting `box` and `unbox` instructions and generally attempts to make
+@@ -125,7 +126,7 @@
+   -/
+   nextAuxIdx : Nat := 1
+ 
+-abbrev BoxM := ReaderT Ctx StateRefT State CompilerM
++abbrev BoxM := ReaderT Ctx <| StateT State CompilerM
+ 
+ @[inline]
+ def getResultType : BoxM Expr := return (← read).currDeclResultType
+@@ -270,7 +271,7 @@
+ Traverse `code`, trying to correct types through inference and ensuring that the ABI of other
+ functions is respected by inserting `box`/`unbox` operations.
+ -/
+-partial def Code.explicitBoxing (code : Code .impure) : BoxM (Code .impure) := do
++def Code.explicitBoxing (code : Code .impure) : BoxM (Code .impure) := do
+   match code with
+   | .let decl k => visitLet code decl k
+   | .letValues results f args k =>
+@@ -306,6 +307,7 @@
+     castArgsIfNeeded args jpDecl.params fun args => return code.updateJmp! fvarId args
+   | .unreach .. => return code.updateUnreach! (← getResultType)
+   | .inc .. | .dec .. | .oset .. | .setTag .. | .del .. => unreachable!
++termination_by (sizeOf code, 0)
+ where
+   /--
+   Up to this point the type system of IR is quite loose so we can for example encounter situations
+@@ -372,6 +374,7 @@
+       let decl ← decl.update type decl.value
+       return code.updateLet! decl k
+     | .box .. | .unbox .. | .isShared .. => unreachable!
++  termination_by (sizeOf k, 1)
+ 
+ def run (decls : Array (Decl .impure)) : CompilerM (Array (Decl .impure)) := do
+   let decls ← decls.foldlM (init := #[]) fun newDecls decl => do
+@@ -393,7 +396,4 @@
+   name := `explicitBoxing
+   run := run
+ 
+-builtin_initialize
+-  registerTraceClass `Compiler.explicitBoxing (inherited := true)
+-
+ end Lean.Compiler.LCNF

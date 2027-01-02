@@ -1,0 +1,271 @@
+--- src/Lean/Compiler/LCNF/CoalesceRC.lean
++++ Passes/CoalesceRC.lean
+@@ -5,9 +5,10 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.CompilerM
+-public import Lean.Compiler.LCNF.PassManager
++public import Verif.VerifiedLcnfImpure.Base.PassManager
++import all Lean.Compiler.LCNF.Basic
++
++@[expose] public section
+ 
+ namespace Lean.Compiler.LCNF
+ 
+@@ -28,6 +29,8 @@
+ present in their original location for optimization purposes.
+ -/
+ 
++namespace CoalesceRC
++
+ structure State where
+   /-- Total inc count per variable in the current basic block (accumulated going forward). -/
+   incTotal : Std.HashMap FVarId Nat := {}
+@@ -44,7 +47,11 @@
+   -/
+   decPlaced : Std.HashSet FVarId := {}
+ 
+-abbrev M := StateRefT State CompilerM
++abbrev M := StateT State CompilerM
++
++end CoalesceRC
++
++open CoalesceRC
+ 
+ /--
+ Transfer an array slot's reference to the result of an owned read when the next operation
+@@ -176,7 +183,7 @@
+ `x` suffices to read `q`. Acquire `q` before releasing `x`. Only cross field
+ reads and unboxing, so no intervening call can observe a change of ownership.
+ -/
+-partial def borrowProjectionChain? (d : LetDecl .impure) (k : Code .impure) :
++def borrowProjectionChain? (d : LetDecl .impure) (k : Code .impure) :
+     Option (Code .impure) := do
+   let .oproj _ x := d.value | none
+   let .inc y 1 _ false drop := k | none
+@@ -200,47 +207,172 @@
+       guard (x == parent && z == parent)
+       return .let next (drop.updateCont! rest)
+     | _ => none
++  termination_by sizeOf code
++
++theorem borrowProjectionChain?_go_sizeOf
++    {root : FVarId} {dropCheck : Bool} {dropObjs? : Option Nat} {dropRest : Code .impure}
++    {parent : FVarId} {code out : Code .impure}
++    (h : borrowProjectionChain?.go (.dec root 1 dropCheck false dropObjs? dropRest) parent code = some out) :
++    sizeOf out < sizeOf code + (1 + sizeOf root + sizeOf (1 : Nat) + sizeOf dropCheck +
++      sizeOf false + sizeOf dropObjs?) := by
++  match code with
++  | .let next k =>
++    unfold borrowProjectionChain?.go at h
++    cases hv : next.value <;> simp only [hv] at h
++    case oproj _ x _ =>
++      cases k with
++      | inc y n check pers k' =>
++        cases pers
++        · cases k' with
++          | dec z m dc dp dobjs rest =>
++            cases m with
++            | zero => simp at h
++            | succ m =>
++              cases m with
++              | succ _ => simp at h
++              | zero =>
++                cases dp
++                · simp only [Option.bind_eq_bind, guard, Option.pure_def] at h
++                  split at h
++                  · simp only [Option.bind_some] at h
++                    split at h
++                    · cases htail : borrowProjectionChain?.go (.dec root 1 dropCheck false dropObjs? dropRest) y rest with
++                      | some tail =>
++                        simp only [htail, Option.some.injEq] at h
++                        subst h
++                        have hlt := borrowProjectionChain?_go_sizeOf htail
++                        simp only [Code.«let».sizeOf_spec, Code.inc.sizeOf_spec, Code.dec.sizeOf_spec,
++                          Nat.zero_add] at hlt ⊢
++                        omega
++                      | none =>
++                        simp only [htail, Option.some.injEq] at h
++                        subst h
++                        simp only [Code.updateCont!, Code.«let».sizeOf_spec, Code.inc.sizeOf_spec,
++                          Code.dec.sizeOf_spec, Nat.zero_add]
++                        omega
++                    · simp only [Option.some.injEq] at h
++                      subst h
++                      simp only [Code.updateCont!, Code.«let».sizeOf_spec, Code.inc.sizeOf_spec,
++                        Code.dec.sizeOf_spec, Nat.zero_add]
++                      omega
++                  · cases h
++                · simp at h
++          | _ => simp at h
++        · simp at h
++      | _ => simp at h
++    case uproj _ x _ | sproj _ _ x _ | unbox x _ =>
++      cases k with
++      | dec z m dc dp dobjs rest =>
++        cases m with
++        | zero => simp at h
++        | succ m =>
++          cases m with
++          | succ _ => simp at h
++          | zero =>
++            cases dp
++            · simp only [Option.bind_eq_bind, guard, Option.pure_def] at h
++              split at h
++              · simp only [Option.bind_some, Option.some.injEq] at h
++                subst h
++                simp only [Code.updateCont!, Code.«let».sizeOf_spec, Code.dec.sizeOf_spec, Nat.zero_add]
++                omega
++              · cases h
++            · simp at h
++      | _ => simp at h
++    all_goals simp at h
++  | .fun .. | .jp .. | .jmp .. | .cases .. | .return .. | .unreach ..
++  | .oset .. | .uset .. | .sset .. | .setTag .. | .inc .. | .dec .. | .del ..
++  | .letValues .. | .returnValues .. =>
++    simp [borrowProjectionChain?.go] at h
++termination_by sizeOf code
++
++theorem borrowProjectionChain?_sizeOf {d : LetDecl .impure} {k : Code .impure} :
++    sizeOf ((borrowProjectionChain? d k).getD k) ≤ sizeOf k := by
++  cases h : borrowProjectionChain? d k with
++  | none => exact Nat.le_refl _
++  | some out =>
++    simp only [Option.getD_some]
++    unfold borrowProjectionChain? at h
++    cases hv : d.value <;> simp only [hv] at h
++    case oproj _ x _ =>
++      cases k with
++      | inc y n chk pers drop =>
++        cases n with
++        | zero => simp at h
++        | succ n =>
++          cases n with
++          | succ _ => simp at h
++          | zero =>
++            cases pers
++            · cases drop with
++              | dec z m dc dp dobjs rest =>
++                cases m with
++                | zero => simp at h
++                | succ m =>
++                  cases m with
++                  | succ _ => simp at h
++                  | zero =>
++                    cases dp
++                    · simp only [Option.bind_eq_bind, guard, Option.pure_def] at h
++                      split at h
++                      · have hlt := borrowProjectionChain?_go_sizeOf h
++                        simp only [Code.inc.sizeOf_spec, Code.dec.sizeOf_spec, Nat.zero_add]
++                        omega
++                      · cases h
++                    · simp at h
++              | _ => simp at h
++            · simp at h
++      | _ => simp at h
++    all_goals simp at h
+ 
+ /--
+ Keep the root alive when the last use of a projected field is a case split followed
+ by another projection. A scalar arm needs no reference to the discriminant. In a
+ heap arm, take the result reference before releasing the root. Cross only projections.
+ -/
+-partial def borrowDiscr? (d : LetDecl .impure) (k : Code .impure) : Option (Code .impure) := do
++def borrowDiscr? (d : LetDecl .impure) (k : Code .impure) : Option (Code .impure) := do
+   let .oproj _ root := d.value | none
+   before root d.fvarId k
+ where
+   before (root x : FVarId) (code : Code .impure) : Option (Code .impure) := do
+-    if let .let d k := code then
++    match code with
++    | .let d k =>
+       let .oproj _ y := d.value | none
+       guard (y == x)
+       return code.updateCont! (← before root d.fvarId k)
+-    let .inc y 1 _ false drop := code | none
+-    let .dec z 1 _ false none branches := drop | none
+-    let .cases cs := branches | none
+-    guard (y == x && z == root && cs.discr == x && cs.alts.size == 2)
+-    let mut alts := #[]
+-    for alt in cs.alts do
+-      let .ctorAlt i arm := alt | none
+-      if i.isScalar then
+-        alts := alts.push (alt.updateCode (drop.updateCont! arm))
+-      else
+-        alts := alts.push (alt.updateCode (← project drop x x arm))
+-    return branches.updateAlts! alts
++    | .inc y 1 _ false drop =>
++      let .dec z 1 _ false none branches := drop | none
++      let .cases cs := branches | none
++      guard (y == x && z == root && cs.discr == x && cs.alts.size == 2)
++      let mut alts := #[]
++      for alt in cs.alts do
++        let .ctorAlt i arm := alt | none
++        if i.isScalar then
++          alts := alts.push (alt.updateCode (drop.updateCont! arm))
++        else
++          alts := alts.push (alt.updateCode (← project drop x x arm))
++      return branches.updateAlts! alts
++    | _ => none
++  termination_by sizeOf code
+ 
+   project (drop : Code .impure) (discr x : FVarId) (code : Code .impure) :
+       Option (Code .impure) := do
+-    let .let d k := code | none
+-    let .oproj _ y := d.value | none
+-    guard (y == x)
+-    if let .inc field _ _ false (.dec z 1 _ false _ rest) := k then
+-      guard (field == d.fvarId && z == discr)
+-      return .let d (k.updateCont! (drop.updateCont! rest))
+-    return .let d (← project drop discr d.fvarId k)
++    match code with
++    | .let d k =>
++      let .oproj _ y := d.value | none
++      guard (y == x)
++      match _ : k with
++      | .inc field _ _ false (.dec z 1 _ false _ rest) =>
++        guard (field == d.fvarId && z == discr)
++        return .let d (k.updateCont! (drop.updateCont! rest))
++      | _ => return .let d (← project drop discr d.fvarId k)
++    | _ => none
++  termination_by sizeOf code
+ 
+ /-- Coalesce inc/dec operations within individual basic blocks. -/
+-partial def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
++def Code.coalesceRC (code : Code .impure) : CompilerM (Code .impure) := do
+   go code |>.run' {}
++termination_by (sizeOf code, 1)
+ where
+   go (code : Code .impure) : M (Code .impure) := do
+     match code with
+@@ -263,8 +395,10 @@
+       else
+         return k
+     | .let decl k =>
+-      let k := (borrowProjectionChain? decl k).getD k
+-      let k ← go k
++      let k' := (borrowProjectionChain? decl k).getD k
++      have : sizeOf k' < sizeOf (Code.let decl k) :=
++        Nat.lt_of_le_of_lt borrowProjectionChain?_sizeOf (by simp; omega)
++      let k ← go k'
+       if let some field := coalesceRefField? decl k then
+         return ← field
+       let k := (borrowDiscr? decl k).getD k
+@@ -288,6 +422,7 @@
+       let k ← go k
+       return code.updateCont! k
+     | .returnValues .. | .return .. | .jmp .. | .unreach .. => return code
++  termination_by (sizeOf code, 0)
+ 
+ def Decl.coalesceRC (decl : Decl .impure) : CompilerM (Decl .impure) := do
+   let value ← decl.value.mapCodeM Code.coalesceRC
+@@ -296,7 +431,4 @@
+ public def coalesceRC : Pass :=
+   .mkPerDeclaration `coalesceRc .impure Decl.coalesceRC
+ 
+-builtin_initialize
+-  registerTraceClass `Compiler.coalesceRc (inherited := true)
+-
+ end Lean.Compiler.LCNF

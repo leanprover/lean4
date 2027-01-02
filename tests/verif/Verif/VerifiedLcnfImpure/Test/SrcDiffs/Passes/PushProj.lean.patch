@@ -1,0 +1,102 @@
+--- src/Lean/Compiler/LCNF/PushProj.lean
++++ Passes/PushProj.lean
+@@ -5,9 +5,11 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.PassManager
+-import Lean.Compiler.LCNF.Internalize
++public import Verif.VerifiedLcnfImpure.Base.PassManager
++public import Verif.VerifiedLcnfImpure.Base.Internalize
++import all Lean.Compiler.LCNF.Basic
++
++@[expose] public section
+ 
+ namespace Lean.Compiler.LCNF
+ 
+@@ -73,17 +75,19 @@
+ 
+ mutual
+ 
+-partial def Cases.pushProjs (c : Cases .impure) (decls : Array (CodeDecl .impure)) (sinkPaps : Bool) :
+-    CompilerM (Code .impure) := do
++def Cases.pushProjs (c : Cases .impure) (decls : Array (CodeDecl .impure)) (sinkPaps : Bool)
++    (fuel : Nat) : CompilerM (Code .impure) := do
+   let altsUsed := c.alts.map (·.getCode.collectUsed)
+   let ctxUsed := ({} : FVarIdHashSet) |>.insert c.discr
+   let firstPap := if sinkPaps then decls.findIdx (fun
+     | .let d => (d.value matches .pap ..)
+     | _ => false) else decls.size
+   let (bs, alts) ← go decls c.alts altsUsed #[] ctxUsed firstPap true
+-  let alts ← alts.mapMonoM (·.mapCodeM (·.pushProj sinkPaps))
++  let fuel + 1 := fuel | throwError "`pushProj` ran out of fuel"
++  let alts ← alts.mapMonoM (·.mapCodeM (Code.pushProj · sinkPaps fuel))
+   let c := c.updateAlts alts
+   return attachCodeDecls bs (.cases c)
++termination_by (fuel, sizeOf c, 0)
+ where
+   /-
+   Here:
+@@ -132,34 +136,38 @@
+           else stop ()
+         | _ => stop ()
+       | _ => stop ()
++  termination_by decls.size
+ 
+-partial def Code.pushProj (code : Code .impure) (sinkPaps : Bool) : CompilerM (Code .impure) := do
+-  go code #[]
++def Code.pushProj (code : Code .impure) (sinkPaps : Bool) (fuel : Nat := code.casesDepth) :
++    CompilerM (Code .impure) := do
++  go code #[] fuel
++termination_by (fuel, sizeOf code, 1)
+ where
+-  go (c : Code .impure) (decls : Array (CodeDecl .impure)) : CompilerM (Code .impure) := do
++  go (c : Code .impure) (decls : Array (CodeDecl .impure)) (fuel : Nat) : CompilerM (Code .impure) := do
+     match c with
+-    | .letValues ps f args k => go k (decls.push (.letValues ps f args))
+-    | .let decl k => go k (decls.push (.let decl))
++    | .letValues ps f args k => go k (decls.push (.letValues ps f args)) fuel
++    | .let decl k => go k (decls.push (.let decl)) fuel
+     | .jp decl k =>
+-      let decl ← decl.updateValue (← decl.value.pushProj sinkPaps)
+-      go k (decls.push (.jp decl))
++      let decl ← decl.updateValue (← decl.value.pushProj sinkPaps fuel)
++      go k (decls.push (.jp decl)) fuel
+     | .oset fvarId i y k _ =>
+-      go k (decls.push (.oset fvarId i y))
++      go k (decls.push (.oset fvarId i y)) fuel
+     | .uset fvarId i y k _ =>
+-      go k (decls.push (.uset fvarId i y))
++      go k (decls.push (.uset fvarId i y)) fuel
+     | .sset fvarId i offset y ty k _ =>
+-      go k (decls.push (.sset fvarId i offset y ty))
++      go k (decls.push (.sset fvarId i offset y ty)) fuel
+     | .inc fvarId n check persistent k _ =>
+-      go k (decls.push (.inc fvarId n check persistent))
++      go k (decls.push (.inc fvarId n check persistent)) fuel
+     | .dec fvarId n check persistent objs? k _ =>
+-      go k (decls.push (.dec fvarId n check persistent objs?))
++      go k (decls.push (.dec fvarId n check persistent objs?)) fuel
+     | .del fvarId k _ =>
+-      go k (decls.push (.del fvarId))
++      go k (decls.push (.del fvarId)) fuel
+     | .setTag fvarId cidx k _ =>
+-      go k (decls.push (.setTag fvarId cidx))
+-    | .cases c => c.pushProjs decls sinkPaps
++      go k (decls.push (.setTag fvarId cidx)) fuel
++    | .cases c => c.pushProjs decls sinkPaps fuel
+     | .jmp .. | .returnValues .. | .return .. | .unreach .. =>
+       return attachCodeDecls decls c
++  termination_by (fuel, sizeOf c, 0)
+ 
+ end
+ 
+@@ -171,7 +179,4 @@
+ public def pushProj (occurrence : Nat) : Pass :=
+   Pass.mkPerDeclaration `pushProj .impure (Decl.pushProj (occurrence == 0)) occurrence
+ 
+-builtin_initialize
+-  registerTraceClass `Compiler.pushProj (inherited := true)
+-
+ end Lean.Compiler.LCNF

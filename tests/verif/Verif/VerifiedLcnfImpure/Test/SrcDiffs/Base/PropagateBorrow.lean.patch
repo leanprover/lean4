@@ -1,0 +1,69 @@
+--- src/Lean/Compiler/LCNF/PropagateBorrow.lean
++++ Base/PropagateBorrow.lean
+@@ -5,10 +5,9 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.CompilerM
+-public import Lean.Compiler.LCNF.PassManager
+-import Lean.Compiler.LCNF.PhaseExt
++public import Verif.VerifiedLcnfImpure.Base.CompilerM
++public import Verif.VerifiedLcnfImpure.Base.PassManager
++import Verif.VerifiedLcnfImpure.Base.PhaseExt
+ 
+ /-!
+ This module contains a pass for propagating user provided borrows as far forward in the function as
+@@ -37,9 +36,9 @@
+   modified : Bool
+   deriving Inhabited
+ 
+-abbrev InferM := StateRefT State CompilerM
++abbrev InferM := StateT State CompilerM
+ 
+-public partial def Decl.analyzePropagatedBorrows (decl : Decl .impure) :
++public def Decl.analyzePropagatedBorrows (decl : Decl .impure) :
+     CompilerM (Std.HashMap FVarId Ownedness) := do
+   let (_, { values, .. }) ← go |>.run { values := {}, modified := false }
+   return values
+@@ -74,12 +73,14 @@
+         modify fun s => { s with values := s.values.insert p.fvarId init }
+     | _ => return ()
+ 
+-  loop : InferM Unit := do
++  loop (fuel : Nat := 2 * decl.numVarSlots) : InferM Unit := do
+     modify fun s => { s with modified := false }
+     match decl.value with
+     | .code code => collectCode code
+     | _ => pure ()
+-    if (← get).modified then loop
++    if (← get).modified then
++      let fuel + 1 := fuel | throwError "`analyzePropagatedBorrows` ran out of fuel"
++      loop fuel
+ 
+   collectCode (code : Code .impure) : InferM Unit := do
+     match code with
+@@ -106,6 +107,7 @@
+     | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => collectCode k
+     | .returnValues .. | .return .. | .unreach .. => return ()
+     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
++  termination_by sizeOf code
+ 
+   collectLetValue (z : FVarId) (v : LetValue .impure) : InferM Unit := do
+     match v with
+@@ -144,7 +146,7 @@
+   | .borrow => some true
+   | .own | .top => some false
+ 
+-public partial def Decl.applyOwnedness (decl : Decl .impure) (values : Std.HashMap FVarId Ownedness) :
++public def Decl.applyOwnedness (decl : Decl .impure) (values : Std.HashMap FVarId Ownedness) :
+     CompilerM (Decl .impure) := do
+   match decl.value with
+   | .code code =>
+@@ -169,5 +171,6 @@
+     | .letValues _ _ _ k | .let _ k | .uset _ _ _ k _ | .sset _ _ _ _ _ k _ => return code.updateCont! (← goCode k)
+     | .returnValues .. | .return .. | .jmp .. | .unreach .. => return code
+     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
++  termination_by sizeOf code
+ 
+ end Lean.Compiler.LCNF

@@ -4,5 +4,6 @@ if [[ -z "$CI" && -z "$LEAN_TEST_VERIF" ]]; then
   exit 77
 fi
 
+bash Verif/VerifiedLcnfImpure/Test/check_src_diffs.sh
 rm -rf .lake
 lake build --wfail

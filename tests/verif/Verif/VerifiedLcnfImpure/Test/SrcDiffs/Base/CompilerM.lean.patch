@@ -1,0 +1,375 @@
+--- src/Lean/Compiler/LCNF/CompilerM.lean
++++ Base/CompilerM.lean
+@@ -5,51 +5,61 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.LCtx
++public import Verif.VerifiedLcnfImpure.Base.LCtx
+ public import Lean.Compiler.LCNF.ConfigOptions
++import all Lean.Compiler.LCNF.Basic
+ 
+-public section
++/-!
++A `StateT`-based replacement for `Lean.Compiler.LCNF.CompilerM` with the same names, so that pass
++code can be translated verbatim. The effects of `CoreM` that the passes rely on (fresh names, the
++environment, and the impure declaration store written by `saveImpure`) are part of the state.
++-/
++
++@[expose] public section
+ 
+ namespace Lean.Compiler.LCNF
++
++abbrev Phase := PhaseModel
++abbrev AuxDeclCacheKey := AuxDeclCacheKeyModel
++abbrev CompilerM.State := CompilerM.StateModel
++abbrev CompilerM.Context := CompilerM.ContextModel
++
++abbrev CompilerM := ReaderT CompilerM.Context <| StateT CompilerM.State <| Except Exception
++
+ /--
+-The pipeline phase a certain `Pass` is supposed to happen in.
++`try ... finally` in `CompilerM`, for `CoreM` code that uses it. The finalizer runs after the body
++returns; an exception aborts the computation and discards the state anyway.
+ -/
+-inductive Phase where
+-  /-- Here we still carry most of the original type information, most
+-  of the dependent portion is already (partially) erased though. -/
+-  | base
+-  /-- In this phase polymorphism has been eliminated. -/
+-  | mono
+-  | impure
+-  deriving Inhabited, DecidableEq
+-
+-@[expose, reducible] def Phase.toPurity : Phase → Purity
+-  | .base | .mono => .pure
+-  | .impure => .impure
+-
+-/--
+-The state managed by the `CompilerM` `Monad`.
+--/
+-structure CompilerM.State where
+-  /--
+-  A `LocalContext` to store local declarations from let binders
+-  and other constructs in as we move through `Expr`s.
+-  -/
+-  lctx     : LCtx := {}
+-  /-- Next auxiliary variable suffix -/
+-  nextIdx : Nat := 1
+-  deriving Inhabited
++instance : MonadFinally (Except ε) where
++  tryFinally' x h := match x with
++    | .ok a => do return (a, ← h (some a))
++    | .error e => do let _ ← h none; throw e
+ 
+-structure CompilerM.Context where
+-  phase : Phase
+-  config : ConfigOptions
+-  deriving Inhabited
++instance : MonadNameGenerator CompilerM where
++  getNGen := return (← get).ngen
++  setNGen ngen := modify fun s => { s with ngen }
+ 
+-abbrev CompilerM := ReaderT CompilerM.Context $ StateRefT CompilerM.State CoreM
++instance : MonadEnv CompilerM where
++  getEnv := return (← get).env
++  modifyEnv f := modify fun s => { s with env := f s.env }
+ 
+-@[always_inline]
+-instance : Monad CompilerM := let i : Monad CompilerM := inferInstance; { pure := i.pure, bind := i.bind }
++instance : MonadOptions CompilerM where
++  getOptions := return {}
++
++instance : MonadWithOptions CompilerM where
++  withOptions _ x := x
++
++instance : MonadRef CompilerM where
++  getRef := return .missing
++  withRef _ x := x
++
++instance : AddMessageContext CompilerM where
++  addMessageContext msgData := return msgData
++
++instance : MonadTrace CompilerM where
++  getTraceState := return {}
++  modifyTraceState _ := return ()
++  getInheritedTraceOptions := return {}
+ 
+ @[inline] def withPhase (phase : Phase) (x : CompilerM α) : CompilerM α :=
+   withReader (fun ctx => { ctx with phase }) x
+@@ -63,13 +73,6 @@
+ def inBasePhase : CompilerM Bool :=
+   return (← getPhase) matches .base
+ 
+-instance : AddMessageContext CompilerM where
+-  addMessageContext msgData := do
+-    let env ← getEnv
+-    let lctx := (← get).lctx.toLocalContext (← getPurity)
+-    let opts ← getOptions
+-    return MessageData.withContext { env, lctx, opts, mctx := {} } msgData
+-
+ def getType (fvarId : FVarId) : CompilerM Expr := do
+   let lctx := (← get).lctx
+   let pu ← getPurity
+@@ -191,31 +194,38 @@
+ and given entries such as `x₁ ↦ x₂`, `x₂ ↦ x₃`, ..., `xₙ₋₁ ↦ xₙ`, and the expression `f x₁ x₂`, we want the resulting
+ expression to be `f xₙ xₙ`. We use this setting, for example, in the simplifier.
+ -/
+-private partial def normExprImp (s : FVarSubst pu) (e : Expr) (translator : Bool) : Expr :=
+-  go e
++def normExprImp (s : FVarSubst pu) (e : Expr) (translator : Bool) (fuel : Nat := s.size) : Expr :=
++  go e fuel
+ where
+-  goApp (e : Expr) : Expr :=
+-    match e with
+-    | .app f a => e.updateApp! (goApp f) (go a)
+-    | _ => go e
++  goApp (e : Expr) (fuel : Nat) : Expr :=
++    match _h : e with
++    | .app f a => e.updateApp! (goApp f fuel) (go a fuel)
++    | _ => go e fuel
++  termination_by (fuel, sizeOf e, 1)
++  decreasing_by all_goals (subst_vars; decreasing_tactic)
+ 
+-  go (e : Expr) : Expr :=
++  go (e : Expr) (fuel : Nat) : Expr :=
+     if e.hasFVar then
+       match e with
+       | .fvar fvarId => match s[fvarId]? with
+-        | some (.fvar fvarId') => if translator then .fvar fvarId' else go (.fvar fvarId')
+-        | some (.type e _) => if translator then e else go e
++        | some (.fvar fvarId') => if translator then .fvar fvarId' else match fuel with
++          | 0 => .fvar fvarId'
++          | fuel + 1 => go (.fvar fvarId') fuel
++        | some (.type e _) => if translator then e else match fuel with
++          | 0 => e
++          | fuel + 1 => go e fuel
+         | some .erased => erasedExpr
+         | none => e
+       | .lit .. | .const .. | .sort .. | .mvar .. | .bvar .. => e
+-      | .app f a => e.updateApp! (goApp f) (go a) |>.headBeta
+-      | .mdata _ b => e.updateMData! (go b)
+-      | .proj _ _ b => e.updateProj! (go b)
+-      | .forallE _ d b _ => e.updateForallE! (go d) (go b)
+-      | .lam _ d b _ => e.updateLambdaE! (go d) (go b)
++      | .app f a => e.updateApp! (goApp f fuel) (go a fuel) |>.headBeta
++      | .mdata _ b => e.updateMData! (go b fuel)
++      | .proj _ _ b => e.updateProj! (go b fuel)
++      | .forallE _ d b _ => e.updateForallE! (go d fuel) (go b fuel)
++      | .lam _ d b _ => e.updateLambdaE! (go d fuel) (go b fuel)
+       | .letE .. => unreachable! -- Valid LCNF does not contain `let`-declarations
+     else
+       e
++  termination_by (fuel, sizeOf e, 0)
+ 
+ /--
+ Result type for `normFVar` and `normFVarImp`.
+@@ -237,13 +247,15 @@
+ That is, it is not a type (or type former), nor `lcErased`. Recall that a valid `FVarSubst` contains only
+ expressions that are free variables, `lcErased`, or type formers.
+ -/
+-partial def normFVarImp (s : FVarSubst pu) (fvarId : FVarId) (translator : Bool) : NormFVarResult :=
++def normFVarImp (s : FVarSubst pu) (fvarId : FVarId) (translator : Bool) (fuel : Nat := s.size) : NormFVarResult :=
+   match s[fvarId]? with
+   | some (.fvar fvarId') =>
+     if translator then
+       .fvar fvarId'
+     else
+-      normFVarImp s fvarId' translator
++      match fuel with
++      | 0 => .fvar fvarId'
++      | fuel + 1 => normFVarImp s fvarId' translator fuel
+   -- Types and type formers are only preserved as hints and
+   -- are erased in computationally relevant contexts.
+   | some .erased | some (.type _ _) => .erased
+@@ -254,18 +266,20 @@
+ 
+ See `normExprImp`
+ -/
+-private partial def normArgImp (s : FVarSubst pu) (arg : Arg pu) (translator : Bool) : Arg pu :=
++def normArgImp (s : FVarSubst pu) (arg : Arg pu) (translator : Bool) (fuel : Nat := s.size) : Arg pu :=
+   match arg with
+   | .erased => arg
+   | .fvar fvarId =>
+     match s[fvarId]? with
+     | some (arg'@(.fvar _)) =>
+-      if translator then arg' else normArgImp s arg' translator
++      if translator then arg' else match fuel with
++        | 0 => arg'
++        | fuel + 1 => normArgImp s arg' translator fuel
+     | some (arg'@.erased) | some (arg'@(.type _ _)) => arg'
+     | none => arg
+   | .type e _ => arg.updateType! (normExprImp s e translator)
+ 
+-private def normArgsImp (s : FVarSubst pu) (args : Array (Arg pu)) (translator : Bool) : Array (Arg pu) :=
++def normArgsImp (s : FVarSubst pu) (args : Array (Arg pu)) (translator : Bool) : Array (Arg pu) :=
+   args.mapMono (normArgImp s · translator)
+ 
+ /--
+@@ -273,7 +287,7 @@
+ 
+ See `normExprImp`
+ -/
+-private partial def normLetValueImp (s : FVarSubst pu) (e : LetValue pu) (translator : Bool) : LetValue pu :=
++def normLetValueImp (s : FVarSubst pu) (e : LetValue pu) (translator : Bool) : LetValue pu :=
+   match e with
+   | .erased | .lit .. => e
+   | .proj _ _ fvarId _ | .sproj _ _ fvarId _ | .uproj _ fvarId _ | .oproj _ fvarId _  =>
+@@ -404,17 +418,12 @@
+   let auxDecl ← mkLetDeclErased
+   return .let auxDecl (.return auxDecl.fvarId)
+ 
+-private unsafe def updateParamImp (p : Param pu) (type : Expr) : CompilerM (Param pu) := do
+-  if ptrEq type p.type then
+-    return p
+-  else
+-    let p := { p with type }
+-    modifyLCtx fun lctx => lctx.addParam p
+-    return p
++def Param.update (p : Param pu) (type : Expr) : CompilerM (Param pu) := do
++  let p := { p with type }
++  modifyLCtx fun lctx => lctx.addParam p
++  return p
+ 
+-@[implemented_by updateParamImp] opaque Param.update (p : Param pu) (type : Expr) : CompilerM (Param pu)
+-
+-private unsafe def updateParamBorrowImp (p : Param pu) (borrow : Bool) : CompilerM (Param pu) := do
++def Param.updateBorrow (p : Param pu) (borrow : Bool) : CompilerM (Param pu) := do
+   if borrow = p.borrow then
+     return p
+   else
+@@ -422,30 +431,18 @@
+     modifyLCtx fun lctx => lctx.addParam p
+     return p
+ 
+-@[implemented_by updateParamBorrowImp] opaque Param.updateBorrow (p : Param pu) (borrow : Bool) : CompilerM (Param pu)
+-
+-private unsafe def updateLetDeclImp (decl : LetDecl pu) (type : Expr) (value : LetValue pu) : CompilerM (LetDecl pu) := do
+-  if ptrEq type decl.type && ptrEq value decl.value then
+-    return decl
+-  else
+-    let decl := { decl with type, value }
+-    modifyLCtx fun lctx => lctx.addLetDecl decl
+-    return decl
+-
+-@[implemented_by updateLetDeclImp] opaque LetDecl.update (decl : LetDecl pu) (type : Expr) (value : LetValue pu) : CompilerM (LetDecl pu)
++def LetDecl.update (decl : LetDecl pu) (type : Expr) (value : LetValue pu) : CompilerM (LetDecl pu) := do
++  let decl := { decl with type, value }
++  modifyLCtx fun lctx => lctx.addLetDecl decl
++  return decl
+ 
+ def LetDecl.updateValue (decl : LetDecl pu) (value : LetValue pu) : CompilerM (LetDecl pu) :=
+   decl.update decl.type value
+ 
+-private unsafe def updateFunDeclImp (decl : FunDecl pu) (type : Expr) (params : Array (Param pu)) (value : Code pu) : CompilerM (FunDecl pu) := do
+-  if ptrEq type decl.type && ptrEq params decl.params && ptrEq value decl.value then
+-    return decl
+-  else
+-    let decl := ⟨decl.fvarId, decl.binderName, params, type, value⟩
+-    modifyLCtx fun lctx => lctx.addFunDecl decl
+-    return decl
+-
+-@[implemented_by updateFunDeclImp] opaque FunDecl.update (decl : FunDecl pu) (type : Expr) (params : Array (Param pu)) (value : Code pu) : CompilerM (FunDecl pu)
++def FunDecl.update (decl : FunDecl pu) (type : Expr) (params : Array (Param pu)) (value : Code pu) : CompilerM (FunDecl pu) := do
++  let decl := ⟨decl.fvarId, decl.binderName, params, type, value⟩
++  modifyLCtx fun lctx => lctx.addFunDecl decl
++  return decl
+ 
+ abbrev FunDecl.update' (decl : FunDecl pu) (type : Expr) (value : Code pu) : CompilerM (FunDecl pu) :=
+   decl.update type decl.params value
+@@ -477,13 +474,14 @@
+   | .erased => mkReturnErased
+ 
+ mutual
+-  partial def normFunDeclImp (decl : FunDecl pu) : NormalizerM pu t (FunDecl pu) := do
++  def normFunDeclImp (decl : FunDecl pu) : NormalizerM pu t (FunDecl pu) := do
+     let type ← normExpr decl.type
+     let params ← normParams decl.params
+     let value ← normCodeImp decl.value
+     decl.update type params value
++  termination_by sizeOf decl
+ 
+-  partial def normCodeImp (code : Code pu) : NormalizerM pu t (Code pu) := do
++  def normCodeImp (code : Code pu) : NormalizerM pu t (Code pu) := do
+     match code with
+     | .letValues ps f args k _ => return .letValues (← normParams ps) f (← normArgs args) (← normCodeImp k)
+     | .returnValues args _ => return .returnValues (← normArgs args)
+@@ -496,9 +494,10 @@
+       let resultType ← normExpr c.resultType
+       withNormFVarResult (← normFVar c.discr) fun discr => do
+         let alts ← c.alts.mapMonoM fun alt =>
+-          match alt with
++          match _h : alt with
+           | .alt _ params k _ => return alt.updateAlt! (← normParams params) (← normCodeImp k)
+-          | .default k | .ctorAlt _ k _ => return alt.updateCode (← normCodeImp k)
++          | .default k => return alt.updateCode (← normCodeImp k)
++          | .ctorAlt _ k _ => return alt.updateCode (← normCodeImp k)
+         return code.updateCases! resultType discr alts
+     | .sset fvarId i offset y ty k _ =>
+       withNormFVarResult (← normFVar fvarId) fun fvarId => do
+@@ -524,6 +523,7 @@
+     | .del fvarId k _ =>
+       withNormFVarResult (← normFVar fvarId) fun fvarId => do
+         return code.updateDel! fvarId (← normCodeImp k)
++  termination_by sizeOf code
+ end
+ 
+ @[inline] def normFunDecl [MonadLiftT CompilerM m] [Monad m] [MonadFVarSubst m pu t] (decl : FunDecl pu) : m (FunDecl pu) := do
+@@ -548,28 +548,38 @@
+ def getConfig : CompilerM ConfigOptions :=
+   return (← read).config
+ 
+-def CompilerM.run (x : CompilerM α) (s : State := {}) (phase : Phase := .base) : CoreM α := do
+-  x { phase, config := toConfigOptions (← getOptions) } |>.run' s
+-
+-/-- Environment extension for local caching of key-value pairs, not persisted in .olean files. -/
+-structure CacheExtension (α β : Type) [BEq α] [Hashable α] extends EnvExtension (List α × PHashMap α β)
+-deriving Inhabited
++def CompilerM.run (x : CompilerM α) (s : State) (phase : Phase := .base) (config : ConfigOptions := {}) :
++    Except Exception α :=
++  x { phase, config } |>.run' s
++
++/--
++Runs `x` as `Lean.Compiler.LCNF.CompilerM.run` does when called from `CoreM` inside of `CompilerM`:
++with an empty local context and `nextIdx`, which are discarded afterwards, while the fields that
++model the state of `CoreM` are shared.
++-/
++def CompilerM.runInCore (x : CompilerM α) (phase : Phase := .base) : CompilerM α := do
++  let s ← get
++  set { s with lctx := ({} : LCtx), nextIdx := 1 }
++  let a ← withPhase phase x
++  modify fun s' => { s' with lctx := s.lctx, nextIdx := s.nextIdx }
++  return a
++
++/--
++An environment extension for local caching of key-value pairs, modelled as a list in the state of
++`CompilerM`. As the original `PHashMap`-based extension, `find?` returns the value of the most
++recent insertion of a key.
++-/
++structure CacheExtension (α β : Type) where
++  getState : CompilerM.State → List (α × β)
++  setState : CompilerM.State → List (α × β) → CompilerM.State
+ 
+ namespace CacheExtension
+ 
+-def register [BEq α] [Hashable α] [Inhabited β] :
+-    IO (CacheExtension α β) :=
+-  CacheExtension.mk <$> registerEnvExtension (pure ([], {})) (asyncMode := .sync)  -- compilation is non-parallel anyway
+-    (replay? := some fun oldState newState _ s =>
+-      let newEntries := takeNewEntries newState.1 oldState.1
+-      newEntries.foldl (init := s) fun s e =>
+-        (e :: s.1, s.2.insert e (newState.2.find! e)))
+-
+-def insert [BEq α] [Hashable α] [Inhabited β] (ext : CacheExtension α β) (a : α) (b : β) : CoreM Unit := do
+-  modifyEnv (ext.modifyState · fun ⟨as, m⟩ => (a :: as, m.insert a b))
++def insert [BEq α] (ext : CacheExtension α β) (a : α) (b : β) : CompilerM Unit := do
++  modify fun s => ext.setState s ((a, b) :: ext.getState s)
+ 
+-def find? [BEq α] [Hashable α] [Inhabited β] (ext : CacheExtension α β) (a : α) : CoreM (Option β) := do
+-  return ext.toEnvExtension.getState (← getEnv) |>.2.find? a
++def find? [BEq α] (ext : CacheExtension α β) (a : α) : CompilerM (Option β) := do
++  return (ext.getState (← get)).lookup a
+ 
+ end CacheExtension
+ 

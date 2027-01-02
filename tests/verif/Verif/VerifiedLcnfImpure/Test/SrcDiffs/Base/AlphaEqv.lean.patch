@@ -1,0 +1,51 @@
+--- src/Lean/Compiler/LCNF/AlphaEqv.lean
++++ Base/AlphaEqv.lean
+@@ -5,11 +5,11 @@
+ -/
+ module
+ 
+-prelude
+ public import Lean.Compiler.LCNF.Basic
+-import Init.Omega
++import all Lean.Compiler.LCNF.Basic
++public import Verif.VerifiedLcnfImpure.Base.Termination
+ 
+-public section
++@[expose] public section
+ 
+ namespace Lean.Compiler.LCNF
+ 
+@@ -108,12 +108,12 @@
+ 
+ mutual
+ 
+-partial def eqvAlts (alts₁ alts₂ : Array (Alt pu)) : EqvM Bool := do
++def eqvAlts (alts₁ alts₂ : Array (Alt pu)) : EqvM Bool := do
+   if alts₁.size = alts₂.size then
+     let alts₁ := sortAlts alts₁
+     let alts₂ := sortAlts alts₂
+     for alt₁ in alts₁, alt₂ in alts₂ do
+-      match alt₁, alt₂ with
++      match _h : alt₁, alt₂ with
+       | .alt ctorName₁ ps₁ k₁ _, .alt ctorName₂ ps₂ k₂ _ =>
+         unless ctorName₁ == ctorName₂ do return false
+         unless (← withParams ps₁ ps₂ (eqv k₁ k₂)) do return false
+@@ -125,8 +125,9 @@
+     return true
+   else
+     return false
++termination_by sizeOf alts₁
+ 
+-partial def eqv (code₁ code₂ : Code pu) : EqvM Bool := do
++def eqv (code₁ code₂ : Code pu) : EqvM Bool := do
+   match code₁, code₂ with
+   | .let decl₁ k₁, .let decl₂ k₂ =>
+     eqvType decl₁.type decl₂.type <&&>
+@@ -186,6 +187,7 @@
+     eqvFVar fvarId₁ fvarId₂ <&&>
+     eqv k₁ k₂
+   | _, _ => return false
++termination_by sizeOf code₁
+ 
+ end
+ 

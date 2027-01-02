@@ -1,0 +1,60 @@
+--- src/Lean/Compiler/LCNF/UnboxResults.lean
++++ Passes/UnboxResults.lean
+@@ -5,10 +5,12 @@
+ -/
+ module
+ 
+-prelude
+-public import Lean.Compiler.LCNF.PassManager
+-import Lean.Compiler.LCNF.PhaseExt
+-import Lean.Compiler.LCNF.FVarUtil
++public import Verif.VerifiedLcnfImpure.Base.PassManager
++public import Verif.VerifiedLcnfImpure.Base.PhaseExt
++public import Verif.VerifiedLcnfImpure.Base.FVarUtil
++import all Lean.Compiler.LCNF.Basic
++
++@[expose] public section
+ 
+ /-!
+ # Multiple return values
+@@ -47,10 +49,10 @@
+   let (_, s) ← code.forM visit |>.run ({} : Candidates)
+   return s
+ where
+-  escape (x : FVarId) : StateRefT Candidates CompilerM Unit :=
++  escape (x : FVarId) : StateT Candidates CompilerM Unit :=
+     modify (·.erase x)
+ 
+-  visit (c : Code .impure) : StateRefT Candidates CompilerM Unit := do
++  visit (c : Code .impure) : StateT Candidates CompilerM Unit := do
+     match c with
+     | .let decl _ =>
+       match decl.value with
+@@ -79,9 +81,9 @@
+   results : Std.HashMap FVarId (Array (Param .impure)) := {}
+   subst : FVarSubst .impure := {}
+ 
+-abbrev M := StateRefT State CompilerM
++abbrev M := StateT State CompilerM
+ 
+-partial def transform (code : Code .impure) (result? : Option ResultLayout) :
++def transform (code : Code .impure) (result? : Option ResultLayout) :
+     CompilerM (Code .impure) := do
+   let calls ← candidates code result?
+   if calls.isEmpty && result?.isNone then return code
+@@ -131,6 +133,7 @@
+     | .uset (k := k) .. | .sset (k := k) .. => return c.updateCont! (← go calls k)
+     | .jmp .. | .unreach .. => return c
+     | _ => unreachable!
++  termination_by sizeOf c
+ 
+ end UnboxResults
+ 
+@@ -141,7 +144,4 @@
+     let value ← decl.value.mapCodeM (UnboxResults.transform · layout?)
+     return { decl with value }
+ 
+-builtin_initialize
+-  registerTraceClass `Compiler.unboxResults (inherited := true)
+-
+ end Lean.Compiler.LCNF

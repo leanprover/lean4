@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+public import Lean.Kernel.VM.Arrays
 public import Lean.Kernel.VM.Basic
 public import Lean.Kernel.VM.Cache
 public import Lean.Kernel.VM.Compare
@@ -556,6 +557,13 @@ def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s : State)
         | none => none
         | some ⟨(vals, s₁), hle⟩ =>
           match Scalar.evalScalarOp cfg.maxBytes cfg.env.maxExponent? cfg.env.maxShift? scOp vals with
+          | some v => some ⟨v, s₁, hle⟩
+          | none => none
+      | .array arrOp =>
+        match evalArgs cfg depth' true args 0 (Array.mkEmpty args.size) env s with
+        | none => none
+        | some ⟨(vals, s₁), hle⟩ =>
+          match Arrays.evalArrayOp cfg.maxBytes arrOp vals with
           | some v => some ⟨v, s₁, hle⟩
           | none => none
       | .quotMk =>

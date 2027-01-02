@@ -391,8 +391,8 @@ def bvarCount : Expr → Nat → Nat
 def bvarUnderLam : Expr → Nat → Bool
   | .bvar _, _ => false
   | .app f a, d => bvarUnderLam f d || bvarUnderLam a d
-  | .lam _ _ b _, d => b.hasLooseBVar (d + 1)
-  | .forallE _ dom b _, d => bvarUnderLam dom d || b.hasLooseBVar (d + 1)
+  | .lam _ _ b _, d => bvarCount b (d + 1) > 0
+  | .forallE _ dom b _, d => bvarUnderLam dom d || bvarCount b (d + 1) > 0
   | .letE _ _ v b _, d => bvarUnderLam v d || bvarUnderLam b (d + 1)
   | .proj _ _ s, d => bvarUnderLam s d
   | .mdata _ b, d => bvarUnderLam b d

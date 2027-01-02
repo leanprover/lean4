@@ -196,9 +196,24 @@ inductive ScalarOp where
   | fixedCmp (k : FixedKind) (rel : CmpRel) (asBool : Bool)
   deriving DecidableEq, Repr, Inhabited
 
+inductive ArrayOp where
+  | mkEmpty
+  | replicate
+  | size
+  | getInternal
+  | set
+  | push
+  | pop
+  | swap
+  | swapIfInBounds
+  | byteArraySize
+  | byteArrayGetAsNat
+  deriving DecidableEq, Repr, Inhabited
+
 inductive PrimOp where
   | nat (op : NatOp)
   | scalar (op : ScalarOp)
+  | array (op : ArrayOp)
   | eqRec
   | quotMk
   | quotLift

@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+public import Lean.Kernel.VM.Arrays
 public import Lean.Kernel.VM.Basic
 public import Lean.Kernel.VM.Cache
 public import Lean.Kernel.VM.Compare

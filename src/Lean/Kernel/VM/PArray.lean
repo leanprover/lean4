@@ -853,6 +853,50 @@ public theorem toList_set {a : PArray α} {i : Nat} {v : α} (h : a.WF) :
     simp only [hge, ite_true, hi, ite_false]
     simp [toList, Array.toList_setIfInBounds]
 
+public def swap (a : PArray α) (i j : Nat) : PArray α :=
+  if i == j then
+    a
+  else
+    match a.get? i, a.get? j with
+    | some vi, some vj => (a.set i vj).set j vi
+    | _, _ => a
+
+public theorem wf_swap {a : PArray α} {i j : Nat} (h : a.WF) : (a.swap i j).WF := by
+  unfold swap
+  split
+  · exact h
+  · split
+    · exact wf_set (wf_set h)
+    · exact h
+
+public theorem toList_swap {a : PArray α} {i j : Nat} (h : a.WF)
+    (hi : i < a.toList.length) (hj : j < a.toList.length) :
+    (a.swap i j).toList = (a.toList.set i a.toList[j]).set j a.toList[i] := by
+  unfold swap
+  cases Decidable.em (i = j) with
+  | inl hij =>
+    subst hij
+    simp [List.set_getElem_self]
+  | inr hij =>
+    have hbeq : (i == j) = false := beq_eq_false_iff_ne.mpr hij
+    have hgi : a.get? i = some a.toList[i] := by rw [get?_eq h, List.getElem?_eq_getElem hi]
+    have hgj : a.get? j = some a.toList[j] := by rw [get?_eq h, List.getElem?_eq_getElem hj]
+    simp [hbeq, hgi, hgj, toList_set (wf_set h), toList_set h]
+
+public theorem swap_oob {a : PArray α} {i j : Nat} (h : a.WF)
+    (hoob : a.toList.length ≤ i ∨ a.toList.length ≤ j) :
+    a.swap i j = a := by
+  unfold swap
+  cases Decidable.em (i = j) with
+  | inl hij => simp [hij]
+  | inr hij =>
+    have hbeq : (i == j) = false := beq_eq_false_iff_ne.mpr hij
+    rcases hoob with hi | hj
+    · have hgi : a.get? i = none := by rw [get?_eq h, List.getElem?_eq_none hi]
+      simp [hbeq, hgi]
+    · have hgj : a.get? j = none := by rw [get?_eq h, List.getElem?_eq_none hj]
+      cases a.get? i <;> simp [hbeq, hgj]
+
 public def push (a : PArray α) (x : α) : PArray α :=
   if a.tail.size < 32 then
     { a with tail := a.tail.push x }

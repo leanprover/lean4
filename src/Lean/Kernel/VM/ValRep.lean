@@ -683,6 +683,44 @@ def ListSpec (env : Decls) (maxBytes : Nat) : List Spec.Term → Spec.Term → P
       ∃ tTail, ListSpec env maxBytes xs tTail ∧
         EvalTo env maxBytes t (.ctor ``List.cons [x, tTail])
 
+def CtorEvalTo (env : Decls) (maxBytes : Nat) (t : Spec.Term) (name : Name)
+    (ts : List Spec.Term) : Prop :=
+  EvalTo env maxBytes t (.ctor name ts) ∨
+  (name = ``ByteArray.mk ∧
+    ∃ b : ByteArray,
+      ts = [.proj ``ByteArray 0 (.lit (.byteArrayVal b))] ∧
+      EvalTo env maxBytes t (.bytes b) ∧
+      ∀ (i : Nat) (hi : i < b.size),
+        WordSpec env maxBytes .u8 (b[i]'hi).toNat
+          (.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b[i]'hi).toNat)))) ∨
+  (name = ``String.ofByteArray ∧
+    ∃ s : String,
+      ts = [.lit (.byteArrayVal s.toUTF8), .proj ``String 1 (.lit (.strVal s))] ∧
+      EvalTo env maxBytes t (.str s))
+
+theorem CtorEvalTo.of_reducesTo {env : Decls} {maxBytes : Nat} {t' t : Spec.Term}
+    {name : Name} {ts : List Spec.Term}
+    (hr : ReducesTo env maxBytes t' t) (h : CtorEvalTo env maxBytes t name ts) :
+    CtorEvalTo env maxBytes t' name ts := by
+  rcases h with he | ⟨hnm, b, hts, he, hbytes⟩ | ⟨hnm, s, hts, he⟩
+  · exact .inl (hr.evalTo he)
+  · exact .inr (.inl ⟨hnm, b, hts, hr.evalTo he, hbytes⟩)
+  · exact .inr (.inr ⟨hnm, s, hts, hr.evalTo he⟩)
+
+theorem CtorEvalTo.evalTo_of_ne {env : Decls} {maxBytes : Nat} {t : Spec.Term}
+    {name : Name} {ts : List Spec.Term}
+    (hB : name ≠ ``ByteArray.mk) (hS : name ≠ ``String.ofByteArray)
+    (h : CtorEvalTo env maxBytes t name ts) :
+    EvalTo env maxBytes t (.ctor name ts) := by
+  rcases h with he | ⟨hnm, _⟩ | ⟨hnm, _⟩
+  · exact he
+  · exact False.elim (hB hnm)
+  · exact False.elim (hS hnm)
+
+theorem name_str_ne {p₁ p₂ : Name} {s₁ s₂ : String} (hs : s₁ ≠ s₂) :
+    Name.str p₁ s₁ ≠ Name.str p₂ s₂ :=
+  fun h => hs (Name.str.inj h).2
+
 theorem ListSpec.closed {env : Decls} {maxBytes : Nat} {xs : List Spec.Term} {t : Spec.Term}
     (h : ListSpec env maxBytes xs t) : Spec.Term.Closed t := by
   cases xs <;> exact h.1
@@ -792,7 +830,7 @@ def ValRep (cfg : Run.Config) (k : Nat) (W : Array Spec.Term) (v : Value) (t : S
           ValRep cfg k W args[i] ts[i]
   | .ctor name tag fields =>
     Spec.Term.Closed t ∧
-      ∃ ts, EvalTo cfg.env cfg.maxBytes t (.ctor name ts) ∧
+      ∃ ts, CtorEvalTo cfg.env cfg.maxBytes t name ts ∧
         ts.length = fields.size ∧
         ∀ (i : Nat) (hi : i < fields.size) (hti : i < ts.length),
           have _ : fields[i].size < (Value.ctor name tag fields).size := Value.array_elem_size_lt hi
@@ -1012,7 +1050,7 @@ theorem of_reducesTo {cfg : Run.Config} {k : Nat} {W : Array Spec.Term}
   | ctor name tag fields =>
     unfold ValRep at hv ⊢
     obtain ⟨_, ts, he, hlen, hfs⟩ := hv
-    exact ⟨hr.closed_lhs, ts, hr.evalTo he, hlen, hfs⟩
+    exact ⟨hr.closed_lhs, ts, he.of_reducesTo hr, hlen, hfs⟩
   | array isVec xs =>
     unfold ValRep at hv ⊢
     obtain ⟨_, hwf, tList, elemTerms, harr, hls, hlen, hels⟩ := hv
@@ -1460,6 +1498,32 @@ theorem stdInit_ctor {env : Decls} {indName ctorName : Name}
         case ctorInfo ci =>
           simp only [hi, hc, Bool.and_eq_true, beq_iff_eq] at h
           exact ⟨ind, ci, rfl, rfl, h.1.1.1.1, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
+
+theorem literalLayout_props {env : Decls} {indName ctorName : Name} {fields : Nat}
+    (h : Spec.literalLayout env indName ctorName fields = true) :
+    ∃ ind ci,
+      env.find? indName = some (.inductInfo ind) ∧
+      env.find? ctorName = some (.ctorInfo ci) ∧
+      ind.hasEta = true ∧
+      ci.induct = indName ∧
+      ind.ctors = [ctorName] ∧
+      ci.numParams = 0 ∧
+      ci.numFields = fields ∧
+      Spec.dataFields env ctorName fields = 1 := by
+  unfold Spec.literalLayout at h
+  dsimp only [Id.run] at h
+  cases hi : env.find? indName with
+  | none => simp [hi] at h
+  | some iinfo =>
+    cases iinfo <;> try (simp [hi] at h; done)
+    case inductInfo ind =>
+      cases cinfo : env.find? ctorName with
+      | none => simp [hi, cinfo] at h
+      | some ci0 =>
+        cases ci0 <;> try (simp [hi, cinfo] at h; done)
+        case ctorInfo ci =>
+          simp only [hi, cinfo, pure, Bool.and_eq_true, beq_iff_eq] at h
+          exact ⟨ind, ci, rfl, rfl, h.1.1.1.1.1, h.1.1.1.1.2, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
 
 theorem step_ctor_sameData {env : Decls} {maxBytes : Nat}
     {indName ctorName : Name} {numLevels numParams numFields : Nat}
@@ -1971,6 +2035,207 @@ theorem sameData_split {env : Decls} {maxBytes fuel c : Nat}
               refine ⟨c₁ + 1, c₂, by omega, ?_, h₂⟩
               simp [Spec.sameData, hx, hy, hcmp, h₁]
 
+theorem step_ctor_sameData_inv {env : Decls} {maxBytes fuel c : Nat}
+    {indName ctorName : Name} {numLevels numParams numFields : Nat}
+    (hCtor : Compare.hasStandardCtor env indName ctorName numLevels numParams numFields 1 = true)
+    {xa xb subA subB : Spec.Term} {tailA tailB : List Spec.Term}
+    (hxa : EvalTo env maxBytes xa (.ctor ctorName (subA :: tailA)))
+    (hxb : EvalTo env maxBytes xb (.ctor ctorName (subB :: tailB)))
+    (hlenA : (subA :: tailA).length = numFields)
+    (hlenB : (subB :: tailB).length = numFields)
+    (hsd : Spec.sameData env (Spec.eval env maxBytes fuel) c [xa] [xb] = true) :
+    ∃ c', c = c' + 1 ∧
+      Spec.sameData env (Spec.eval env maxBytes fuel) c' [subA] [subB] = true := by
+  obtain ⟨_, _, _, _, _, _, _, _, hdf⟩ := stdInit_ctor hCtor
+  obtain ⟨fa, hfa⟩ := hxa
+  obtain ⟨fb, hfb⟩ := hxb
+  cases c with
+  | zero => simp [Spec.sameData] at hsd
+  | succ c' =>
+    refine ⟨c', rfl, ?_⟩
+    simp only [Spec.sameData] at hsd
+    cases h1 : Spec.eval env maxBytes fuel xa [] with
+    | none => simp [h1] at hsd
+    | some va =>
+      cases h2 : Spec.eval env maxBytes fuel xb [] with
+      | none => simp [h1, h2] at hsd
+      | some vb =>
+        have hva : va = .ctor ctorName (subA :: tailA) := eval_det h1 hfa
+        have hvb : vb = .ctor ctorName (subB :: tailB) := eval_det h2 hfb
+        subst hva hvb
+        have heq_len : ((subA :: tailA).length == (subB :: tailB).length) = true :=
+          beq_iff_eq.mpr (hlenA.trans hlenB.symm)
+        rw [h1, h2] at hsd
+        dsimp only [Spec.compareHead] at hsd
+        rw [beq_self_eq_true, heq_len] at hsd
+        simpa [hlenA, hdf] using hsd
+
+theorem u8_sameData_eq {env : Decls} {maxBytes fuel c n₁ n₂ : Nat} {t₁ t₂ : Spec.Term}
+    (hStd : Compare.checkStdInit env = true)
+    (h₁ : WordSpec env maxBytes .u8 n₁ t₁)
+    (h₂ : WordSpec env maxBytes .u8 n₂ t₂)
+    (hsd : Spec.sameData env (Spec.eval env maxBytes fuel) c [t₁] [t₂] = true) :
+    n₁ = n₂ := by
+  have hU8 : Compare.hasStandardCtor env ``UInt8 ``UInt8.ofBitVec 0 0 1 1 = true := by from_std_init hStd
+  have hBv : Compare.hasStandardCtor env ``BitVec ``BitVec.ofFin 0 1 1 1 = true := by from_std_init hStd
+  have hFin : Compare.hasStandardCtor env ``Fin ``Fin.mk 0 1 2 1 = true := by from_std_init hStd
+  obtain ⟨_, bv₁, ⟨_, fin₁, ⟨_, nat₁, pf₁, _, _, hnat₁, heFin₁⟩, heBv₁⟩, heU₁⟩ := h₁
+  obtain ⟨_, bv₂, ⟨_, fin₂, ⟨_, nat₂, pf₂, _, _, hnat₂, heFin₂⟩, heBv₂⟩, heU₂⟩ := h₂
+  obtain ⟨c₁, _, hsd₁⟩ := step_ctor_sameData_inv hU8 heU₁ heU₂ rfl rfl hsd
+  obtain ⟨c₂, _, hsd₂⟩ := step_ctor_sameData_inv hBv heBv₁ heBv₂ rfl rfl hsd₁
+  obtain ⟨c₃, _, hsd₃⟩ := step_ctor_sameData_inv hFin heFin₁ heFin₂ rfl rfl hsd₂
+  obtain ⟨fn₁, hfn₁⟩ := hnat₁
+  obtain ⟨fn₂, hfn₂⟩ := hnat₂
+  cases c₃ with
+  | zero => simp [Spec.sameData] at hsd₃
+  | succ c₄ =>
+    simp only [Spec.sameData] at hsd₃
+    cases he1 : Spec.eval env maxBytes fuel nat₁ [] with
+    | none => simp [he1] at hsd₃
+    | some va =>
+      cases he2 : Spec.eval env maxBytes fuel nat₂ [] with
+      | none => simp [he1, he2] at hsd₃
+      | some vb =>
+        have hva : va = .nat n₁ := eval_det he1 hfn₁
+        have hvb : vb = .nat n₂ := eval_det he2 hfn₂
+        subst hva hvb
+        by_cases hn : n₁ = n₂
+        · exact hn
+        · have hne : (n₁ == n₂) = false := beq_eq_false_iff_ne.mpr hn
+          simp [he1, he2, Spec.compareHead, hne] at hsd₃
+
+theorem byteList_sameData_loop {env : Decls} {maxBytes fuel : Nat}
+    (hStd : Compare.checkStdInit env = true)
+    {b₁ b₂ : ByteArray}
+    (hw₁ : ∀ (i : Nat) (hi : i < b₁.size),
+      WordSpec env maxBytes .u8 (b₁[i]'hi).toNat
+        (.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₁[i]'hi).toNat))))
+    (hw₂ : ∀ (i : Nat) (hi : i < b₂.size),
+      WordSpec env maxBytes .u8 (b₂[i]'hi).toNat
+        (.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₂[i]'hi).toNat)))) :
+    ∀ {c : Nat} (i : Nat),
+      Spec.sameData env (Spec.eval env maxBytes fuel) c [.byteList b₁ i] [.byteList b₂ i] = true →
+      b₁.size - i = b₂.size - i ∧
+        ∀ (j : Nat), i ≤ j → (hj₁ : j < b₁.size) → (hj₂ : j < b₂.size) →
+          (b₁[j]'hj₁).toNat = (b₂[j]'hj₂).toNat := by
+  have hCons : Compare.hasStandardCtor env ``List ``List.cons 1 1 2 2 = true := by from_std_init hStd
+  obtain ⟨_, _, _, _, _, _, _, _, hdfCons⟩ := stdInit_ctor hCons
+  intro c
+  induction c using Nat.strongRecOn with
+  | ind c ih =>
+    intro i hsd
+    cases c with
+    | zero => simp [Spec.sameData] at hsd
+    | succ c' =>
+      cases fuel with
+      | zero => simp [Spec.sameData, Spec.eval] at hsd
+      | succ f' =>
+        by_cases hi₁ : i < b₁.size
+        · have hev₁ : Spec.eval env maxBytes (f' + 1) (.byteList b₁ i) [] =
+              some (.ctor ``List.cons
+                [.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₁[i]'hi₁).toNat)),
+                 .byteList b₁ (i + 1)]) := by
+            simp [Spec.eval, Spec.step, hi₁]
+          by_cases hi₂ : i < b₂.size
+          · have hev₂ : Spec.eval env maxBytes (f' + 1) (.byteList b₂ i) [] =
+                some (.ctor ``List.cons
+                  [.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₂[i]'hi₂).toNat)),
+                   .byteList b₂ (i + 1)]) := by
+              simp [Spec.eval, Spec.step, hi₂]
+            dsimp only [Spec.sameData] at hsd
+            rw [hev₁, hev₂] at hsd
+            dsimp only [Spec.compareHead] at hsd
+            rw [beq_self_eq_true] at hsd
+            have hsd_split : Spec.sameData env (Spec.eval env maxBytes (f' + 1)) c'
+                ([.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₁[i]'hi₁).toNat))] ++ [.byteList b₁ (i + 1)])
+                ([.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₂[i]'hi₂).toNat))] ++ [.byteList b₂ (i + 1)]) = true := by
+              simpa [hdfCons] using hsd
+            obtain ⟨c₁, c₂, hceq, hu_sd, htl_sd⟩ :=
+              sameData_split (xs₁ := [.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₁[i]'hi₁).toNat))])
+                (ys₁ := [.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₂[i]'hi₂).toNat))]) rfl hsd_split
+            have hi_eq : (b₁[i]'hi₁).toNat = (b₂[i]'hi₂).toNat :=
+              u8_sameData_eq hStd (hw₁ i hi₁) (hw₂ i hi₂) hu_sd
+            obtain ⟨hrem, hj_eq⟩ := ih c₂ (by omega) (i + 1) htl_sd
+            refine ⟨by omega, fun j hij hj₁ hj₂ => ?_⟩
+            by_cases hji : j = i
+            · subst hji; exact hi_eq
+            · exact hj_eq j (by omega) hj₁ hj₂
+          · have hev₂ : Spec.eval env maxBytes (f' + 1) (.byteList b₂ i) [] =
+                some (.ctor ``List.nil []) := by
+              simp [Spec.eval, Spec.step, hi₂]
+            have hne_cn : (``List.cons == ``List.nil) = false :=
+              beq_eq_false_iff_ne.mpr (name_str_ne (by decide))
+            dsimp only [Spec.sameData] at hsd
+            rw [hev₁, hev₂] at hsd
+            simp [Spec.compareHead, hne_cn] at hsd
+        · have hev₁ : Spec.eval env maxBytes (f' + 1) (.byteList b₁ i) [] =
+              some (.ctor ``List.nil []) := by
+            simp [Spec.eval, Spec.step, hi₁]
+          by_cases hi₂ : i < b₂.size
+          · have hev₂ : Spec.eval env maxBytes (f' + 1) (.byteList b₂ i) [] =
+                some (.ctor ``List.cons
+                  [.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₂[i]'hi₂).toNat)),
+                   .byteList b₂ (i + 1)]) := by
+              simp [Spec.eval, Spec.step, hi₂]
+            have hne_nc : (``List.nil == ``List.cons) = false :=
+              beq_eq_false_iff_ne.mpr (name_str_ne (by decide))
+            dsimp only [Spec.sameData] at hsd
+            rw [hev₁, hev₂] at hsd
+            simp [Spec.compareHead, hne_nc] at hsd
+          · exact ⟨by omega, fun j hij hj₁ _ => False.elim (by omega)⟩
+
+theorem byteArray_proj_sameData_eq {env : Decls} {maxBytes fuel c : Nat}
+    (hStd : Compare.checkStdInit env = true)
+    {b₁ b₂ : ByteArray}
+    (hw₁ : ∀ (i : Nat) (hi : i < b₁.size),
+      WordSpec env maxBytes .u8 (b₁[i]'hi).toNat
+        (.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₁[i]'hi).toNat))))
+    (hw₂ : ∀ (i : Nat) (hi : i < b₂.size),
+      WordSpec env maxBytes .u8 (b₂[i]'hi).toNat
+        (.app (.const ``UInt8.ofNat 0) (.lit (.natVal (b₂[i]'hi).toNat))))
+    (hsd : Spec.sameData env (Spec.eval env maxBytes fuel) c
+      [.proj ``ByteArray 0 (.lit (.byteArrayVal b₁))]
+      [.proj ``ByteArray 0 (.lit (.byteArrayVal b₂))] = true) :
+    b₁ = b₂ := by
+  have hArr : Compare.hasStandardCtor env ``Array ``Array.mk 1 1 1 1 = true := by from_std_init hStd
+  obtain ⟨_, _, _, _, _, _, _, _, hdfArr⟩ := stdInit_ctor hArr
+  cases c with
+  | zero => simp [Spec.sameData] at hsd
+  | succ c' =>
+    cases fuel with
+    | zero => simp [Spec.sameData, Spec.eval] at hsd
+    | succ f1 =>
+      cases f1 with
+      | zero => simp [Spec.sameData, Spec.eval, Spec.step] at hsd
+      | succ f2 =>
+        have hp1 : Spec.eval env maxBytes (f2 + 2) (.proj ``ByteArray 0 (.lit (.byteArrayVal b₁))) [] =
+            some (.ctor ``Array.mk [.byteList b₁ 0]) := by
+          simp [Spec.eval, Spec.step, Spec.project]
+        have hp2 : Spec.eval env maxBytes (f2 + 2) (.proj ``ByteArray 0 (.lit (.byteArrayVal b₂))) [] =
+            some (.ctor ``Array.mk [.byteList b₂ 0]) := by
+          simp [Spec.eval, Spec.step, Spec.project]
+        dsimp only [Spec.sameData] at hsd
+        rw [hp1, hp2] at hsd
+        dsimp only [Spec.compareHead] at hsd
+        rw [beq_self_eq_true] at hsd
+        have hsd' : Spec.sameData env (Spec.eval env maxBytes (f2 + 2)) c'
+            [.byteList b₁ 0] [.byteList b₂ 0] = true := by
+          simpa [hdfArr] using hsd
+        obtain ⟨hsz, hj_eq⟩ := byteList_sameData_loop hStd hw₁ hw₂ 0 hsd'
+        simp only [Nat.sub_zero] at hsz
+        rcases b₁ with ⟨a₁⟩
+        rcases b₂ with ⟨a₂⟩
+        congr 1
+        refine Array.ext hsz fun j hj₁ hj₂ => ?_
+        have hnat : (a₁[j]'hj₁).toNat = (a₂[j]'hj₂).toNat := hj_eq j (Nat.zero_le j) hj₁ hj₂
+        generalize a₁[j]'hj₁ = x₁ at hnat ⊢
+        generalize a₂[j]'hj₂ = x₂ at hnat ⊢
+        rcases x₁ with ⟨⟨v₁, _⟩⟩
+        rcases x₂ with ⟨⟨v₂, _⟩⟩
+        change v₁ = v₂ at hnat
+        subst hnat
+        rfl
+
 theorem listSpec_sameData_sound {env : Decls} {maxBytes : Nat}
     (hCons : Compare.hasStandardCtor env ``List ``List.cons 1 1 2 2 = true)
     {elemsA elemsB : List Spec.Term} (hlen : elemsA.length = elemsB.length)
@@ -2255,8 +2520,8 @@ theorem sameData_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cfg.env =
                         subst hcmp
                         simp only [Bool.and_eq_true, beq_iff_eq] at heq
                         rcases heq with ⟨rfl, hsz_eq⟩
-                        obtain ⟨_, ts₁, ⟨fc₁, hfc₁⟩, hlen₁, hfs₁⟩ := hrx_ry
-                        obtain ⟨_, ts₂, ⟨fc₂, hfc₂⟩, hlen₂, hfs₂⟩ := hry_rep
+                        obtain ⟨_, ts₁, hce₁, hlen₁, hfs₁⟩ := hrx_ry
+                        obtain ⟨_, ts₂, hce₂, hlen₂, hfs₂⟩ := hry_rep
                         let nd := Spec.dataFields cfg.env c₁ fs₁.size
                         have hzip_len : ((fs₁.toList.take nd).zip (fs₂.toList.take nd)).length =
                             min nd fs₁.size := by simp [hsz_eq]
@@ -2269,17 +2534,118 @@ theorem sameData_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cfg.env =
                               have hi_fs₂ : i < fs₂.size := by omega
                               simp only [List.getElem_zip, List.getElem_take, Array.getElem_toList]
                               exact ⟨hfs₁ i hi_fs₁ (by omega), hfs₂ i hi_fs₂ (by omega)⟩)
-                        let F := max (max fc₁ fc₂) f₀
-                        refine ⟨W₃, hw₃, hh₃, F, c₀ + 1, ?_⟩
-                        have hfc₁' := eval_mono (Nat.le_trans (Nat.le_max_left fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₁
-                        have hfc₂' := eval_mono (Nat.le_trans (Nat.le_max_right fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₂
-                        have hf₀' := sameData_mono_fuel (f₂ := F) (Nat.le_max_right _ f₀) (Nat.le_refl _) hf₀
-                        have hts_eq : (ts₁.length == ts₂.length) = true := beq_iff_eq.mpr (by omega)
-                        dsimp only [F, Spec.sameData]
-                        rw [hfc₁', hfc₂']
-                        dsimp only [Spec.compareHead]
-                        rw [beq_self_eq_true, hts_eq]
-                        simpa [F, nd, hlen₁] using hf₀'
+                        have hLitBA : Spec.literalLayout cfg.env ``ByteArray ``ByteArray.mk 1 = true := by
+                          from_std_init hStd
+                        have hLitStr : Spec.literalLayout cfg.env ``String ``String.ofByteArray 2 = true := by
+                          from_std_init hStd
+                        rcases hce₁ with ⟨fc₁, hfc₁⟩ | ⟨rfl, b₁, rfl, ⟨fc₁, hfc₁⟩, hwb₁⟩ | ⟨rfl, s₁, rfl, ⟨fc₁, hfc₁⟩⟩
+                        · rcases hce₂ with ⟨fc₂, hfc₂⟩ | ⟨rfl, b₂, rfl, ⟨fc₂, hfc₂⟩, _⟩ | ⟨rfl, s₂, rfl, ⟨fc₂, hfc₂⟩⟩
+                          · let F := max (max fc₁ fc₂) f₀
+                            refine ⟨W₃, hw₃, hh₃, F, c₀ + 1, ?_⟩
+                            have hfc₁' := eval_mono (Nat.le_trans (Nat.le_max_left fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₁
+                            have hfc₂' := eval_mono (Nat.le_trans (Nat.le_max_right fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₂
+                            have hf₀' := sameData_mono_fuel (f₂ := F) (Nat.le_max_right _ f₀) (Nat.le_refl _) hf₀
+                            have hts_eq : (ts₁.length == ts₂.length) = true := beq_iff_eq.mpr (by omega)
+                            dsimp only [F, Spec.sameData]
+                            rw [hfc₁', hfc₂']
+                            dsimp only [Spec.compareHead]
+                            rw [beq_self_eq_true, hts_eq]
+                            simpa [F, nd, hlen₁] using hf₀'
+                          · have hfs1 : fs₁.size = 1 := by simp at hlen₂; omega
+                            have hdf1 : nd = 1 := by
+                              dsimp [nd]; rw [hfs1]; exact (literalLayout_props hLitBA).choose_spec.choose_spec.2.2.2.2.2.2.2
+                            let F := max (max fc₁ fc₂) f₀
+                            refine ⟨W₃, hw₃, hh₃, F, c₀ + 1, ?_⟩
+                            have hfc₁' := eval_mono (Nat.le_trans (Nat.le_max_left fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₁
+                            have hfc₂' := eval_mono (Nat.le_trans (Nat.le_max_right fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₂
+                            have hf₀' := sameData_mono_fuel (f₂ := F) (Nat.le_max_right _ f₀) (Nat.le_refl _) hf₀
+                            have hts1 : ts₁.length = 1 := by omega
+                            dsimp only [F, Spec.sameData]
+                            rw [hfc₁', hfc₂']
+                            simpa [F, Spec.compareHead, hts1, hLitBA, hdf1] using hf₀'
+                          · have hfs2 : fs₁.size = 2 := by simp at hlen₂; omega
+                            have hdf1 : nd = 1 := by
+                              dsimp [nd]; rw [hfs2]; exact (literalLayout_props hLitStr).choose_spec.choose_spec.2.2.2.2.2.2.2
+                            let F := max (max fc₁ fc₂) f₀
+                            refine ⟨W₃, hw₃, hh₃, F, c₀ + 1, ?_⟩
+                            have hfc₁' := eval_mono (Nat.le_trans (Nat.le_max_left fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₁
+                            have hfc₂' := eval_mono (Nat.le_trans (Nat.le_max_right fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₂
+                            have hf₀' := sameData_mono_fuel (f₂ := F) (Nat.le_max_right _ f₀) (Nat.le_refl _) hf₀
+                            have hts2 : ts₁.length = 2 := by omega
+                            dsimp only [F, Spec.sameData]
+                            rw [hfc₁', hfc₂']
+                            simpa [F, Spec.compareHead, hts2, hLitStr, hdf1] using hf₀'
+                        · have hfs1 : fs₁.size = 1 := by simpa using hlen₁.symm
+                          have hdf1 : nd = 1 := by
+                            dsimp [nd]; rw [hfs1]; exact (literalLayout_props hLitBA).choose_spec.choose_spec.2.2.2.2.2.2.2
+                          rcases hce₂ with ⟨fc₂, hfc₂⟩ | ⟨_, b₂, rfl, ⟨fc₂, hfc₂⟩, hwb₂⟩ | ⟨hbad, _⟩
+                          · let F := max (max fc₁ fc₂) f₀
+                            refine ⟨W₃, hw₃, hh₃, F, c₀ + 1, ?_⟩
+                            have hfc₁' := eval_mono (Nat.le_trans (Nat.le_max_left fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₁
+                            have hfc₂' := eval_mono (Nat.le_trans (Nat.le_max_right fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₂
+                            have hf₀' := sameData_mono_fuel (f₂ := F) (Nat.le_max_right _ f₀) (Nat.le_refl _) hf₀
+                            have hts1 : ts₂.length = 1 := by omega
+                            dsimp only [F, Spec.sameData]
+                            rw [hfc₁', hfc₂']
+                            simpa [F, Spec.compareHead, hts1, hLitBA, hdf1] using hf₀'
+                          · rw [hdf1] at hf₀
+                            simp only [List.take_succ_cons, List.take_zero] at hf₀
+                            obtain ⟨c₁, c₂, _, hHead, hRest⟩ :=
+                              sameData_split (xs₁ := [.proj ``ByteArray 0 (.lit (.byteArrayVal b₁))])
+                                (ys₁ := [.proj ``ByteArray 0 (.lit (.byteArrayVal b₂))]) rfl hf₀
+                            have hbeq_b : b₁ = b₂ := byteArray_proj_sameData_eq hStd hwb₁ hwb₂ hHead
+                            subst hbeq_b
+                            let F := max (max fc₁ fc₂) f₀
+                            refine ⟨W₃, hw₃, hh₃, F, c₂ + 1, ?_⟩
+                            have hfc₁' := eval_mono (Nat.le_trans (Nat.le_max_left fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₁
+                            have hfc₂' := eval_mono (Nat.le_trans (Nat.le_max_right fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₂
+                            have hRest' := sameData_mono_fuel (f₂ := F) (Nat.le_max_right _ f₀) (Nat.le_refl _) hRest
+                            dsimp only [F, Spec.sameData]
+                            rw [hfc₁', hfc₂']
+                            simpa [F, Spec.compareHead] using hRest'
+                          · nomatch hbad
+                        · have hfs2 : fs₁.size = 2 := by simpa using hlen₁.symm
+                          have hdf1 : nd = 1 := by
+                            dsimp [nd]; rw [hfs2]; exact (literalLayout_props hLitStr).choose_spec.choose_spec.2.2.2.2.2.2.2
+                          rcases hce₂ with ⟨fc₂, hfc₂⟩ | ⟨hbad, _⟩ | ⟨_, s₂, rfl, ⟨fc₂, hfc₂⟩⟩
+                          · let F := max (max fc₁ fc₂) f₀
+                            refine ⟨W₃, hw₃, hh₃, F, c₀ + 1, ?_⟩
+                            have hfc₁' := eval_mono (Nat.le_trans (Nat.le_max_left fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₁
+                            have hfc₂' := eval_mono (Nat.le_trans (Nat.le_max_right fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₂
+                            have hf₀' := sameData_mono_fuel (f₂ := F) (Nat.le_max_right _ f₀) (Nat.le_refl _) hf₀
+                            have hts2 : ts₂.length = 2 := by omega
+                            dsimp only [F, Spec.sameData]
+                            rw [hfc₁', hfc₂']
+                            simpa [F, Spec.compareHead, hts2, hLitStr, hdf1] using hf₀'
+                          · nomatch hbad
+                          · rw [hdf1] at hf₀
+                            simp only [List.take_succ_cons, List.take_zero] at hf₀
+                            obtain ⟨c₁, c₂, _, hHead, hRest⟩ :=
+                              sameData_split (xs₁ := [.lit (.byteArrayVal s₁.toUTF8)])
+                                (ys₁ := [.lit (.byteArrayVal s₂.toUTF8)]) rfl hf₀
+                            have hs_eq : s₁ = s₂ := by
+                              cases c₁ with
+                              | zero => simp [Spec.sameData] at hHead
+                              | succ c₁' =>
+                                cases f₀ with
+                                | zero => simp [Spec.sameData, Spec.eval] at hHead
+                                | succ f₀' =>
+                                  by_cases hutf : s₁.toByteArray = s₂.toByteArray
+                                  · rcases s₁ with ⟨ba₁, _⟩
+                                    rcases s₂ with ⟨ba₂, _⟩
+                                    dsimp at hutf
+                                    subst hutf
+                                    rfl
+                                  · simp [Spec.sameData, Spec.eval, Spec.step, Spec.compareHead, hutf] at hHead
+                            subst hs_eq
+                            let F := max (max fc₁ fc₂) f₀
+                            refine ⟨W₃, hw₃, hh₃, F, c₂ + 1, ?_⟩
+                            have hfc₁' := eval_mono (Nat.le_trans (Nat.le_max_left fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₁
+                            have hfc₂' := eval_mono (Nat.le_trans (Nat.le_max_right fc₁ fc₂) (Nat.le_max_left _ f₀)) hfc₂
+                            have hRest' := sameData_mono_fuel (f₂ := F) (Nat.le_max_right _ f₀) (Nat.le_refl _) hRest
+                            dsimp only [F, Spec.sameData]
+                            rw [hfc₁', hfc₂']
+                            simpa [F, Spec.compareHead] using hRest'
                     case quot.quot q₁ q₂ =>
                       simp at hcmp; subst hcmp
                       obtain ⟨_, tq₁, ⟨fq₁, hfq₁⟩, hrep₁⟩ := hrx_ry
@@ -2369,7 +2735,7 @@ theorem ofList_valRep {cfg : Run.Config} {k : Nat} {W : Array Spec.Term}
     | nil =>
       simp only [ofList_nil]
       unfold ValRep
-      exact ⟨hls.1, [], hls.2, rfl, fun _ hi _ => by simp at hi⟩
+      exact ⟨hls.1, [], .inl hls.2, rfl, fun _ hi _ => by simp at hi⟩
   | cons v vs ih =>
     cases terms with
     | nil => simp at hlen
@@ -2379,7 +2745,7 @@ theorem ofList_valRep {cfg : Run.Config} {k : Nat} {W : Array Spec.Term}
       have htail_rep : ValRep cfg k W (Value.ofList vs) tTail :=
         ih (by simp at hlen; omega) htl (fun i hv ht => hels (i + 1) (by simp; omega) (by simp; omega))
       unfold ValRep
-      refine ⟨hc, [tm, tTail], he, rfl, fun i hi hti => ?_⟩
+      refine ⟨hc, [tm, tTail], .inl he, rfl, fun i hi hti => ?_⟩
       cases i with
       | zero => exact hels 0 (by simp) (by simp)
       | succ j =>
@@ -2411,7 +2777,8 @@ theorem toList?_go_valRep {cfg : Run.Config} {k : Nat} {W : Array Spec.Term} :
         rcases hnil with ⟨rfl, hemp⟩
         have hfs0 : fs.size = 0 := by simpa using hemp
         unfold ValRep at hv
-        obtain ⟨hc, ts, he, hts_len, _⟩ := hv
+        obtain ⟨hc, ts, hce, hts_len, _⟩ := hv
+        have he := hce.evalTo_of_ne (name_str_ne (by decide)) (name_str_ne (by decide))
         cases ts with
         | nil => exact ⟨[], [], by simp, ⟨hc, he⟩, rfl, fun _ h _ => by simp at h⟩
         | cons _ _ => simp [hfs0] at hts_len
@@ -2428,7 +2795,8 @@ theorem toList?_go_valRep {cfg : Run.Config} {k : Nat} {W : Array Spec.Term} :
         rcases hnil with ⟨rfl, hemp⟩
         have hfs0 : fs.size = 0 := by simpa using hemp
         unfold ValRep at hv
-        obtain ⟨hc, ts, he, hts_len, _⟩ := hv
+        obtain ⟨hc, ts, hce, hts_len, _⟩ := hv
+        have he := hce.evalTo_of_ne (name_str_ne (by decide)) (name_str_ne (by decide))
         cases ts with
         | nil => exact ⟨[], [], by simp, ⟨hc, he⟩, rfl, fun _ h _ => by simp at h⟩
         | cons _ _ => simp [hfs0] at hts_len
@@ -2439,7 +2807,8 @@ theorem toList?_go_valRep {cfg : Run.Config} {k : Nat} {W : Array Spec.Term} :
           have hfs2 : fs.size = 2 := beq_iff_eq.mp hsz_b
           subst hname_eq
           unfold ValRep at hv
-          obtain ⟨hc, ts, he, hts_len, hfs_rep⟩ := hv
+          obtain ⟨hc, ts, hce, hts_len, hfs_rep⟩ := hv
+          have he := hce.evalTo_of_ne (name_str_ne (by decide)) (name_str_ne (by decide))
           match ts with
           | [tHead, tTail] =>
             have h0_rep : ValRep cfg k W (fs[0]'(by omega)) tHead := hfs_rep 0 (by omega) (by simp)
@@ -2696,7 +3065,7 @@ theorem packCtor_sound {cfg : Run.Config} (_hStd : Compare.checkStdInit cfg.env 
                                 · simp only [Option.some.injEq] at hpack
                                   subst hpack
                                   unfold ValRep
-                                  exact ⟨ht, fieldTerms, he, hfields.1.symm,
+                                  exact ⟨ht, fieldTerms, .inl he, hfields.1.symm,
                                     fun i hi hti => hfields.2 i hi hti⟩
 
 theorem word_unpack_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cfg.env = true)
@@ -2768,10 +3137,11 @@ theorem word_unpack_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cfg.en
     obtain ⟨_, tSub, hSub, he⟩ := hw
     exact ⟨ci, [tSub], hci, hind, he, env1 (by unfold ValRep; exact hSub)⟩
 
-theorem unpackFor_proj_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cfg.env = true)
+theorem unpackFor_nonCtor_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cfg.env = true)
     {k : Nat} {W : Array Spec.Term} {induct : Name} {v : Value} {t : Spec.Term}
     {ctor : Name} {fs : Array Value}
     (hNotNat : induct ≠ ``Nat)
+    (hNotCtor : ∀ c tag fvals, v ≠ .ctor c tag fvals)
     (hv : ValRep cfg k W v t)
     (hunp : Run.unpackFor cfg.env induct v = some (ctor, fs)) :
     ∃ ci fieldTerms,
@@ -2781,20 +3151,7 @@ theorem unpackFor_proj_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cfg
       EnvRep cfg k W fs fieldTerms := by
   unfold Run.unpackFor at hunp
   cases v with
-  | ctor c tag fvals =>
-    dsimp only at hunp
-    cases hc : cfg.env.find? c with
-    | none => simp [hc] at hunp
-    | some info =>
-      cases info <;> simp only [hc] at hunp
-      case ctorInfo ci =>
-        split at hunp <;> simp at hunp
-        next hind =>
-          rcases hunp with ⟨rfl, rfl⟩
-          unfold ValRep at hv
-          obtain ⟨_, ts, he, hlen, hfs⟩ := hv
-          exact ⟨ci, ts, hc, beq_iff_eq.mp hind, he, ⟨hlen.symm, fun i hi hti => hfs i hi hti⟩⟩
-      all_goals simp at hunp
+  | ctor c tag fvals => exact False.elim (hNotCtor c tag fvals rfl)
   | nat n =>
     cases n <;> (dsimp only at hunp; split at hunp <;> simp at hunp; next h => exact False.elim (hNotNat (beq_iff_eq.mp h)))
   | int i =>
@@ -2866,8 +3223,137 @@ theorem unpackFor_proj_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cfg
           subst hj0; exact of_erased hcP
   | _ => simp at hunp
 
+theorem reducesTo_byteArrayLit {env : Decls} {maxBytes : Nat} {t : Spec.Term} {b : ByteArray}
+    (ht : Spec.Term.Closed t) (he : EvalTo env maxBytes t (.bytes b)) :
+    ReducesTo env maxBytes t (.lit (.byteArrayVal b)) := by
+  obtain ⟨f, hf⟩ := he
+  refine ⟨ht, trivial, fun fuel extra sv hpe => ?_⟩
+  cases fuel with
+  | zero => simp [Spec.eval] at hpe
+  | succ f₀ =>
+    dsimp only [Spec.eval, Spec.step] at hpe
+    cases extra with
+    | nil => simp at hpe; subst hpe; exact ⟨f, hf⟩
+    | cons _ _ => simp at hpe
+
+theorem reducesTo_strLit {env : Decls} {maxBytes : Nat} {t : Spec.Term} {s : String}
+    (ht : Spec.Term.Closed t) (he : EvalTo env maxBytes t (.str s)) :
+    ReducesTo env maxBytes t (.lit (.strVal s)) := by
+  obtain ⟨f, hf⟩ := he
+  refine ⟨ht, trivial, fun fuel extra sv hpe => ?_⟩
+  cases fuel with
+  | zero => simp [Spec.eval] at hpe
+  | succ f₀ =>
+    dsimp only [Spec.eval, Spec.step] at hpe
+    cases extra with
+    | nil => simp at hpe; subst hpe; exact ⟨f, hf⟩
+    | cons _ _ => simp at hpe
+
+theorem unpackFor_proj_reducesTo {cfg : Run.Config} (hStd : Compare.checkStdInit cfg.env = true)
+    {k : Nat} {W : Array Spec.Term} {induct : Name} {v : Value} {t : Spec.Term}
+    {ctor : Name} {fs : Array Value}
+    (hNotNat : induct ≠ ``Nat)
+    (hv : ValRep cfg k W v t)
+    (hunp : Run.unpackFor cfg.env induct v = some (ctor, fs)) :
+    ∃ fieldTerms,
+      EnvRep cfg k W fs fieldTerms ∧
+      ∀ (idx : Nat) (hlt : idx < fieldTerms.length),
+        ReducesTo cfg.env cfg.maxBytes (.proj induct idx t) (fieldTerms[idx]'hlt) := by
+  have from_ctor_eval {ci : ConstructorVal} {fieldTerms : List Spec.Term}
+      (hci : cfg.env.find? ctor = some (.ctorInfo ci))
+      (hind : ci.induct = induct)
+      (he : EvalTo cfg.env cfg.maxBytes t (.ctor ctor fieldTerms))
+      (hrep : EnvRep cfg k W fs fieldTerms) :
+      ∃ ft, EnvRep cfg k W fs ft ∧
+        ∀ (idx : Nat) (hlt : idx < ft.length),
+          ReducesTo cfg.env cfg.maxBytes (.proj induct idx t) (ft[idx]'hlt) := by
+    obtain ⟨fS, hfS⟩ := he
+    refine ⟨fieldTerms, hrep, fun idx hlt => ?_⟩
+    refine ⟨hv.closed, hrep.closed_terms _ (List.getElem_mem hlt), fun fuel extra sv hpe => ?_⟩
+    let F := max fuel fS
+    refine ⟨F + 1, ?_⟩
+    have hfS' := eval_mono (Nat.le_max_right fuel fS) hfS
+    have hpe' := eval_mono (Nat.le_max_left fuel fS) hpe
+    simp [F, Spec.eval, Spec.step, hfS', Spec.project, hci, hind, guard, pure,
+      bind, Option.bind, List.getElem?_eq_getElem hlt, hpe']
+  cases v with
+  | ctor c tag fvals =>
+    unfold Run.unpackFor at hunp
+    dsimp only at hunp
+    cases hc : cfg.env.find? c with
+    | none => simp [hc] at hunp
+    | some info =>
+      cases info <;> simp only [hc] at hunp
+      case ctorInfo ci =>
+        split at hunp <;> simp at hunp
+        next hind_b =>
+          rcases hunp with ⟨rfl, rfl⟩
+          have hind : ci.induct = induct := beq_iff_eq.mp hind_b
+          have hv_closed := hv.closed
+          unfold ValRep at hv
+          obtain ⟨_, ts, hce, hlen, hfs⟩ := hv
+          have hrep : EnvRep cfg k W fvals ts := ⟨hlen.symm, fun i hi hti => hfs i hi hti⟩
+          rcases hce with he | ⟨rfl, b, rfl, heB, _⟩ | ⟨rfl, s, rfl, heS⟩
+          · exact from_ctor_eval hc hind he hrep
+          · have hLit : Spec.literalLayout cfg.env ``ByteArray ``ByteArray.mk 1 = true := by
+              from_std_init hStd
+            obtain ⟨_, ci', _, hci', _, hi_eq, _, _, _, _⟩ := literalLayout_props hLit
+            have hci_eq : ci = ci' := ConstantInfo.ctorInfo.inj (Option.some.inj (hc.symm.trans hci'))
+            have hind_ba : induct = ``ByteArray := by rw [← hind, hci_eq, hi_eq]
+            subst hind_ba
+            refine ⟨[.proj ``ByteArray 0 (.lit (.byteArrayVal b))], hrep, fun idx hlt => ?_⟩
+            have h0 : idx = 0 := by simp at hlt; omega
+            subst h0
+            exact (reducesTo_byteArrayLit hv_closed heB).proj ``ByteArray 0
+          · have hLit : Spec.literalLayout cfg.env ``String ``String.ofByteArray 2 = true := by
+              from_std_init hStd
+            obtain ⟨_, ci', _, hci', _, hi_eq, _, _, _, _⟩ := literalLayout_props hLit
+            have hci_eq : ci = ci' := ConstantInfo.ctorInfo.inj (Option.some.inj (hc.symm.trans hci'))
+            have hind_str : induct = ``String := by rw [← hind, hci_eq, hi_eq]
+            subst hind_str
+            refine ⟨[.lit (.byteArrayVal s.toUTF8), .proj ``String 1 (.lit (.strVal s))], hrep,
+              fun idx hlt => ?_⟩
+            cases idx with
+            | zero =>
+              obtain ⟨fS, hfS⟩ := heS
+              refine ⟨hv_closed, trivial, fun fuel extra sv hpe => ?_⟩
+              cases fuel with
+              | zero => simp [Spec.eval] at hpe
+              | succ f₀ =>
+                dsimp only [List.getElem_cons_zero, Spec.eval, Spec.step] at hpe
+                cases extra with
+                | nil =>
+                  simp only [List.isEmpty_nil, ite_true, Option.some.injEq] at hpe
+                  subst hpe
+                  exact ⟨fS + 1, by simp [Spec.eval, Spec.step, hfS, Option.bind, Spec.project]⟩
+                | cons _ _ => simp at hpe
+            | succ j =>
+              have hj0 : j = 0 := by simp at hlt; omega
+              subst hj0
+              exact (reducesTo_strLit hv_closed heS).proj ``String 1
+      all_goals simp at hunp
+  | nat n =>
+    obtain ⟨ci, fts, hci, hind, he, hrep⟩ :=
+      unpackFor_nonCtor_sound hStd hNotNat (fun _ _ _ h => by cases h) hv hunp
+    exact from_ctor_eval hci hind he hrep
+  | int i =>
+    obtain ⟨ci, fts, hci, hind, he, hrep⟩ :=
+      unpackFor_nonCtor_sound hStd hNotNat (fun _ _ _ h => by cases h) hv hunp
+    exact from_ctor_eval hci hind he hrep
+  | word wk n =>
+    obtain ⟨ci, fts, hci, hind, he, hrep⟩ :=
+      unpackFor_nonCtor_sound hStd hNotNat (fun _ _ _ h => by cases h) hv hunp
+    exact from_ctor_eval hci hind he hrep
+  | array isV xs =>
+    obtain ⟨ci, fts, hci, hind, he, hrep⟩ :=
+      unpackFor_nonCtor_sound hStd hNotNat (fun _ _ _ h => by cases h) hv hunp
+    exact from_ctor_eval hci hind he hrep
+  | _ => simp [Run.unpackFor] at hunp
+
 theorem unpackFor_cases_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cfg.env = true)
     {k : Nat} {W : Array Spec.Term} {induct : Name} (ind : InductiveVal)
+    (hIndFind : cfg.env.find? induct = some (.inductInfo ind))
+    (hIndName : ind.name = induct)
     {v : Value} {t : Spec.Term} {ctor : Name} {fs : Array Value}
     (hv : ValRep cfg k W v t)
     (hunp : Run.unpackFor cfg.env induct v = some (ctor, fs)) :
@@ -2875,11 +3361,51 @@ theorem unpackFor_cases_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cf
       EvalTo cfg.env cfg.maxBytes t sv ∧
       Spec.unpack ind sv = some (ctor, fieldTerms) ∧
       EnvRep cfg k W fs fieldTerms := by
-  by_cases hNat : induct = ``Nat
-  · subst hNat
+  cases v with
+  | ctor c tag fvals =>
     unfold Run.unpackFor at hunp
-    cases v with
-    | nat n =>
+    dsimp only at hunp
+    cases hc : cfg.env.find? c with
+    | none => simp [hc] at hunp
+    | some info =>
+      cases info <;> simp only [hc] at hunp
+      case ctorInfo ci =>
+        split at hunp <;> simp at hunp
+        next hind_b =>
+          rcases hunp with ⟨rfl, rfl⟩
+          have hind : ci.induct = induct := beq_iff_eq.mp hind_b
+          unfold ValRep at hv
+          obtain ⟨_, ts, hce, hlen, hfs⟩ := hv
+          have hrep : EnvRep cfg k W fvals ts := ⟨hlen.symm, fun i hi hti => hfs i hi hti⟩
+          rcases hce with he | ⟨rfl, b, rfl, heB, _⟩ | ⟨rfl, s, rfl, heS⟩
+          · exact ⟨.ctor c ts, ts, he, rfl, hrep⟩
+          · have hLit : Spec.literalLayout cfg.env ``ByteArray ``ByteArray.mk 1 = true := by
+              from_std_init hStd
+            obtain ⟨ind', ci', hind', hci', heta', hi_eq, _, _, _, _⟩ := literalLayout_props hLit
+            have hci_eq : ci = ci' := ConstantInfo.ctorInfo.inj (Option.some.inj (hc.symm.trans hci'))
+            have hind_ba : induct = ``ByteArray := by rw [← hind, hci_eq, hi_eq]
+            subst hind_ba
+            have hind_eq : ind = ind' :=
+              ConstantInfo.inductInfo.inj (Option.some.inj (hIndFind.symm.trans hind'))
+            subst hind_eq
+            exact ⟨.bytes b, [.proj ``ByteArray 0 (.lit (.byteArrayVal b))], heB,
+              by simp [Spec.unpack, heta', hIndName], hrep⟩
+          · have hLit : Spec.literalLayout cfg.env ``String ``String.ofByteArray 2 = true := by
+              from_std_init hStd
+            obtain ⟨ind', ci', hind', hci', heta', hi_eq, _, _, _, _⟩ := literalLayout_props hLit
+            have hci_eq : ci = ci' := ConstantInfo.ctorInfo.inj (Option.some.inj (hc.symm.trans hci'))
+            have hind_str : induct = ``String := by rw [← hind, hci_eq, hi_eq]
+            subst hind_str
+            have hind_eq : ind = ind' :=
+              ConstantInfo.inductInfo.inj (Option.some.inj (hIndFind.symm.trans hind'))
+            subst hind_eq
+            exact ⟨.str s, [.lit (.byteArrayVal s.toUTF8), .proj ``String 1 (.lit (.strVal s))], heS,
+              by simp [Spec.unpack, heta', hIndName], hrep⟩
+      all_goals simp at hunp
+  | nat n =>
+    by_cases hNat : induct = ``Nat
+    · subst hNat
+      unfold Run.unpackFor at hunp
       unfold ValRep at hv
       cases n with
       | zero =>
@@ -2891,25 +3417,28 @@ theorem unpackFor_cases_sound {cfg : Run.Config} (hStd : Compare.checkStdInit cf
         have h0 : i = 0 := by simp at hi; omega
         subst h0
         exact of_nat trivial ⟨1, rfl⟩
-    | ctor c tag fvals =>
-      dsimp only at hunp
-      cases hc : cfg.env.find? c with
-      | none => simp [hc] at hunp
-      | some info =>
-        cases info <;> simp only [hc] at hunp
-        case ctorInfo ci =>
-          split at hunp <;> simp at hunp
-          rcases hunp with ⟨rfl, rfl⟩
-          unfold ValRep at hv
-          obtain ⟨_, ts, he, hlen, hfs⟩ := hv
-          exact ⟨.ctor c ts, ts, he, rfl, ⟨hlen.symm, fun i hi hti => hfs i hi hti⟩⟩
-        all_goals simp at hunp
-    | int i => cases i <;> simp at hunp
-    | word wk n => cases wk <;> simp [WordKind.inductName] at hunp
-    | array isV _ => cases isV <;> simp at hunp
-    | _ => simp at hunp
-  · obtain ⟨_, fieldTerms, _, _, he, hrep⟩ := unpackFor_proj_sound hStd hNat hv hunp
-    exact ⟨.ctor ctor fieldTerms, fieldTerms, he, rfl, hrep⟩
+    · obtain ⟨_, fieldTerms, _, _, he, hrep⟩ :=
+        unpackFor_nonCtor_sound hStd hNat (fun _ _ _ h => by cases h) hv hunp
+      exact ⟨.ctor ctor fieldTerms, fieldTerms, he, rfl, hrep⟩
+  | int i =>
+    by_cases hNat : induct = ``Nat
+    · subst hNat; cases i <;> simp [Run.unpackFor] at hunp
+    · obtain ⟨_, fieldTerms, _, _, he, hrep⟩ :=
+        unpackFor_nonCtor_sound hStd hNat (fun _ _ _ h => by cases h) hv hunp
+      exact ⟨.ctor ctor fieldTerms, fieldTerms, he, rfl, hrep⟩
+  | word wk n =>
+    by_cases hNat : induct = ``Nat
+    · subst hNat; cases wk <;> simp [Run.unpackFor, WordKind.inductName] at hunp
+    · obtain ⟨_, fieldTerms, _, _, he, hrep⟩ :=
+        unpackFor_nonCtor_sound hStd hNat (fun _ _ _ h => by cases h) hv hunp
+      exact ⟨.ctor ctor fieldTerms, fieldTerms, he, rfl, hrep⟩
+  | array isV xs =>
+    by_cases hNat : induct = ``Nat
+    · subst hNat; cases isV <;> simp [Run.unpackFor] at hunp
+    · obtain ⟨_, fieldTerms, _, _, he, hrep⟩ :=
+        unpackFor_nonCtor_sound hStd hNat (fun _ _ _ h => by cases h) hv hunp
+      exact ⟨.ctor ctor fieldTerms, fieldTerms, he, rfl, hrep⟩
+  | _ => simp [Run.unpackFor] at hunp
 
 def _root_.Lean.Kernel.VM.NatOp.constName : NatOp → Name
   | .succ => ``Nat.succ
@@ -2932,7 +3461,7 @@ theorem ofBool_valRep {cfg : Run.Config} {k : Nat} {W : Array Spec.Term}
     {b : Bool} {t : Spec.Term} (ht : Spec.Term.Closed t)
     (he : EvalTo cfg.env cfg.maxBytes t (.ctor (if b then ``Bool.true else ``Bool.false) [])) :
     ValRep cfg k W (.ofBool b) t := by
-  cases b <;> (unfold ValRep; exact ⟨ht, [], he, rfl, fun _ h _ => by simp at h⟩)
+  cases b <;> (unfold ValRep; exact ⟨ht, [], .inl he, rfl, fun _ h _ => by simp at h⟩)
 
 theorem evalNatOp_sound {cfg : Run.Config} {k : Nat} {W : Array Spec.Term}
     {op : NatOp} {args : Array Value} {argTerms : List Spec.Term} {v : Value}
@@ -3103,6 +3632,8 @@ theorem markStdInit (c : Cache) : CacheExt c c.markStdInit := fun _ _ h => h
 
 theorem markStdScalar (c : Cache) : CacheExt c c.markStdScalar := fun _ _ h => h
 
+theorem markStdArray (c : Cache) : CacheExt c c.markStdArray := fun _ _ h => h
+
 theorem addUnknown (c : Cache) (n : Name) : CacheExt c (c.addUnknown n) := fun _ _ h => h
 
 theorem addDecl {c : Cache} (hwf : c.decls.WF) (n : Name) (d : Decl) :
@@ -3184,6 +3715,11 @@ theorem coreValid_markStdScalar {env : Decls} {maxBytes : Nat} {cache : Cache}
     CoreValid env maxBytes cache.markStdScalar :=
   ⟨h.1, h.2.1, fun idx d hget => (h.2.2 idx d hget).mono_cache (CacheExt.markStdScalar cache)⟩
 
+theorem coreValid_markStdArray {env : Decls} {maxBytes : Nat} {cache : Cache}
+    (h : CoreValid env maxBytes cache) :
+    CoreValid env maxBytes cache.markStdArray :=
+  ⟨h.1, h.2.1, fun idx d hget => (h.2.2 idx d hget).mono_cache (CacheExt.markStdArray cache)⟩
+
 theorem coreValid_addUnknown {env : Decls} {maxBytes : Nat} {cache : Cache}
     (h : CoreValid env maxBytes cache) (n : Name) :
     CoreValid env maxBytes (cache.addUnknown n) :=
@@ -3238,6 +3774,14 @@ theorem stdInit_addDecls (c : Cache) (ds : List (Name × Decl)) :
 
 theorem stdScalar_addDecls (c : Cache) (ds : List (Name × Decl)) :
     (c.addDecls ds).stdScalar = c.stdScalar := by
+  induction ds generalizing c with
+  | nil => rfl
+  | cons p ds ih =>
+    rcases p with ⟨n, d⟩
+    exact ih _
+
+theorem stdArray_addDecls (c : Cache) (ds : List (Name × Decl)) :
+    (c.addDecls ds).stdArray = c.stdArray := by
   induction ds generalizing c with
   | nil => rfl
   | cons p ds ih =>
@@ -3904,6 +4448,134 @@ theorem codeValid_scalarOp {env : Decls} {maxBytes : Nat} {cache : Cache}
         subst hev
         exact ⟨W₁, hw₁, hh₁, hEval hclosed hstd cfg rfl rfl s₁.steps W₁ vals hvalRep v hop⟩
 
+theorem codeValid_arrayOp {env : Decls} {maxBytes : Nat} {cache : Cache}
+    (op : ArrayOp) {args : Array Code} {termEnv argTerms : List Spec.Term} {tGoal : Spec.Term}
+    (hGoalClosed : (∀ x ∈ termEnv, Spec.Term.Closed x) → Spec.Term.Closed tGoal)
+    (hlen : argTerms.length = args.size)
+    (hArgs : ∀ (i : Nat) (hi : i < args.size),
+      CodeValid env maxBytes cache args[i] termEnv (argTerms[i]'(by omega)))
+    (hEval : (∀ x ∈ termEnv, Spec.Term.Closed x) →
+      Compare.checkStdInit env = true →
+      ∀ (cfg : Run.Config), cfg.env = env → cfg.maxBytes = maxBytes →
+      ∀ (k : Nat) (W : Array Spec.Term) (vals : Array Value),
+        EnvRep cfg k W vals argTerms →
+        ∀ v, Arrays.evalArrayOp maxBytes op vals = some v →
+          ValRep cfg k W v tGoal) :
+    CodeValid env maxBytes cache (.prim (.array op) args) termEnv tGoal := by
+  intro hclosed
+  refine ⟨hGoalClosed hclosed,
+    fun cfg henv hmb hstd hce k hall W valEnv henvRep depth s hs r hh hev => ?_⟩
+  subst henv hmb
+  unfold Run.eval at hev
+  cases depth with
+  | zero => simp at hev
+  | succ depth' =>
+    simp only at hev
+    cases heva : Run.evalArgs cfg depth' true args 0 #[] valEnv s with
+    | none => simp [heva] at hev
+    | some rargs =>
+      rcases rargs with ⟨⟨vals, s₁⟩, hle₁⟩
+      rw [Array.mkEmpty_eq, heva] at hev
+      dsimp only at hev
+      obtain ⟨W₁, hw₁, hh₁, hvalRep⟩ :=
+        evalArgs_sound hstd hce hclosed hlen hArgs 0 (Nat.zero_le _)
+          (accTerms := []) (hall.mono hs) (henvRep.mono_steps hs)
+          EnvRep.nil (heapOk_mono_steps hs hh) heva
+      change EnvRep _ _ _ _ argTerms at hvalRep
+      cases hop : Arrays.evalArrayOp cfg.maxBytes op vals with
+      | none => simp [hop] at hev
+      | some v =>
+        simp only [hop, Option.some.injEq] at hev
+        subst hev
+        exact ⟨W₁, hw₁, hh₁, hEval hclosed hstd cfg rfl rfl s₁.steps W₁ vals hvalRep v hop⟩
+
+theorem codeValid_list {env : Decls} {maxBytes : Nat} {cache : Cache}
+    {elems : Array Code} {termEnv elemTerms : List Spec.Term} {tList : Spec.Term}
+    (hlen : elemTerms.length = elems.size)
+    (hElems : ∀ (i : Nat) (hi : i < elems.size),
+      CodeValid env maxBytes cache elems[i] termEnv (elemTerms[i]'(by omega)))
+    (hListSpec : (∀ x ∈ termEnv, Spec.Term.Closed x) → ListSpec env maxBytes elemTerms tList) :
+    CodeValid env maxBytes cache (.list elems) termEnv tList := by
+  intro hclosed
+  have hls := hListSpec hclosed
+  refine ⟨hls.closed, fun cfg henv hmb hstd hce k hall W valEnv henvRep depth s hs r hh hev => ?_⟩
+  subst henv hmb
+  unfold Run.eval at hev
+  split at hev
+  · simp at hev
+  · cases depth with
+    | zero => simp at hev
+    | succ depth' =>
+      simp only at hev
+      cases heva : Run.evalArgs cfg depth' true elems 0 #[] valEnv s with
+      | none => simp [heva] at hev
+      | some rargs =>
+        rcases rargs with ⟨⟨vals, s₁⟩, hle₁⟩
+        rw [Array.mkEmpty_eq, heva] at hev
+        simp only [Option.some.injEq] at hev
+        subst hev
+        obtain ⟨W₁, hw₁, hh₁, hvalRep⟩ :=
+          evalArgs_sound hstd hce hclosed hlen hElems 0 (Nat.zero_le _)
+            (accTerms := []) (hall.mono hs) (henvRep.mono_steps hs)
+            EnvRep.nil (heapOk_mono_steps hs hh) heva
+        change EnvRep _ _ _ _ elemTerms at hvalRep
+        refine ⟨W₁, hw₁, hh₁, ofList_valRep (by simpa using hvalRep.1.symm) hls (fun i hv ht => ?_)⟩
+        rw [Array.getElem_toList]
+        exact hvalRep.2 i (by simpa using hv) ht
+
+theorem codeValid_array {env : Decls} {maxBytes : Nat} {cache : Cache}
+    (isVec : Bool) {elems : Array Code} {termEnv elemTerms : List Spec.Term}
+    {tList tGoal : Spec.Term}
+    (hlen : elemTerms.length = elems.size)
+    (hElems : ∀ (i : Nat) (hi : i < elems.size),
+      CodeValid env maxBytes cache elems[i] termEnv (elemTerms[i]'(by omega)))
+    (hListSpec : (∀ x ∈ termEnv, Spec.Term.Closed x) → ListSpec env maxBytes elemTerms tList)
+    (hGoalClosed : (∀ x ∈ termEnv, Spec.Term.Closed x) → Spec.Term.Closed tGoal)
+    (hArrEval : (∀ x ∈ termEnv, Spec.Term.Closed x) →
+      if isVec then
+        ∃ tArr tPf, Spec.Term.Closed tArr ∧ Spec.Term.Closed tPf ∧
+          EvalTo env maxBytes tGoal (.ctor ``Vector.mk [tArr, tPf]) ∧
+          EvalTo env maxBytes tArr (.ctor ``Array.mk [tList])
+      else
+        EvalTo env maxBytes tGoal (.ctor ``Array.mk [tList])) :
+    CodeValid env maxBytes cache (.array isVec elems) termEnv tGoal := by
+  intro hclosed
+  have hls := hListSpec hclosed
+  have hgc := hGoalClosed hclosed
+  have hae := hArrEval hclosed
+  refine ⟨hgc, fun cfg henv hmb hstd hce k hall W valEnv henvRep depth s hs r hh hev => ?_⟩
+  subst henv hmb
+  unfold Run.eval at hev
+  split at hev
+  · simp at hev
+  · cases depth with
+    | zero => simp at hev
+    | succ depth' =>
+      simp only at hev
+      cases heva : Run.evalArgs cfg depth' true elems 0 #[] valEnv s with
+      | none => simp [heva] at hev
+      | some rargs =>
+        rcases rargs with ⟨⟨vals, s₁⟩, hle₁⟩
+        rw [Array.mkEmpty_eq, heva] at hev
+        simp only [Option.some.injEq] at hev
+        subst hev
+        obtain ⟨W₁, hw₁, hh₁, hvalRep⟩ :=
+          evalArgs_sound hstd hce hclosed hlen hElems 0 (Nat.zero_le _)
+            (accTerms := []) (hall.mono hs) (henvRep.mono_steps hs)
+            EnvRep.nil (heapOk_mono_steps hs hh) heva
+        change EnvRep _ _ _ _ elemTerms at hvalRep
+        refine ⟨W₁, hw₁, hh₁, ?_⟩
+        unfold ValRep
+        refine ⟨hgc, PArray.wf_ofArray vals, tList, elemTerms, hae, hls, ?_, ?_⟩
+        · rw [PArray.toList_ofArray]; exact hvalRep.1.symm
+        · intro i hi hti
+          have hvi : i < vals.size := by rw [PArray.toList_ofArray] at hi; simpa using hi
+          have hget : (PArray.ofArray vals).toList[i] = vals[i] := by
+            simp [PArray.toList_ofArray]
+          dsimp only
+          rw [hget]
+          exact hvalRep.2 i hvi hti
+
 theorem codeValid_natAdd {env : Decls} {maxBytes : Nat} {cache : Cache}
     {a b : Code} {termEnv : List Spec.Term} {ta tb : Spec.Term}
     (ha : CodeValid env maxBytes cache a termEnv ta)
@@ -4305,7 +4977,7 @@ theorem codeValid_pprod {env : Decls} {maxBytes : Nat} {cache : Cache}
         ← hFieldsLen, hdrop, guard, pure, bind, Option.bind]
     refine ⟨(W.push tFst).push tSnd, hw₁.trans hw₂, hh₂, ?_⟩
     unfold ValRep
-    refine ⟨htGoal, [tFst, tSnd], hevalCtor, rfl, fun i hi _ => ?_⟩
+    refine ⟨htGoal, [tFst, tSnd], .inl hevalCtor, rfl, fun i hi _ => ?_⟩
     cases i with
     | zero => exact hv₁'
     | succ j =>
@@ -4416,8 +5088,8 @@ theorem codeValid_proj {env : Decls} {maxBytes : Nat} {cache : Cache}
           | some cf =>
             rcases cf with ⟨ctor, fs⟩
             simp only [hunp] at hev
-            obtain ⟨ci, fieldTerms, hci, hind_eq, ⟨fS, hfS⟩, hfs_rep⟩ :=
-              unpackFor_proj_sound hstd hNotNat hv₂ hunp
+            obtain ⟨fieldTerms, hfs_rep, hRedProj⟩ :=
+              unpackFor_proj_reducesTo hstd hNotNat hv₂ hunp
             cases hfld : fs[idx]? with
             | none =>
               simp only [hfld, Option.some.injEq] at hev
@@ -4440,19 +5112,12 @@ theorem codeValid_proj {env : Decls} {maxBytes : Nat} {cache : Cache}
                 have hfld_rep : ValRep cfg r₂.state.steps W₂ fld (fieldTerms[idx]'hlt_ft) := by
                   rw [← hfld_eq]; exact hfs_rep.2 idx hlt_fs hlt_ft
                 obtain ⟨W₃, hw₃, hh₃, hv₃, _⟩ := force_sound rfl hfld_rep hh₂ hforce₂
-                have hr_proj : ReducesTo cfg.env cfg.maxBytes
-                    (.proj induct idx tStruct) (fieldTerms[idx]'hlt_ft) := by
-                  refine ⟨htStruct, hfld_rep.closed, fun fuel extra sv hpe => ?_⟩
-                  let F := max fuel fS
-                  refine ⟨F + 1, ?_⟩
-                  have hfS' := eval_mono (Nat.le_max_right fuel fS) hfS
-                  have hpe' := eval_mono (Nat.le_max_left fuel fS) hpe
-                  simp [F, Spec.eval, Spec.step, hfS', Spec.project, hci, hind_eq, guard, pure,
-                    bind, Option.bind, List.getElem?_eq_getElem hlt_ft, hpe']
-                exact ⟨W₃, (hw₁.trans hw₂).trans hw₃, hh₃, of_reducesTo hr_proj hv₃⟩
+                exact ⟨W₃, (hw₁.trans hw₂).trans hw₃, hh₃, of_reducesTo (hRedProj idx hlt_ft) hv₃⟩
 
 theorem codeValid_cases {env : Decls} {maxBytes : Nat} {cache : Cache}
     {induct : Name} (ind : InductiveVal)
+    (hIndFind : env.find? induct = some (.inductInfo ind))
+    (hIndName : ind.name = induct)
     {scrut : Code} {branches : Array (Name × Nat × Code)}
     {termEnv : List Spec.Term} {tScrut tGoal : Spec.Term}
     (hGoalClosed : (∀ x ∈ termEnv, Spec.Term.Closed x) → Spec.Term.Closed tGoal)
@@ -4497,7 +5162,7 @@ theorem codeValid_cases {env : Decls} {maxBytes : Nat} {cache : Cache}
           rcases cf with ⟨ctor, fs⟩
           simp only [hunp] at hev
           obtain ⟨sv, fieldTerms, hevalScrut, hspecUnp, hfs_rep⟩ :=
-            unpackFor_cases_sound hstd ind hv₂ hunp
+            unpackFor_cases_sound hstd ind hIndFind hIndName hv₂ hunp
           have hclosedFields : ∀ x ∈ fieldTerms, Spec.Term.Closed x := hfs_rep.closed_terms
           have hclosedAll : ∀ x ∈ termEnv ++ fieldTerms, Spec.Term.Closed x := by
             intro x hx
@@ -5256,7 +5921,7 @@ theorem execute_observe_sound {env : Decls} {maxBytes : Nat} {cache : Cache}
         | ctor name tag fs =>
           rw [hval] at hExec hv₂
           unfold ValRep at hv₂
-          obtain ⟨_, ts, ⟨specFuel, hspec⟩, hlen_ts, _⟩ := hv₂
+          obtain ⟨_, ts, hce, hlen_ts, _⟩ := hv₂
           by_cases htrue : (fs.isEmpty && name == ``Bool.true) = true
           · simp only [htrue, ite_true] at hExec
             cases b with
@@ -5271,6 +5936,7 @@ theorem execute_observe_sound {env : Decls} {maxBytes : Nat} {cache : Cache}
                   have h0 : fs.size = 0 := by simpa using hemp
                   simp [h0] at hlen_ts
               subst hnm_eq hts_nil
+              obtain ⟨specFuel, hspec⟩ := hce.evalTo_of_ne (name_str_ne (by decide)) (name_str_ne (by decide))
               exact ⟨specFuel, by simp [cfg, hspec, Spec.observe]⟩
           · simp only [htrue, Bool.false_eq_true, ite_false] at hExec
             by_cases hfalse : (fs.isEmpty && name == ``Bool.false) = true
@@ -5287,6 +5953,7 @@ theorem execute_observe_sound {env : Decls} {maxBytes : Nat} {cache : Cache}
                     have h0 : fs.size = 0 := by simpa using hemp
                     simp [h0] at hlen_ts
                 subst hnm_eq hts_nil
+                obtain ⟨specFuel, hspec⟩ := hce.evalTo_of_ne (name_str_ne (by decide)) (name_str_ne (by decide))
                 exact ⟨specFuel, by simp [cfg, hspec, Spec.observe]⟩
             · simp only [hfalse, Bool.false_eq_true, ite_false] at hExec
               cases b <;> simp at hExec

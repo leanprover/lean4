@@ -7,6 +7,8 @@ module
 
 prelude
 public import Lean.Kernel.VM.Compiler.Recursor
+import Init.ByCases
+import Init.Data.Array.Lemmas
 
 /-!
 # Verified `Expr` compiler and end-to-end `evaluate_sound`
@@ -1168,6 +1170,375 @@ def compileScalarEntryAt {env : Decls} {maxBytes : Nat}
   | none =>
     { cs := ra.cs, ext := ra.ext, code := .prim (.scalar scOp) ra.codes, ok := hPrimOk }
 
+structure ArrayElemsRootRes (env : Decls) (maxBytes : Nat) (cRoot : Cache)
+    (numSlots : Nat) (elems : Array SpineArg) where
+  cs    : CacheState env maxBytes cRoot
+  ext   : Cache.Valid env maxBytes cRoot → CacheExt cRoot cs.cache
+  codes : Array Code
+  sz_eq : codes.size = elems.size
+  ok    : Cache.Valid env maxBytes cRoot →
+    ∀ (termEnv elemTerms : List Spec.Term),
+      termEnv.length = numSlots →
+      (hargs : ArgsRel termEnv elems.toList elemTerms) →
+      ∀ (i : Nat) (hi : i < codes.size),
+        CodeValid env maxBytes cs.cache codes[i] termEnv
+          (elemTerms[i]'(Nat.lt_of_lt_of_eq hi (sz_eq.trans (by simpa using hargs.length_eq))))
+
+def compileArrayElemsLoop {env : Decls} {maxBytes : Nat} {cRoot : Cache}
+    (prev : ExprCompilerStep env maxBytes) (inlineBudget : Nat)
+    (cs : CacheState env maxBytes cRoot) (numSlots : Nat)
+    (elems : Array SpineArg) (idx : Nat) (acc : Array Code)
+    (extAcc : Cache.Valid env maxBytes cRoot → CacheExt cRoot cs.cache)
+    (hAccSz : acc.size = idx)
+    (hIdxLe : idx ≤ elems.size)
+    (accOk : Cache.Valid env maxBytes cRoot →
+      ∀ (termEnv elemTerms : List Spec.Term),
+        termEnv.length = numSlots →
+        (hargs : ArgsRel termEnv elems.toList elemTerms) →
+        ∀ (j : Nat) (hj : j < acc.size),
+          CodeValid env maxBytes cs.cache acc[j] termEnv
+            (elemTerms[j]'(by have := hargs.length_eq; simp at this; omega))) :
+    ArrayElemsRootRes env maxBytes cRoot numSlots elems :=
+  if hLt : idx < elems.size then
+    let arg := elems[idx]'hLt
+    let r1 := prev.compileExpr inlineBudget cs numSlots arg.2 arg.1
+    compileArrayElemsLoop prev inlineBudget r1.cs numSlots elems (idx + 1)
+      (acc.push r1.code)
+      (fun hR => (extAcc hR).trans (r1.ext hR))
+      (by simp [hAccSz])
+      (by omega)
+      (fun hR termEnv elemTerms hlen hargs j hj => by
+        have hjBound : j < idx + 1 := by simpa [hAccSz] using hj
+        by_cases hjLt : j < acc.size
+        · rw [Array.getElem_push_lt hjLt]
+          exact ValRep.codeValid_mono_cache (r1.ext hR)
+            (accOk hR termEnv elemTerms hlen hargs j hjLt)
+        · have hjEq : j = acc.size := by omega
+          subst hjEq
+          rw [Array.getElem_push_eq]
+          have hElemRel : ArgRel termEnv arg
+              (elemTerms[acc.size]'(by have := hargs.length_eq; simp at this; omega)) := by
+            have hltL : acc.size < elems.toList.length := by simp [hAccSz, hLt]
+            have hArgEq : elems.toList[acc.size]'hltL = arg := by simp [arg, hAccSz]
+            rw [← hArgEq]
+            exact hargs.getElem_rel acc.size hltL
+              (by have := hargs.length_eq; simp at this; omega)
+          obtain ⟨bterms, hlex, hteq⟩ := hElemRel
+          rw [hteq]
+          exact r1.ok hR termEnv bterms hlen hlex)
+  else
+    have hEq : idx = elems.size := by omega
+    { cs
+      ext := extAcc
+      codes := acc
+      sz_eq := hAccSz.trans hEq
+      ok := accOk }
+termination_by elems.size - idx
+
+def compileArrayElemsAt {env : Decls} {maxBytes : Nat}
+    (prev : ExprCompilerStep env maxBytes) (inlineBudget : Nat) {cRoot : Cache}
+    (cs : CacheState env maxBytes cRoot) (numSlots : Nat) (elems : Array SpineArg) :
+    ArgsCompileRes env maxBytes cRoot cs.cache numSlots elems.toList :=
+  let r := compileArrayElemsLoop (cRoot := cs.cache) prev inlineBudget
+    (CacheState.init env maxBytes cs.cache) numSlots elems 0 (Array.mkEmpty elems.size)
+    (fun _ => CacheExt.refl cs.cache) rfl (Nat.zero_le _)
+    (fun _ _ _ _ _ _ hj => by simp at hj)
+  { cs := ⟨r.cs.cache, fun hR => r.cs.valid (cs.valid hR)⟩
+    ext := fun hR => r.ext (cs.valid hR)
+    codes := r.codes
+    sz_eq := by simpa using r.sz_eq
+    ok := fun hR => r.ok (cs.valid hR) }
+
+def compileArrayEntryAt {env : Decls} {maxBytes : Nat}
+    (prev : ExprCompilerStep env maxBytes) (inlineBudget : Nat) {cRoot : Cache}
+    (cs : CacheState env maxBytes cRoot) (numSlots : Nat)
+    (fn : Expr) (fnLex : List BindKind)
+    (fnName : Name) (ulen : Nat) (entry : ArrayEntry) (args : List SpineArg)
+    (hReadFn : ∀ fnTerms, readTerms fn fnTerms = .const fnName ulen)
+    (hStdArr : cs.cache.stdArray = true)
+    (hArEq : args.length = entry.arity)
+    (hSound : ∀ {cfg : Run.Config} {k : Nat} {W : Array Spec.Term}
+      {vals : Array Value} {argTerms : List Spec.Term} {v : Value},
+      checkArrayEnv cfg.env = true →
+      argTerms.length = entry.arity →
+      (∀ x ∈ argTerms, Spec.Term.Closed x) →
+      EnvRep cfg k W vals (filterByMask entry.keepMask argTerms) →
+      Arrays.evalArrayOp cfg.maxBytes entry.op vals = some v →
+      ValRep cfg k W v (Spec.Term.appList (.const fnName ulen) argTerms)) :
+    SpineCompileRes env maxBytes cRoot cs.cache numSlots fn fnLex args :=
+  let keptArgs := filterByMask entry.keepMask args
+  let ra := compileArgListAt prev inlineBudget cs numSlots keptArgs
+    (List.replicate keptArgs.length .normal)
+  have hPrimOk : ∀ (hR : Cache.Valid env maxBytes cRoot)
+      (termEnv fnTerms argTerms : List Spec.Term),
+      termEnv.length = numSlots →
+      LexRel termEnv fnLex fnTerms →
+      ArgsRel termEnv args argTerms →
+      CodeValid env maxBytes ra.cs.cache (.prim (.array entry.op) ra.codes) termEnv
+        (Spec.Term.appList (readTerms fn fnTerms) argTerms) := by
+    intro hR termEnv fnTerms argTerms hlen _ hargs
+    rw [hReadFn fnTerms]
+    have hArrEnv : checkArrayEnv env = true := (cs.valid hR).2.2.2.1 hStdArr
+    have hKeptRel : ArgsRel termEnv keptArgs (filterByMask entry.keepMask argTerms) :=
+      hargs.filterByMask entry.keepMask
+    refine ValRep.codeValid_arrayOp entry.op
+      (fun _ => Spec.Term.Closed.appList trivial hargs.closed)
+      (hKeptRel.length_eq.symm.trans ra.sz_eq.symm)
+      (ra.ok hR termEnv (filterByMask entry.keepMask argTerms) hlen hKeptRel)
+      fun _ _ cfg henv hmb k W vals hRep v hEv => ?_
+    subst henv hmb
+    exact hSound hArrEnv (hargs.length_eq.symm.trans hArEq) hargs.closed hRep hEv
+  match hConst : constArgVals? ra.codes with
+  | some fvals =>
+    match hEv : Arrays.evalArrayOp maxBytes entry.op fvals with
+    | some vRes =>
+      { cs := ra.cs
+        ext := ra.ext
+        code := .val vRes
+        ok := fun hR termEnv fnTerms argTerms hlen hfn hargs =>
+          codeValid_foldArrayOp (hPrimOk hR termEnv fnTerms argTerms hlen hfn hargs) hConst hEv }
+    | none =>
+      { cs := ra.cs, ext := ra.ext, code := .prim (.array entry.op) ra.codes, ok := hPrimOk }
+  | none =>
+    { cs := ra.cs, ext := ra.ext, code := .prim (.array entry.op) ra.codes, ok := hPrimOk }
+
+def compileSeqLitAt {env : Decls} {maxBytes : Nat}
+    (prev : ExprCompilerStep env maxBytes) (inlineBudget : Nat) {cRoot : Cache}
+    (cs : CacheState env maxBytes cRoot) (numSlots : Nat)
+    (fn : Expr) (fnLex : List BindKind)
+    (fnName : Name) (ulen : Nat) (args : List SpineArg) (seqMatch : SeqLitMatch)
+    (hReadFn : ∀ fnTerms, readTerms fn fnTerms = .const fnName ulen)
+    (hStdArr : cs.cache.stdArray = true)
+    (hBytes : Arrays.minArrayBytes ≤ maxBytes)
+    (hMatch : matchSeqLit? fnName ulen args = some seqMatch) :
+    SpineCompileRes env maxBytes cRoot cs.cache numSlots fn fnLex args :=
+  match seqMatch with
+  | .list elems =>
+    let ra := compileArrayElemsAt prev inlineBudget cs numSlots elems
+    have hListOk : ∀ (hR : Cache.Valid env maxBytes cRoot)
+        (termEnv fnTerms argTerms : List Spec.Term),
+        termEnv.length = numSlots →
+        LexRel termEnv fnLex fnTerms →
+        ArgsRel termEnv args argTerms →
+        ra.codes.size ≤ maxItems ∧
+        CodeValid env maxBytes ra.cs.cache (.list ra.codes) termEnv
+          (Spec.Term.appList (readTerms fn fnTerms) argTerms) := by
+      intro hR termEnv fnTerms argTerms hlen _ hargs
+      rw [hReadFn fnTerms]
+      have hArrEnv : checkArrayEnv env = true := (cs.valid hR).2.2.2.1 hStdArr
+      unfold matchSeqLit? at hMatch
+      by_cases hu : (ulen != 1) = true
+      · simp [hu] at hMatch
+      · simp only [hu, Bool.false_eq_true, ite_false] at hMatch
+        have hu1 : ulen = 1 := by simpa using hu
+        subst hu1
+        by_cases hCons : (fnName == ``List.cons) = true
+        · simp only [hCons, ite_true] at hMatch
+          have hfnEq : fnName = ``List.cons := beq_iff_eq.mp hCons
+          subst hfnEq
+          match args, hMatch, hargs with
+          | [tyArg, hd, tl], hM, .cons hTy (.cons hHd (.cons hTl .nil)) =>
+            cases hEx : extractConsListLit? hd tl with
+            | none => simp [hEx] at hM
+            | some out =>
+              simp only [hEx, Option.map_some, Option.some.injEq, SeqLitMatch.list.injEq] at hM
+              subst out
+              obtain ⟨hle, elemTerms, hElemRel, hLSpec⟩ :=
+                extractConsListLit?_sound (maxBytes := maxBytes) hArrEnv hEx hTy.closed hHd hTl
+              have hSzMax : ra.codes.size ≤ maxItems := by
+                have h1 : ra.codes.size = elems.size := by simpa using ra.sz_eq
+                omega
+              refine ⟨hSzMax, ValRep.codeValid_list
+                (hElemRel.length_eq.symm.trans ra.sz_eq.symm)
+                (ra.ok hR termEnv elemTerms hlen hElemRel)
+                (fun _ => hLSpec)⟩
+          | [], hM, _ | [_], hM, _ | [_, _], hM, _ | _ :: _ :: _ :: _ :: _, hM, _ =>
+            simp at hM
+        · simp only [hCons, Bool.false_eq_true, ite_false] at hMatch
+          by_cases hA : (fnName == ``Array.mk || fnName == ``List.toArray) = true
+          · simp only [hA, ite_true] at hMatch
+            cases args with
+            | cons _ tl1 =>
+              cases tl1 with
+              | cons listArg tl2 =>
+                cases tl2 with
+                | nil => cases h : extractListLit? listArg <;> simp [h] at hMatch
+                | cons _ _ => simp at hMatch
+              | nil => simp at hMatch
+            | nil => simp at hMatch
+          · simp only [hA, Bool.false_eq_true, ite_false] at hMatch
+            by_cases hV : (fnName == ``Vector.mk) = true
+            · simp only [hV, ite_true] at hMatch
+              match args with
+              | [_, _, arrArg, _] => cases h : extractArrayLit? arrArg <;> simp [h] at hMatch
+              | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at hMatch
+            · simp [hV] at hMatch
+    match hConst : constArgVals? ra.codes with
+    | some fvals =>
+      { cs := ra.cs
+        ext := ra.ext
+        code := .val (Value.ofList fvals.toList)
+        ok := fun hR termEnv fnTerms argTerms hlen hfn hargs =>
+          let ⟨hSz, hCv⟩ := hListOk hR termEnv fnTerms argTerms hlen hfn hargs
+          codeValid_foldList hCv hSz hConst }
+    | none =>
+      { cs := ra.cs
+        ext := ra.ext
+        code := .list ra.codes
+        ok := fun hR termEnv fnTerms argTerms hlen hfn hargs =>
+          (hListOk hR termEnv fnTerms argTerms hlen hfn hargs).2 }
+  | .array elems =>
+    let ra := compileArrayElemsAt prev inlineBudget cs numSlots elems
+    have hArrOk : ∀ (hR : Cache.Valid env maxBytes cRoot)
+        (termEnv fnTerms argTerms : List Spec.Term),
+        termEnv.length = numSlots →
+        LexRel termEnv fnLex fnTerms →
+        ArgsRel termEnv args argTerms →
+        ra.codes.size ≤ maxItems ∧
+        CodeValid env maxBytes ra.cs.cache (.array false ra.codes) termEnv
+          (Spec.Term.appList (readTerms fn fnTerms) argTerms) := by
+      intro hR termEnv fnTerms argTerms hlen _ hargs
+      rw [hReadFn fnTerms]
+      have hArrEnv : checkArrayEnv env = true := (cs.valid hR).2.2.2.1 hStdArr
+      unfold matchSeqLit? at hMatch
+      by_cases hu : (ulen != 1) = true
+      · simp [hu] at hMatch
+      · simp only [hu, Bool.false_eq_true, ite_false] at hMatch
+        have hu1 : ulen = 1 := by simpa using hu
+        subst hu1
+        by_cases hCons : (fnName == ``List.cons) = true
+        · simp only [hCons, ite_true] at hMatch
+          match args with
+          | [_, hd, tl] => cases h : extractConsListLit? hd tl <;> simp [h] at hMatch
+          | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ => simp at hMatch
+        · simp only [hCons, Bool.false_eq_true, ite_false] at hMatch
+          by_cases hA : (fnName == ``Array.mk || fnName == ``List.toArray) = true
+          · simp only [hA, ite_true] at hMatch
+            match args, hMatch, hargs with
+            | [tyArg, listArg], hM, .cons hTy (.cons hListArg .nil) =>
+              cases hEx : extractListLit? listArg with
+              | none => simp [hEx] at hM
+              | some out =>
+                simp only [hEx, Option.map_some, Option.some.injEq, SeqLitMatch.array.injEq] at hM
+                subst out
+                obtain ⟨hle, elemTerms, hElemRel, hLSpec⟩ :=
+                  extractListLit?_sound (maxBytes := maxBytes) hArrEnv hEx hListArg
+                have heArr := arrayOrToArray_evalTo hArrEnv hBytes hA hTy.closed hListArg.closed
+                have hSzMax : ra.codes.size ≤ maxItems := by
+                  have h1 : ra.codes.size = elems.size := by simpa using ra.sz_eq
+                  omega
+                refine ⟨hSzMax, ValRep.codeValid_array false
+                  (hElemRel.length_eq.symm.trans ra.sz_eq.symm)
+                  (ra.ok hR termEnv elemTerms hlen hElemRel)
+                  (fun _ => hLSpec)
+                  (fun _ => ⟨⟨trivial, hTy.closed⟩, hListArg.closed⟩)
+                  (fun _ => heArr)⟩
+            | [], hM, _ | [_], hM, _ | _ :: _ :: _ :: _, hM, _ => simp at hM
+          · simp only [hA, Bool.false_eq_true, ite_false] at hMatch
+            by_cases hV : (fnName == ``Vector.mk) = true
+            · simp only [hV, ite_true] at hMatch
+              match args with
+              | [_, _, arrArg, _] => cases h : extractArrayLit? arrArg <;> simp [h] at hMatch
+              | [] | [_] | [_, _] | [_, _, _] | _ :: _ :: _ :: _ :: _ :: _ => simp at hMatch
+            · simp [hV] at hMatch
+    match hConst : constArgVals? ra.codes with
+    | some fvals =>
+      { cs := ra.cs
+        ext := ra.ext
+        code := .val (.array false (PArray.ofArray fvals))
+        ok := fun hR termEnv fnTerms argTerms hlen hfn hargs =>
+          let ⟨hSz, hCv⟩ := hArrOk hR termEnv fnTerms argTerms hlen hfn hargs
+          codeValid_foldArray hCv hSz hConst }
+    | none =>
+      { cs := ra.cs
+        ext := ra.ext
+        code := .array false ra.codes
+        ok := fun hR termEnv fnTerms argTerms hlen hfn hargs =>
+          (hArrOk hR termEnv fnTerms argTerms hlen hfn hargs).2 }
+  | .vector elems =>
+    let ra := compileArrayElemsAt prev inlineBudget cs numSlots elems
+    have hVecOk : ∀ (hR : Cache.Valid env maxBytes cRoot)
+        (termEnv fnTerms argTerms : List Spec.Term),
+        termEnv.length = numSlots →
+        LexRel termEnv fnLex fnTerms →
+        ArgsRel termEnv args argTerms →
+        ra.codes.size ≤ maxItems ∧
+        CodeValid env maxBytes ra.cs.cache (.array true ra.codes) termEnv
+          (Spec.Term.appList (readTerms fn fnTerms) argTerms) := by
+      intro hR termEnv fnTerms argTerms hlen _ hargs
+      rw [hReadFn fnTerms]
+      have hArrEnv : checkArrayEnv env = true := (cs.valid hR).2.2.2.1 hStdArr
+      have hVecCtor : checkCtorInfo env ``Vector.mk ``Vector 1 0 2 2 = true := by
+        unfold checkArrayEnv at hArrEnv
+        have hCtors : checkArrayCtors env = true := by
+          simp only [Bool.and_eq_true] at hArrEnv
+          exact hArrEnv.1.1.1.1.1.1.1.1.1.1.1
+        unfold checkArrayCtors at hCtors; simp only [Bool.and_eq_true] at hCtors
+        exact hCtors.1.1.2
+      unfold matchSeqLit? at hMatch
+      by_cases hu : (ulen != 1) = true
+      · simp [hu] at hMatch
+      · simp only [hu, Bool.false_eq_true, ite_false] at hMatch
+        have hu1 : ulen = 1 := by simpa using hu
+        subst hu1
+        by_cases hCons : (fnName == ``List.cons) = true
+        · simp only [hCons, ite_true] at hMatch
+          match args with
+          | [_, hd, tl] => cases h : extractConsListLit? hd tl <;> simp [h] at hMatch
+          | [] | [_] | [_, _] | _ :: _ :: _ :: _ :: _ => simp at hMatch
+        · simp only [hCons, Bool.false_eq_true, ite_false] at hMatch
+          by_cases hA : (fnName == ``Array.mk || fnName == ``List.toArray) = true
+          · simp only [hA, ite_true] at hMatch
+            match args with
+            | [_, listArg] => cases h : extractListLit? listArg <;> simp [h] at hMatch
+            | [] | [_] | _ :: _ :: _ :: _ => simp at hMatch
+          · simp only [hA, Bool.false_eq_true, ite_false] at hMatch
+            by_cases hV : (fnName == ``Vector.mk) = true
+            · simp only [hV, ite_true] at hMatch
+              have hfnEq : fnName = ``Vector.mk := beq_iff_eq.mp hV
+              subst hfnEq
+              match args, hMatch, hargs with
+              | [tyArg, nArg, arrArg, pfArg], hM,
+                  .cons hTy (.cons hN (.cons hArrArg (.cons hPf .nil))) =>
+                cases hEx : extractArrayLit? arrArg with
+                | none => simp [hEx] at hM
+                | some out =>
+                  simp only [hEx, Option.map_some, Option.some.injEq, SeqLitMatch.vector.injEq] at hM
+                  subst out
+                  obtain ⟨hle, tList, elemTerms, hElemRel, heArr, hLSpec⟩ :=
+                    extractArrayLit?_sound hArrEnv hBytes hEx hArrArg
+                  let termOf {a t} (_ : ArgRel termEnv a t) : Spec.Term := t
+                  have heVec := checkCtorInfo_evalTo (maxBytes := maxBytes) hVecCtor
+                    (paramTerms := [termOf hTy, termOf hN])
+                    (fieldTerms := [termOf hArrArg, termOf hPf]) rfl rfl
+                  have hSzMax : ra.codes.size ≤ maxItems := by
+                    have h1 : ra.codes.size = elems.size := by simpa using ra.sz_eq
+                    omega
+                  refine ⟨hSzMax, ValRep.codeValid_array true
+                    (hElemRel.length_eq.symm.trans ra.sz_eq.symm)
+                    (ra.ok hR termEnv elemTerms hlen hElemRel)
+                    (fun _ => hLSpec)
+                    (fun _ => ⟨⟨⟨⟨trivial, hTy.closed⟩, hN.closed⟩, hArrArg.closed⟩, hPf.closed⟩)
+                    (fun _ => ⟨_, _, hArrArg.closed, hPf.closed,
+                      by simpa [Spec.Term.appList] using heVec, heArr⟩)⟩
+              | [], hM, _ | [_], hM, _ | [_, _], hM, _ | [_, _, _], hM, _
+              | _ :: _ :: _ :: _ :: _ :: _, hM, _ => simp at hM
+            · simp [hV] at hMatch
+    match hConst : constArgVals? ra.codes with
+    | some fvals =>
+      { cs := ra.cs
+        ext := ra.ext
+        code := .val (.array true (PArray.ofArray fvals))
+        ok := fun hR termEnv fnTerms argTerms hlen hfn hargs =>
+          let ⟨hSz, hCv⟩ := hVecOk hR termEnv fnTerms argTerms hlen hfn hargs
+          codeValid_foldArray hCv hSz hConst }
+    | none =>
+      { cs := ra.cs
+        ext := ra.ext
+        code := .array true ra.codes
+        ok := fun hR termEnv fnTerms argTerms hlen hfn hargs =>
+          (hVecOk hR termEnv fnTerms argTerms hlen hfn hargs).2 }
+
 def compileExprStep {env : Decls} {maxBytes : Nat}
     (prev : ExprCompilerStep env maxBytes)
     (inlineBudget : Nat) {cRoot : Cache}
@@ -1204,7 +1575,34 @@ def compileExprStep {env : Decls} {maxBytes : Nat}
       ext := fun _ => CacheExt.refl cs.cache
       code := .val (.nat n)
       ok := fun _ _ _ _ _ => ValRep.codeValid_natLit n }
-  | .lit lv => mkStuckExpr cs `unsupportedLit numSlots lex (.lit lv)
+  | .lit (.byteArrayVal b) =>
+    if hOk : cs.cache.stdArray && decide (Arrays.minArrayBytes ≤ maxBytes) then
+      match hMk : Arrays.mkByteArrayLitVal b with
+      | some v =>
+        { cs
+          ext := fun _ => CacheExt.refl cs.cache
+          code := .val v
+          ok := fun hR _ _ _ _ =>
+            have ⟨hStdArr, hBytesB⟩ := Bool.and_eq_true_iff.mp hOk
+            codeValid_byteArrayLit ((cs.valid hR).2.2.2.1 hStdArr)
+              (of_decide_eq_true hBytesB) hMk }
+      | none => mkStuckExpr cs `byteArrayTooLarge numSlots lex (.lit (.byteArrayVal b))
+    else
+      mkStuckExpr cs `unsupportedLit numSlots lex (.lit (.byteArrayVal b))
+  | .lit (.strVal s) =>
+    if hOk : cs.cache.stdArray && decide (Arrays.minArrayBytes ≤ maxBytes) then
+      match hMk : Arrays.mkStringLitVal s with
+      | some v =>
+        { cs
+          ext := fun _ => CacheExt.refl cs.cache
+          code := .val v
+          ok := fun hR _ _ _ _ =>
+            have ⟨hStdArr, hBytesB⟩ := Bool.and_eq_true_iff.mp hOk
+            codeValid_stringLit ((cs.valid hR).2.2.2.1 hStdArr)
+              (of_decide_eq_true hBytesB) hMk }
+      | none => mkStuckExpr cs `stringTooLarge numSlots lex (.lit (.strVal s))
+    else
+      mkStuckExpr cs `unsupportedLit numSlots lex (.lit (.strVal s))
   | .fvar fv => mkStuckExpr cs `openExpr numSlots lex (.fvar fv)
   | .mvar mv => mkStuckExpr cs `openExpr numSlots lex (.mvar mv)
   | .bvar i =>
@@ -1358,7 +1756,8 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
     | a :: rest =>
       let cnt := bvarCount body 0
       let doInline := forceInlineBeta || cnt == 0 || isCheapArg a ||
-        (cnt == 1 && !bvarUnderLam body 0)
+        (cnt == 1 && !bvarUnderLam body 0) ||
+        (argIsProp env a && exprSize (resolveArg 8 a).1 ≤ 64)
       if doInline then
         let rb := prev.compileSpine inlineBudget forceInlineBeta cs
           numSlots body (.inline a.1 a.2 :: fnLex) rest
@@ -1685,7 +2084,55 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
                 (Spec.Term.appList (.const fnName ulen) argTerms)
               rw [huEq0]
               exact rSc.ok hR termEnv argTerms hlen hargs }
-    -- 6. Non-primitive environment declarations
+    -- 6. Validated `ByteArray.size` and `ByteArray.getAsNat!` primitives
+    else if hBAOpt : ulen == 0 && cs.cache.stdArray && (byteArrayEntry? fnName).isSome then
+      match hBA : byteArrayEntry? fnName with
+      | none => mkStuckSpine cs fnName numSlots cExpr fnLex args
+      | some entry =>
+        have hb12 := (Bool.and_eq_true_iff.mp hBAOpt).1
+        have huEq0 : ulen = 0 := beq_iff_eq.mp (Bool.and_eq_true_iff.mp hb12).1
+        have hStdArr : cs.cache.stdArray = true := (Bool.and_eq_true_iff.mp hb12).2
+        if hLt : args.length < entry.arity then
+          etaExpandSpineAt prev inlineBudget cs numSlots cExpr fnLex args entry.arity hLt
+        else if hGt : entry.arity < args.length then
+          peelExtraSpineAt prev inlineBudget cs numSlots cExpr fnLex args entry.arity hGt
+        else
+          have hArEq : args.length = entry.arity := by omega
+          compileArrayEntryAt prev inlineBudget cs numSlots cExpr fnLex
+            fnName ulen entry args (fun _ => rfl) hStdArr hArEq
+            (fun hEnv hAr hCl hRep hEv =>
+              huEq0 ▸ evalByteArrayEntry_sound hEnv hBA hAr hCl hRep hEv)
+    -- 7. Validated `Init` `Array.*` primitives
+    else if hArrOpt : ulen == 1 && cs.cache.stdArray && (arrayEntry? fnName).isSome then
+      match hArr : arrayEntry? fnName with
+      | none => mkStuckSpine cs fnName numSlots cExpr fnLex args
+      | some entry =>
+        have ha12 := (Bool.and_eq_true_iff.mp hArrOpt).1
+        have huEq1 : ulen = 1 := beq_iff_eq.mp (Bool.and_eq_true_iff.mp ha12).1
+        have hStdArr : cs.cache.stdArray = true := (Bool.and_eq_true_iff.mp ha12).2
+        if hLt : args.length < entry.arity then
+          etaExpandSpineAt prev inlineBudget cs numSlots cExpr fnLex args entry.arity hLt
+        else if hGt : entry.arity < args.length then
+          peelExtraSpineAt prev inlineBudget cs numSlots cExpr fnLex args entry.arity hGt
+        else
+          have hArEq : args.length = entry.arity := by omega
+          compileArrayEntryAt prev inlineBudget cs numSlots cExpr fnLex
+            fnName ulen entry args (fun _ => rfl) hStdArr hArEq
+            (fun hEnv hAr hCl hRep hEv =>
+              huEq1 ▸ evalArrayEntry_sound hEnv hArr hAr hCl hRep hEv)
+    -- 8. Iterative syntactic `List` / `Array` / `Vector` literals
+    else if hSeqGuard : cs.cache.stdArray && decide (Arrays.minArrayBytes ≤ maxBytes) &&
+        (matchSeqLit? fnName ulen args).isSome then
+      match hSeq : matchSeqLit? fnName ulen args with
+      | none => mkStuckSpine cs fnName numSlots cExpr fnLex args
+      | some seqMatch =>
+        have hg12 := (Bool.and_eq_true_iff.mp hSeqGuard).1
+        have hStdArr : cs.cache.stdArray = true := (Bool.and_eq_true_iff.mp hg12).1
+        have hBytes : Arrays.minArrayBytes ≤ maxBytes :=
+          of_decide_eq_true (Bool.and_eq_true_iff.mp hg12).2
+        compileSeqLitAt prev inlineBudget cs numSlots cExpr fnLex
+          fnName ulen args seqMatch (fun _ => rfl) hStdArr hBytes hSeq
+    -- 9. Non-primitive environment declarations
     else if hNotPrimB : isPrimitiveConst fnName ulen == false then
       have hNotPrim : ∀ fuel, Spec.primitive? env maxBytes fuel fnName ulen = none :=
         not_primitive? (by simpa using hNotPrimB)
@@ -1870,64 +2317,67 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
           | .recInfo r =>
             match hInd : env.find? r.getMajorInduct with
             | some (.inductInfo ind) =>
-              match hSort : ind.type.getForallBody with
-              | .sort u =>
-                if hCan : Spec.canReduceRec r ind u then
-                  if hFirstLe : r.getFirstIndexIdx ≤ r.getMajorIdx + 1 then
-                    let recArity := r.getMajorIdx + 1
-                    if hLt : args.length < recArity then
-                      etaExpandSpineAt prev inlineBudget cs numSlots cExpr fnLex args recArity hLt
-                    else if hGt : recArity < args.length then
-                      peelExtraSpineAt prev inlineBudget cs numSlots cExpr fnLex args recArity hGt
-                    else
-                      have hArEq : args.length = r.getMajorIdx + 1 := by omega
-                      -- Path A: inline `Code.cases` when non-recursive or `casesOn` / `match`
-                      if canInlineCases env r args then
-                        let majArg := args[r.getMajorIdx]'(by omega)
-                        let rMaj := prev.compileExpr inlineBudget cs numSlots majArg.2 majArg.1
-                        let rBrs := compileInlineCasesBranchesAt prev inlineBudget
-                          rMaj.cs numSlots fnName ulen r ind u (hInfo ▸ hFind) hNotPrim hLvl
-                          hInd hSort hCan hFirstLe args ind.ctors
-                        { cs := rBrs.cs
-                          ext := fun hR => (rMaj.ext hR).trans (rBrs.ext hR)
-                          code := .cases ind.name rMaj.code rBrs.branches
-                          ok := fun hR termEnv _ argTerms hlen _ hargs => by
-                            have hMajRel : ArgRel termEnv majArg
-                                (argTerms[r.getMajorIdx]'(by have := hargs.length_eq; omega)) :=
-                              hargs.getElem_rel r.getMajorIdx (by omega)
-                                (by have := hargs.length_eq; omega)
-                            obtain ⟨mTerms, hmLex, hmeq⟩ := hMajRel
-                            have hMajCv : CodeValid env maxBytes rBrs.cs.cache rMaj.code termEnv
-                                (argTerms[r.getMajorIdx]'(by have := hargs.length_eq; omega)) := by
-                              rw [hmeq]
-                              exact ValRep.codeValid_mono_cache (rBrs.ext hR)
-                                (rMaj.ok hR termEnv mTerms hlen hmLex)
-                            exact ValRep.codeValid_cases ind
-                              (fun _ => Spec.Term.Closed.appList trivial hargs.closed)
-                              hMajCv
-                              (fun i hi sv fieldTerms hlenF hclosedF hevalMaj hunp =>
-                                rBrs.ok hR termEnv argTerms hlen hargs hArEq i hi sv fieldTerms
-                                  hlenF hclosedF hevalMaj hunp) }
-                      -- Path B: cached mutual/nested recursor group with delayed `ih`s & 0-arg minors
+              if hIndNm : ind.name == r.getMajorInduct then
+                have hIndName : ind.name = r.getMajorInduct := beq_iff_eq.mp hIndNm
+                match hSort : ind.type.getForallBody with
+                | .sort u =>
+                  if hCan : Spec.canReduceRec r ind u then
+                    if hFirstLe : r.getFirstIndexIdx ≤ r.getMajorIdx + 1 then
+                      let recArity := r.getMajorIdx + 1
+                      if hLt : args.length < recArity then
+                        etaExpandSpineAt prev inlineBudget cs numSlots cExpr fnLex args recArity hLt
+                      else if hGt : recArity < args.length then
+                        peelExtraSpineAt prev inlineBudget cs numSlots cExpr fnLex args recArity hGt
                       else
-                        match ensureRecCompiled cs fnName ulen with
-                        | none => mkStuckSpine cs fnName numSlots cExpr fnLex args
-                        | some recRes =>
-                          let callIdx := recRes.declIdx
-                          let modes := recArgModes r
-                          let ra := compileArgListAt prev inlineBudget recRes.cs numSlots args modes
-                          { cs := ra.cs
-                            ext := fun hR => (recRes.ext hR).trans (ra.ext hR)
-                            code := .call callIdx ra.codes
+                        have hArEq : args.length = r.getMajorIdx + 1 := by omega
+                        -- Path A: inline `Code.cases` when non-recursive or `casesOn` / `match`
+                        if canInlineCases env r args then
+                          let majArg := args[r.getMajorIdx]'(by omega)
+                          let rMaj := prev.compileExpr inlineBudget cs numSlots majArg.2 majArg.1
+                          let rBrs := compileInlineCasesBranchesAt prev inlineBudget
+                            rMaj.cs numSlots fnName ulen r ind u (hInfo ▸ hFind) hNotPrim hLvl
+                            hInd hSort hCan hFirstLe args ind.ctors
+                          { cs := rBrs.cs
+                            ext := fun hR => (rMaj.ext hR).trans (rBrs.ext hR)
+                            code := .cases ind.name rMaj.code rBrs.branches
                             ok := fun hR termEnv _ argTerms hlen _ hargs => by
-                              have hcv := ValRep.codeValid_call
-                                ((ra.ext hR) callIdx recRes.decl (recRes.getDecl hR))
-                                (hargs.length_eq.symm.trans ra.sz_eq.symm)
-                                (ra.ok hR termEnv argTerms hlen hargs)
-                              rwa [recRes.name_eq, recRes.lvls_eq] at hcv }
+                              have hMajRel : ArgRel termEnv majArg
+                                  (argTerms[r.getMajorIdx]'(by have := hargs.length_eq; omega)) :=
+                                hargs.getElem_rel r.getMajorIdx (by omega)
+                                  (by have := hargs.length_eq; omega)
+                              obtain ⟨mTerms, hmLex, hmeq⟩ := hMajRel
+                              have hMajCv : CodeValid env maxBytes rBrs.cs.cache rMaj.code termEnv
+                                  (argTerms[r.getMajorIdx]'(by have := hargs.length_eq; omega)) := by
+                                rw [hmeq]
+                                exact ValRep.codeValid_mono_cache (rBrs.ext hR)
+                                  (rMaj.ok hR termEnv mTerms hlen hmLex)
+                              exact ValRep.codeValid_cases ind (hIndName.symm ▸ hInd) rfl
+                                (fun _ => Spec.Term.Closed.appList trivial hargs.closed)
+                                hMajCv
+                                (fun i hi sv fieldTerms hlenF hclosedF hevalMaj hunp =>
+                                  rBrs.ok hR termEnv argTerms hlen hargs hArEq i hi sv fieldTerms
+                                    hlenF hclosedF hevalMaj hunp) }
+                        -- Path B: cached mutual/nested recursor group with delayed `ih`s & 0-arg minors
+                        else
+                          match ensureRecCompiled cs fnName ulen with
+                          | none => mkStuckSpine cs fnName numSlots cExpr fnLex args
+                          | some recRes =>
+                            let callIdx := recRes.declIdx
+                            let modes := recArgModes r
+                            let ra := compileArgListAt prev inlineBudget recRes.cs numSlots args modes
+                            { cs := ra.cs
+                              ext := fun hR => (recRes.ext hR).trans (ra.ext hR)
+                              code := .call callIdx ra.codes
+                              ok := fun hR termEnv _ argTerms hlen _ hargs => by
+                                have hcv := ValRep.codeValid_call
+                                  ((ra.ext hR) callIdx recRes.decl (recRes.getDecl hR))
+                                  (hargs.length_eq.symm.trans ra.sz_eq.symm)
+                                  (ra.ok hR termEnv argTerms hlen hargs)
+                                rwa [recRes.name_eq, recRes.lvls_eq] at hcv }
+                    else mkStuckSpine cs fnName numSlots cExpr fnLex args
                   else mkStuckSpine cs fnName numSlots cExpr fnLex args
-                else mkStuckSpine cs fnName numSlots cExpr fnLex args
-              | _ => mkStuckSpine cs fnName numSlots cExpr fnLex args
+                | _ => mkStuckSpine cs fnName numSlots cExpr fnLex args
+              else mkStuckSpine cs fnName numSlots cExpr fnLex args
             | _ => mkStuckSpine cs fnName numSlots cExpr fnLex args
           | .defnInfo d =>
             if hSafe : d.safety == .safe then
@@ -1989,7 +2439,7 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
             mkUnknownSpine cs fnName numSlots cExpr fnLex args
         else
           mkStuckSpine cs fnName numSlots cExpr fnLex args
-    -- 6. Unsupported / unreduced primitives (`ByteArray.size`, `ByteArray.getAsNat!`, `Eq.rec` without `hasEqRec`)
+    -- 10. Unsupported / unreduced primitives (`Eq.rec` without `hasEqRec`)
     else
       mkStuckSpine cs fnName numSlots cExpr fnLex args
   | other =>
@@ -2118,12 +2568,12 @@ def evaluate (env : Decls) (cache : Cache) (e : Expr)
     match Run.ensureStdInit env cache with
     | none => ({ answer := .undef, reason := `nonStdInit }, cache)
     | some cStd =>
-      let cSc := ensureStdScalarCache env cStd
+      let cArr := ensureStdArrayCache env (ensureStdScalarCache env cStd)
       let comp := mkExprCompiler
         (compileDefDecl defaultExprFuel defaultInlineBudget defaultDeclFuel)
         defaultExprFuel
       let r := comp.compileExpr defaultInlineBudget
-        (CacheState.init env maxBytes cSc) 0 [] e
+        (CacheState.init env maxBytes cArr) 0 [] e
       (Run.execute env r.cs.cache r.code fuel maxDepth maxBytes, r.cs.cache)
 
 theorem evaluate_cache_valid {env : Decls} {cache : Cache} {e : Expr}
@@ -2139,13 +2589,15 @@ theorem evaluate_cache_valid {env : Decls} {cache : Cache} {e : Expr}
     | none => exact hc
     | some cStd =>
       dsimp only
-      have hcSc : Cache.Valid env maxBytes (ensureStdScalarCache env cStd) :=
-        ensureStdScalarCache_valid (ensureStdInit_valid hc hens)
+      have hcArr : Cache.Valid env maxBytes
+          (ensureStdArrayCache env (ensureStdScalarCache env cStd)) :=
+        ensureStdArrayCache_valid (ensureStdScalarCache_valid (ensureStdInit_valid hc hens))
       let comp := mkExprCompiler (env := env) (maxBytes := maxBytes)
         (compileDefDecl defaultExprFuel defaultInlineBudget defaultDeclFuel)
         defaultExprFuel
       exact (comp.compileExpr defaultInlineBudget
-        (CacheState.init env maxBytes (ensureStdScalarCache env cStd)) 0 [] e).cs.valid hcSc
+        (CacheState.init env maxBytes
+          (ensureStdArrayCache env (ensureStdScalarCache env cStd))) 0 [] e).cs.valid hcArr
 
 theorem evaluate_sound {env : Decls} {cache : Cache} {e : Expr}
     {fuel maxDepth maxBytes : Nat} {b : Bool}
@@ -2166,17 +2618,17 @@ theorem evaluate_sound {env : Decls} {cache : Cache} {e : Expr}
       cases b <;> simp at he
     | some cStd =>
       simp only [hens] at he
-      let cSc := ensureStdScalarCache env cStd
-      have hcSc : Cache.Valid env maxBytes cSc :=
-        ensureStdScalarCache_valid (ensureStdInit_valid hc hens)
+      let cArr := ensureStdArrayCache env (ensureStdScalarCache env cStd)
+      have hcArr : Cache.Valid env maxBytes cArr :=
+        ensureStdArrayCache_valid (ensureStdScalarCache_valid (ensureStdInit_valid hc hens))
       let comp := mkExprCompiler (env := env) (maxBytes := maxBytes)
         (compileDefDecl defaultExprFuel defaultInlineBudget defaultDeclFuel)
         defaultExprFuel
       let r := comp.compileExpr defaultInlineBudget
-        (CacheState.init env maxBytes cSc) 0 [] e
-      have hCache' : Cache.Valid env maxBytes r.cs.cache := r.cs.valid hcSc
+        (CacheState.init env maxBytes cArr) 0 [] e
+      have hCache' : Cache.Valid env maxBytes r.cs.cache := r.cs.valid hcArr
       have hCode : CodeValid env maxBytes r.cs.cache r.code [] (Spec.term e) := by
-        simpa [readTerms_nil] using r.ok hcSc [] [] rfl LexRel.nil
+        simpa [readTerms_nil] using r.ok hcArr [] [] rfl LexRel.nil
       exact ValRep.execute_evalBool_sound hCache'.coreValid hOpen hCode he
 
 end

@@ -9,5 +9,6 @@ prelude
 public import Lean.Kernel.VM.Compiler.Basic
 public import Lean.Kernel.VM.Compiler.Symbolic
 public import Lean.Kernel.VM.Compiler.Scalar
+public import Lean.Kernel.VM.Compiler.Arrays
 public import Lean.Kernel.VM.Compiler.Recursor
 public import Lean.Kernel.VM.Compiler.Compile

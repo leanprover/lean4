@@ -31,6 +31,7 @@ structure Cache where
   byName    : PersistentHashMap Name CacheEntry := {}
   stdInit   : Bool := false
   stdScalar : Bool := false
+  stdArray  : Bool := false
   deriving Inhabited
 
 namespace Cache
@@ -42,6 +43,9 @@ def markStdInit (c : Cache) : Cache :=
 
 def markStdScalar (c : Cache) : Cache :=
   { c with stdScalar := true }
+
+def markStdArray (c : Cache) : Cache :=
+  { c with stdArray := true }
 
 @[inline] def findEntry? (c : Cache) (n : Name) : Option CacheEntry :=
   c.byName.find? n

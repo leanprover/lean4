@@ -124,7 +124,7 @@ theorem valRep_ofBool {cfg : Run.Config} {k : Nat} {W : Array Spec.Term}
     (hev : EvalTo cfg.env cfg.maxBytes t (.ctor (boolCtorName b) [])) :
     ValRep cfg k W (Value.ofBool b) t := by
   cases b <;> unfold Value.ofBool ValRep <;>
-    exact ⟨ht, [], hev, rfl, fun _ hi _ => by simp at hi⟩
+    exact ⟨ht, [], .inl hev, rfl, fun _ hi _ => by simp at hi⟩
 
 def DecSpec (env : Decls) (maxBytes : Nat) (b : Bool) (t : Spec.Term) : Prop :=
   Spec.Term.Closed t ∧
@@ -154,7 +154,7 @@ theorem valRep_mkDecOrBool {cfg : Run.Config} {k : Nat} {W : Array Spec.Term}
   | false =>
     simp only [Scalar.mkDecOrBool, Bool.false_eq_true, ite_false]
     unfold ValRep
-    refine ⟨ht, [tBool, tPf], heD, rfl, fun j hj _ => ?_⟩
+    refine ⟨ht, [tBool, tPf], .inl heD, rfl, fun j hj _ => ?_⟩
     cases j with
     | zero => exact valRep_ofBool hcB heB
     | succ m =>
@@ -3140,96 +3140,7 @@ def checkScalarEnv (env : Decls) : Bool :=
   checkBitVecOps env &&
   checkFixedOps env
 
-/-! ## 4. `Cache.Valid`, `CacheState`, constant folding, and `evalScalarEntry_sound` -/
-
-namespace Cache
-
-def Valid (env : Decls) (maxBytes : Nat) (cache : Cache) : Prop :=
-  cache.decls.WF ∧
-  (cache.stdInit = true → Compare.checkStdInit env = true) ∧
-  (cache.stdScalar = true → checkScalarEnv env = true) ∧
-  ∀ idx d, cache.getDecl? idx = some d → CompiledDecl env maxBytes cache d
-
-theorem Valid.coreValid {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) : CoreValid env maxBytes cache :=
-  ⟨h.1, h.2.1, h.2.2.2⟩
-
-theorem valid_empty (env : Decls) (maxBytes : Nat) : Valid env maxBytes Cache.empty := by
-  have hc := coreValid_empty env maxBytes
-  exact ⟨hc.1, hc.2.1, fun h => by simp [Cache.empty] at h, hc.2.2⟩
-
-theorem valid_markStdInit {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) (hStd : Compare.checkStdInit env = true) :
-    Valid env maxBytes cache.markStdInit := by
-  have hc := coreValid_markStdInit h.coreValid hStd
-  exact ⟨hc.1, hc.2.1, h.2.2.1, hc.2.2⟩
-
-theorem valid_markStdScalar {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) (hSc : checkScalarEnv env = true) :
-    Valid env maxBytes cache.markStdScalar := by
-  have hc := coreValid_markStdScalar h.coreValid
-  exact ⟨hc.1, hc.2.1, fun _ => hSc, hc.2.2⟩
-
-theorem valid_addUnknown {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) (n : Name) :
-    Valid env maxBytes (cache.addUnknown n) := by
-  have hc := coreValid_addUnknown h.coreValid n
-  exact ⟨hc.1, hc.2.1, h.2.2.1, hc.2.2⟩
-
-theorem valid_addDecl {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) (n : Name) (d : Decl)
-    (hd : CompiledDecl env maxBytes (cache.addDecl n d).2 d) :
-    Valid env maxBytes (cache.addDecl n d).2 := by
-  have hc := coreValid_addDecl h.coreValid n d hd
-  exact ⟨hc.1, hc.2.1, h.2.2.1, hc.2.2⟩
-
-theorem valid_addDecls {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) (ds : List (Name × Decl))
-    (hds : ∀ p ∈ ds, CompiledDecl env maxBytes (cache.addDecls ds) p.2) :
-    Valid env maxBytes (cache.addDecls ds) := by
-  have hc := coreValid_addDecls h.coreValid ds hds
-  exact ⟨hc.1, hc.2.1, fun hsc => h.2.2.1 (by rwa [stdScalar_addDecls] at hsc), hc.2.2⟩
-
-end Cache
-
-/--
-Threads a `Cache` value together with a conditional validity proof
-`Cache.Valid env maxBytes cRoot → Cache.Valid env maxBytes cache`.
--/
-structure CacheState (env : Decls) (maxBytes : Nat) (cRoot : Cache) where
-  cache : Cache
-  valid : Cache.Valid env maxBytes cRoot → Cache.Valid env maxBytes cache
-
-def CacheState.init (env : Decls) (maxBytes : Nat) (c : Cache) : CacheState env maxBytes c :=
-  ⟨c, id⟩
-
-structure UnknownUpdateRes (env : Decls) (maxBytes : Nat) (cRoot cIn : Cache) where
-  cs  : CacheState env maxBytes cRoot
-  ext : Cache.Valid env maxBytes cRoot → CacheExt cIn cs.cache
-
-def CacheState.addUnknown {env : Decls} {maxBytes : Nat} {cRoot : Cache}
-    (cs : CacheState env maxBytes cRoot) (n : Name) :
-    UnknownUpdateRes env maxBytes cRoot cs.cache :=
-  { cs := ⟨cs.cache.addUnknown n, fun hR => Cache.valid_addUnknown (cs.valid hR) n⟩
-    ext := fun _ => CacheExt.addUnknown cs.cache n }
-
-def ensureStdScalarCache (env : Decls) (c : Cache) : Cache :=
-  if c.stdScalar then c
-  else if checkScalarEnv env then c.markStdScalar
-  else c
-
-theorem ensureStdScalarCache_valid {env : Decls} {maxBytes : Nat} {c : Cache}
-    (hc : Cache.Valid env maxBytes c) :
-    Cache.Valid env maxBytes (ensureStdScalarCache env c) := by
-  unfold ensureStdScalarCache
-  by_cases h1 : c.stdScalar = true
-  · simp [h1, hc]
-  · simp only [h1, Bool.false_eq_true, ite_false]
-    by_cases h2 : checkScalarEnv env = true
-    · simp [h2, Cache.valid_markStdScalar hc h2]
-    · simp [h2, hc]
-
-/-! ## Compile-time constant folding via `codeValid_of_eval1` -/
+/-! ## 4. Compile-time constant folding via `codeValid_of_eval1` and `evalScalarEntry_sound` -/
 
 theorem worldExt_eq_of_size_eq {W₁ W₂ : Array Spec.Term}
     (hw : WorldExt W₁ W₂) (hsz : W₁.size = W₂.size) : W₁ = W₂ := by

@@ -6,7 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
-public import Lean.Kernel.VM.Compiler.Scalar
+public import Lean.Kernel.VM.Compiler.Arrays
 
 /-!
 # Universal `.recInfo` compiler
@@ -96,6 +96,7 @@ structure RecSpec (env : Decls) (maxBytes : Nat) where
   hNotPrim  : ∀ fuel, Spec.primitive? env maxBytes fuel name numLevels = none
   hLvl      : info.levelParams.length = numLevels
   hInd      : env.find? recVal.getMajorInduct = some (.inductInfo ind)
+  hIndName  : ind.name = recVal.getMajorInduct
   hSort     : ind.type.getForallBody = .sort univ
   hCan      : Spec.canReduceRec recVal ind univ = true
   hFirstLe  : recVal.getFirstIndexIdx ≤ recVal.getMajorIdx + 1
@@ -114,32 +115,35 @@ def validateRecSpec? (env : Decls) (maxBytes : Nat) (rName : Name) :
       | .recInfo r =>
         match hInd : env.find? r.getMajorInduct with
         | some (.inductInfo ind) =>
-          match hSort : ind.type.getForallBody with
-          | .sort u =>
-            if hCan : Spec.canReduceRec r ind u then
-              if hFirstLe : r.getFirstIndexIdx ≤ r.getMajorIdx + 1 then
-                some {
-                  spec := {
-                    name := rName
-                    numLevels := ulen
-                    info := .recInfo r
-                    recVal := r
-                    ind
-                    univ := u
-                    hFind := hInfo ▸ hFind
-                    hInfo := rfl
-                    hNotPrim := not_primitive? (by simpa using hPrim)
-                    hLvl := by simp [hInfo, ulen]
-                    hInd
-                    hSort
-                    hCan
-                    hFirstLe
+          if hIndNm : ind.name == r.getMajorInduct then
+            match hSort : ind.type.getForallBody with
+            | .sort u =>
+              if hCan : Spec.canReduceRec r ind u then
+                if hFirstLe : r.getFirstIndexIdx ≤ r.getMajorIdx + 1 then
+                  some {
+                    spec := {
+                      name := rName
+                      numLevels := ulen
+                      info := .recInfo r
+                      recVal := r
+                      ind
+                      univ := u
+                      hFind := hInfo ▸ hFind
+                      hInfo := rfl
+                      hNotPrim := not_primitive? (by simpa using hPrim)
+                      hLvl := by simp [hInfo, ulen]
+                      hInd
+                      hIndName := beq_iff_eq.mp hIndNm
+                      hSort
+                      hCan
+                      hFirstLe
+                    }
+                    name_eq := rfl
                   }
-                  name_eq := rfl
-                }
+                else none
               else none
-            else none
-          | _ => none
+            | _ => none
+          else none
         | _ => none
       | _ => none
     else none
@@ -797,7 +801,7 @@ def compileSingleRecSpec {env : Decls} {maxBytes : Nat} (c₀ : Cache)
       refine ValRep.compiledDecl_of_codeValid fun argTerms hlenArgs hclosedArgs => ?_
       have hltMaj : spec.recVal.getMajorIdx < argTerms.length := by
         dsimp [decl, arity] at hlenArgs; omega
-      refine ValRep.codeValid_cases spec.ind
+      refine ValRep.codeValid_cases spec.ind (spec.hIndName.symm ▸ spec.hInd) rfl
         (fun _ => Spec.Term.Closed.appList trivial hclosedArgs)
         (ValRep.codeValid_var spec.recVal.getMajorIdx hltMaj)
         (fun i hi sv fieldTerms hlenF hclosedF hevalMaj hunp =>

@@ -52,3 +52,4 @@ public import Lean.ExtraModUses
 public import Lean.OriginalConstKind
 public import Lean.PostprocessTraces
 public import Lean.Cadical
+public import Lean.Kernel.LAsm

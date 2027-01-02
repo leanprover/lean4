@@ -2553,14 +2553,18 @@ With `backward.isDefEq.lazyWhnfCore` enabled, `.yesWithDeltaI` caps transparency
 avoids computing its cache key twice.
 -/
 private def whnfCoreAtDefEq (t s : Expr) : MetaM (Expr × Expr) := do
-  if (← noCoreReduction t) && (← noCoreReduction s) then
+  let noT ← noCoreReduction t
+  let noS ← noCoreReduction s
+  if noT && noS then
     return (t, s)
-  let reduce (_ : Unit) : MetaM (Expr × Expr) := do
-    return (← whnfCore t, ← whnfCore s)
+  let reduce : MetaM (Expr × Expr) := do
+    let t' ← if noT then pure t else whnfCore t
+    let s' ← if noS then pure s else whnfCore s
+    return (t', s')
   if (← getOptionFlags).lazyWhnfCore && (← getConfig).proj != .yesWithDeltaI then
-    withConfig (fun ctx => { ctx with proj := .yesWithDeltaI }) <| reduce ()
+    withReader (fun ctx => { ctx with keyedConfig := ctx.keyedConfig.withProjYesWithDeltaI }) reduce
   else
-    reduce ()
+    reduce
 
 set_option compiler.ignoreBorrowAnnotation true in
 @[export lean_is_expr_def_eq]

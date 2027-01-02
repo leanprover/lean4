@@ -764,29 +764,27 @@ implicit and instance-implict arguments as well as assigned mvar types. Bumps tr
 least `.implicit`, so both `[instance_reducible]` and `[implicit_reducible]` unfold.
 -/
 @[inline] def withImplicitConfig (x : MetaM α) : MetaM α := do
-  let old ← getTransparency
-  if old.lt .implicit then
-    trace[Meta.isDefEq.transparency]
-      "raising transparency {toString old} → implicit"
-  withAtLeastTransparency .implicit do
-    let cfg ← getConfig
-    if cfg.beta && cfg.iota && cfg.zeta && cfg.zetaHave && cfg.zetaDelta && cfg.proj == .yesWithDelta then
-      x
-    else
-      withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta }) x
+  let ctx ← read
+  if implicitConfigKey ctx.configKey == ctx.configKey then
+    x
+  else
+    let old := ctx.config.transparency
+    if old.lt .implicit then
+      trace[Meta.isDefEq.transparency]
+        "raising transparency {toString old} → implicit"
+    withReader (fun ctx => { ctx with keyedConfig := ctx.keyedConfig.toImplicit }) x
 
 /--
 Like `withImplicitConfig`, but sets transparency to exactly `.instances`: instance-typed
 metavariable assignments must preserve the type at `.instances` even when the ambient
 transparency is higher.
 -/
-@[inline] def withExactInstancesConfig (x : MetaM α) : MetaM α := do
-  withTransparency .instances do
-    let cfg ← getConfig
-    if cfg.beta && cfg.iota && cfg.zeta && cfg.zetaHave && cfg.zetaDelta && cfg.proj == .yesWithDelta then
-      x
+@[inline] def withExactInstancesConfig (x : MetaM α) : MetaM α :=
+  withReader (fun ctx =>
+    if exactInstancesConfigKey ctx.configKey == ctx.configKey then
+      ctx
     else
-      withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta }) x
+      { ctx with keyedConfig := ctx.keyedConfig.toExactInstances }) x
 
 /--
 Returns `true` if both `backward.isDefEq.respectTransparency` and `backward.isDefEq.respectTransparency.types` is true.

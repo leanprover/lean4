@@ -14,11 +14,11 @@ namespace Lean.Runtime.Big
 
 /-! ## Digit loops -/
 
-public theorem mul1Loop_spec (q : UInt64) (hq : q.toNat < 2 ^ 64) (v : BigNat) (n : USize) (hn) (i : USize)
+public theorem mulDigitLoop_spec (q : UInt64) (hq : q.toNat < 2 ^ 64) (v : BigNat) (n : USize) (hn) (i : USize)
     (k : UInt64) (ms : BigNat) (hms hi) (hk : k.toNat < 2 ^ 64)
     (hinv : ms.valUpTo i.toNat + k.toNat * 2 ^ (64 * i.toNat) = q.toNat * v.valUpTo i.toNat) :
-    (mul1Loop q v n hn i k ms hms hi).valUpTo (n.toNat + 1) = q.toNat * v.valUpTo n.toNat := by
-  fun_induction mul1Loop q v n hn i k ms hms hi with
+    (mulDigitLoop q v n hn i k ms hms hi).valUpTo (n.toNat + 1) = q.toNat * v.valUpTo n.toNat := by
+  fun_induction mulDigitLoop q v n hn i k ms hms hi with
   | case1 i k ms hms hi h hi' p ih =>
     have hg : (v.get i (by omega)).toNat = v.digit i.toNat := BigNat.get_toNat _ _ _
     have hx := v.digit_lt i.toNat
@@ -130,7 +130,6 @@ public theorem addInPlace_frame (v : BigNat) (len off : USize) (i : USize) (k : 
     have := toNat_succ_of_lt h
     rw [ih (by omega), BigNat.digit_set, ite_eq_right (by rw [hoi]; omega)]
   | case2 => rfl
-
 
 /-! ## The trial quotient digit -/
 
@@ -246,24 +245,9 @@ public theorem trial_spec (dn1 dn2 nu x y : UInt64) (k vrest ulow V W : Nat)
             simp only [base_eq] at h1 ⊢; omega
         _ ≤ base * (y.toNat + dn1.toNat) + nu.toNat := Nat.le_add_right _ _
 
-
 /-! ## The main loop -/
 
 public theorem base_pow (k : Nat) : base ^ k = 2 ^ (64 * k) := by rw [Nat.pow_mul]
-
-public theorem BigNat.valFrom_lt (a : BigNat) (q i : Nat) : a.valFrom q i < 2 ^ (64 * i) := by
-  induction i with
-  | zero => simp [BigNat.valFrom]
-  | succ i ih =>
-    rw [BigNat.valFrom, show 64 * (i + 1) = 64 * i + 64 by omega, Nat.pow_add]
-    have hd := a.digit_lt (q + i)
-    have h1 : a.digit (q + i) * 2 ^ (64 * i) ≤ (2 ^ 64 - 1) * 2 ^ (64 * i) :=
-      Nat.mul_le_mul_right _ (by omega)
-    have h2 : (2 ^ 64 - 1) * 2 ^ (64 * i) + 2 ^ (64 * i) = 2 ^ (64 * i) * 2 ^ 64 := by
-      rw [Nat.sub_mul, Nat.one_mul, Nat.mul_comm (2 ^ (64 * i))]
-      have : 2 ^ (64 * i) ≤ 2 ^ 64 * 2 ^ (64 * i) := Nat.le_mul_of_pos_left _ (by simp)
-      omega
-    omega
 
 public theorem BigNat.valUpTo_succ_div (a : BigNat) (m : Nat) : a.valUpTo (m + 1) / 2 ^ (64 * m) = a.digit m := by
   rw [BigNat.valUpTo, Nat.add_comm, Nat.mul_comm (a.digit m), Nat.mul_add_div (Nat.two_pow_pos _),
@@ -401,7 +385,7 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UIn
     -- multiply and subtract
     have hms1v : ms1.valUpTo (n.toNat + 1) = qh.toNat * V := by
       rw [hV]
-      exact mul1Loop_spec qh qh.toNat_lt v n hnv 0 0 ms hms (by simp) (by simp)
+      exact mulDigitLoop_spec qh qh.toNat_lt v n hnv 0 0 ms hms (by simp) (by simp)
         (by simp [BigNat.valUpTo])
     have hsub : ∃ k' : Nat, k' < 2 ∧
         u1.valUpTo (j.toNat + (n + 1).toNat) + ms1.valUpTo (n + 1).toNat * 2 ^ (64 * j.toNat) =
@@ -515,11 +499,7 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UIn
       have := (Nat.div_eq_zero_iff_lt (Nat.mul_pos (Nat.two_pow_pos _) (Nat.two_pow_pos _))).mp he
       omega
 
-
 /-! ## Normalization and the top level -/
-
-public theorem UInt64.toNat_log2' (a : UInt64) : a.log2.toNat = Nat.log2 a.toNat := by
-  unfold UInt64.log2 Fin.log2; rfl
 
 public theorem BigNat.digit_eq_zero_of_val_lt (v : BigNat) (p : Nat) (h : v.val < 2 ^ (64 * p)) :
     v.digit p = 0 := by
@@ -629,15 +609,6 @@ public theorem knuth_core (a b v u q0 ms : BigNat) (_ha : a.IsNorm) (hb : b.IsNo
   rw [Nat.mul_div_mul_right _ _ hEpos] at hdiv
   rw [Nat.mul_mod_mul_right] at hmod
   exact ⟨hdiv.symm, hmod.symm, fun p hp => h3 p (by rw [hlb]; exact hp)⟩
-
-public theorem toNat_shift31 (x : UInt64) : (63 - x.log2).toNat = 63 - Nat.log2 x.toNat := by
-  have h : Nat.log2 x.toNat ≤ 63 := by
-    rcases Nat.eq_zero_or_pos x.toNat with h0 | h0
-    · rw [h0]; simp [Nat.log2_zero]
-    · have := (Nat.log2_lt (by omega)).mpr x.toNat_lt; omega
-  rw [UInt64.toNat_sub_of_le _ _ (UInt64.le_iff_toNat_le.mpr (by rw [UInt64.toNat_log2']; simpa using h)),
-    UInt64.toNat_log2']
-  simp
 
 public theorem val_shiftDivisor (b : BigNat) (s : UInt64) (h) (hs : s.toNat < 64) :
     (shiftDivisor b b.usize b.usize_toNat s h).1.val = b.val * 2 ^ s.toNat := by

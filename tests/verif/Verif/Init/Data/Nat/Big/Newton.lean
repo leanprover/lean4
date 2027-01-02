@@ -5,7 +5,8 @@ import all Init.Data.ByteArray.Extra
 import all Init.Data.ByteArray.Wide
 import all Init.Data.UInt.Log2
 import all Init.Data.Fin.Log2
-public import Verif.Init.Data.Nat.Big.Karatsuba
+public import Verif.Init.Data.Nat.Big.Mul
+public import Verif.Init.Data.Nat.Big.Div
 import Init.Internal.Order.While
 public import Std.WP
 
@@ -118,36 +119,7 @@ open Std.WP in
 public theorem add_one_triple (x : BigNat) (E : Unit → Prop) :
     ⦃ ¬(add x (ofUInt64 1)).ok → E () ⦄ add x (ofUInt64 1)
     ⦃ fun r => r.val = x.val + 1 ∧ r.IsNorm; E ⦄ :=
-  ⟨fun hE => (Res.wp_apply_eq ..).mpr ⟨fun hok => val_one.1 ▸ val_add x _ hok, hE⟩⟩
-
-public theorem div_mod_of_eq {a b Q R : Nat} (hb : 0 < b) (h : a = Q * b + R) (hR : R < b) :
-    a / b = Q ∧ a % b = R := by
-  subst h
-  refine ⟨?_, ?_⟩
-  · rw [Nat.add_comm, Nat.add_mul_div_right _ _ hb, Nat.div_eq_of_lt hR, Nat.zero_add]
-  · rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hR]
-
-public theorem cmp_gt_iff (x y : BigNat) (hx : x.IsNorm) (hy : y.IsNorm) :
-    (cmp x y == .gt) = true ↔ y.val < x.val := by
-  rw [cmp_spec x y hx hy]
-  constructor
-  · intro h; exact Nat.compare_eq_gt.mp (by simpa using h)
-  · intro h; simp [Nat.compare_eq_gt.mpr h]
-
-public theorem cmp_ne_lt_iff (x y : BigNat) (hx : x.IsNorm) (hy : y.IsNorm) :
-    (cmp x y != .lt) = true ↔ y.val ≤ x.val := by
-  rw [cmp_spec x y hx hy]
-  constructor
-  · intro h
-    have : compare x.val y.val ≠ .lt := by simpa using h
-    exact Nat.not_lt.mp (fun h' => this (Nat.compare_eq_lt.mpr h'))
-  · intro h
-    have : compare x.val y.val ≠ .lt := fun h' => Nat.not_lt.mpr h (Nat.compare_eq_lt.mp h')
-    simpa using this
-
-public theorem div_mod_of_le_lt {a b q : Nat} (hb : 0 < b) (h1 : q * b ≤ a) (h2 : a < q * b + b) :
-    a / b = q ∧ a % b = a - q * b :=
-  div_mod_of_eq hb (by omega) (by omega)
+  ⟨fun hE => (Res.wp_apply_eq ..).mpr ⟨fun hok => val_one.1 ▸ add_spec x _ hok, hE⟩⟩
 
 set_option experimental.vcgen true
 
@@ -167,7 +139,7 @@ public theorem newtonDown_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
       s.1.IsNorm ∧ s.2.IsNorm ∧ s.2.val = s.1.val * b.val ∧ a.val < s.2.val + b.val ∧
         (exit = true → s.2.val ≤ a.val)
   | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-  with finish [cmp_gt_iff, val_sub, Nat.sub_one_mul, div_mod_of_le_lt]
+  with finish [cmp_gt_iff, sub_spec, Nat.sub_one_mul, div_mod_of_le_lt]
 
 open Std.WP in
 public theorem newtonUp_spec (a b : BigNat) (hb : b.IsNorm)
@@ -181,7 +153,7 @@ public theorem newtonUp_spec (a b : BigNat) (hb : b.IsNorm)
   | inv1 => WhileInvariant.mk fun exit (s : BigNat × BigNat) =>
       s.1.IsNorm ∧ s.2.IsNorm ∧ s.1.val * b.val + s.2.val = a.val ∧ (exit = true → s.2.val < b.val)
   | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-  with finish [cmp_ne_lt_iff, val_sub, Nat.add_one_mul, Nat.mul_add_mod_self_right,
+  with finish [cmp_ne_lt_iff, sub_spec, Nat.add_one_mul, Nat.mul_add_mod_self_right,
     Nat.mod_eq_of_lt, Nat.add_mul_div_right, Nat.div_eq_of_lt]
 
 open Std.WP in
@@ -196,7 +168,7 @@ public theorem newtonUp_ok (a b : BigNat) (hb : b.IsNorm) (hfit : (a.n + 3) * 8 
   | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
       s.1.IsNorm ∧ s.2.IsNorm ∧ s.1.val * b.val + s.2.val = a.val
   | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-  with finish [cmp_ne_lt_iff, val_sub, add_ok, le_of_mul_add_eq, Nat.add_one_mul]
+  with finish [cmp_ne_lt_iff, sub_spec, add_ok, le_of_mul_add_eq, Nat.add_one_mul]
 
 public theorem newtonFinish_spec (a b q : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hq : q.IsNorm)
     (hbpos : 0 < b.val) (hok : (newtonFinish a b q).ok) :
@@ -210,14 +182,14 @@ public theorem newtonFinish_spec (a b q : BigNat) (ha : a.IsNorm) (hb : b.IsNorm
     split
     · next hc =>
       intro ⟨hok1, _⟩
-      obtain ⟨vqb, nqb⟩ := val_mul q b hq hb hok1
+      obtain ⟨vqb, nqb⟩ := mul_spec q b hq hb hok1
       exact newtonDown_spec a b ha hb hbpos q _ hq nqb vqb ((cmp_gt_iff _ _ nqb ha).mp hc)
     · next hc =>
       intro ⟨hok1, hok2⟩
-      obtain ⟨vqb, nqb⟩ := val_mul q b hq hb hok1
+      obtain ⟨vqb, nqb⟩ := mul_spec q b hq hb hok1
       have hle : (mul q b).get.val ≤ a.val :=
         Nat.not_lt.mp (fun h => hc ((cmp_gt_iff _ _ nqb ha).mpr h))
-      obtain ⟨vr, nr⟩ := val_sub a (mul q b).get ha nqb
+      obtain ⟨vr, nr⟩ := sub_spec a (mul q b).get ha nqb
       exact newtonUp_spec a b hb hbpos q _ hq nr (by rw [vr, ← vqb]; omega) hok2
   · exact divModBasecase_spec a b ha hb
 
@@ -229,13 +201,13 @@ public theorem newtonFinish_ok (a b q : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) 
     simp only [Res.bind_ok]
     have hok1 := mul_ok q b hq hb (by omega)
     refine ⟨hok1, ?_⟩
-    obtain ⟨vqb, nqb⟩ := val_mul q b hq hb hok1
+    obtain ⟨vqb, nqb⟩ := mul_spec q b hq hb hok1
     split
     · trivial
     · next hc =>
       have hle : (mul q b).get.val ≤ a.val :=
         Nat.not_lt.mp (fun h => hc ((cmp_gt_iff _ _ nqb ha).mpr h))
-      obtain ⟨vr, nr⟩ := val_sub a (mul q b).get ha nqb
+      obtain ⟨vr, nr⟩ := sub_spec a (mul q b).get ha nqb
       exact newtonUp_ok a b hb hfit hbpos q _ hq nr (by rw [vr, ← vqb]; omega)
   · exact divModBasecase_ok a b (by omega)
 

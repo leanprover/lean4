@@ -135,7 +135,6 @@ public theorem ctz64_spec (x : UInt64) (i : USize) (hi) (hx : x ≠ 0) (hlt : x.
     refine ⟨Nat.le_refl _, hi32, ?_, fun j hj => by omega⟩
     simp [Nat.testBit_zero, hb]
 
-
 public theorem trailingZerosLoop_spec (a : BigNat) (hv : a.val ≠ 0) (i : USize) (hi)
     (hz : ∀ p, p < i.toNat → a.digit p = 0) :
     a.val.testBit (trailingZerosLoop a i hi).toNat = true ∧
@@ -180,7 +179,6 @@ public theorem trailingZerosLoop_spec (a : BigNat) (hv : a.val ≠ 0) (i : USize
     rw [BigNat.val, BigNat.valUpTo_eq_of_zero a 0 a.n (Nat.zero_le _) (fun p _ hp => hz p (by omega))]
     rfl
 
-
 /-- `trailingZeros` is the index of the lowest set bit. -/
 public theorem trailingZeros_spec (a : BigNat) (hv : a.val ≠ 0) :
     a.val.testBit (trailingZeros a).toNat = true ∧
@@ -198,11 +196,6 @@ public theorem low64_spec (a : BigNat) : (low64 a).toNat = a.val % 2 ^ 64 := by
 public theorem BigNat.n_le_of_lt_two_pow (x : BigNat) (hx : x.IsNorm) (k : Nat)
     (h : x.val < 2 ^ k) : x.n ≤ k / 64 + 1 :=
   x.n_le_of_val_lt hx _ (Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (by omega)))
-
-public theorem BigNat.n_pos_of_val_pos (b : BigNat) (hpos : 0 < b.val) : 0 < b.n := by
-  rcases Nat.eq_zero_or_pos b.n with h0 | h0
-  · rw [BigNat.val, h0] at hpos; exact absurd hpos (Nat.lt_irrefl 0)
-  · exact h0
 
 /-- `bitLen` computes the number of significant bits. -/
 public theorem bitLen_spec (b : BigNat) (hb : b.IsNorm) (hpos : 0 < b.val) :
@@ -359,7 +352,7 @@ public theorem recip_ok : ∀ (l : Nat) (b : BigNat) (L : USize), L.toNat = l �
     generalize (pow2 (m + H)).get = t at *
     -- `p = b' y`
     have okP := mul_ok b' y nb' nY (by omega)
-    obtain ⟨pv, pn⟩ := val_mul b' y nb' nY okP
+    obtain ⟨pv, pn⟩ := mul_spec b' y nb' nY okP
     generalize (mul b' y).get = p at *
     -- `base = y 2^(L - H)`
     have hLH : (L - H).toNat = L.toNat - H.toNat :=
@@ -392,12 +385,12 @@ public theorem recip_ok : ∀ (l : Nat) (b : BigNat) (L : USize), L.toNat = l �
       simp only [Res.bind_ok, Res.bind_get]
       have hpt : p.val ≤ t.val := Nat.not_lt.mp fun h => by
         rw [cmp_spec p t pn tn, Nat.compare_eq_gt.mpr h] at hc; simp at hc
-      obtain ⟨tpv, tpn⟩ := val_sub t p tn pn
+      obtain ⟨tpv, tpn⟩ := sub_spec t p tn pn
       have stp := BigNat.n_le_of_lt_two_pow _ tpn (m.toNat + H.toNat + 1) (by
         rw [tpv, tv]
         exact Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.pow_lt_pow_right (by decide) (by omega)))
       have okM := mul_ok y (sub t p) nY tpn (by omega)
-      obtain ⟨mv, -⟩ := val_mul _ _ nY tpn okM
+      obtain ⟨mv, -⟩ := mul_spec _ _ nY tpn okM
       obtain ⟨dv, dn⟩ := val_shiftRight (mul y (sub t p)).get sh
       have hdS : (shiftRight (mul y (sub t p)).get sh).val * 2 ^ sh.toNat ≤
           y.val * (t.val - p.val) := by
@@ -413,7 +406,7 @@ public theorem recip_ok : ∀ (l : Nat) (b : BigNat) (L : USize), L.toNat = l �
       have sd := BigNat.n_le_of_lt_two_pow _ dn (L.toNat + 2)
         (Nat.lt_of_le_of_lt hd (Nat.pow_lt_pow_right (by decide) (by omega)))
       have okA := add_ok base d (by omega)
-      obtain ⟨av, an⟩ := val_add base d okA
+      obtain ⟨av, an⟩ := add_spec base d okA
       refine ⟨⟨okY, okT, okP, okB, okM, okA⟩, an, ?_⟩
       rw [av]
       apply hdiv
@@ -428,7 +421,7 @@ public theorem recip_ok : ∀ (l : Nat) (b : BigNat) (L : USize), L.toNat = l �
       have htp : t.val < p.val := by
         have : (cmp p t == .gt) = true := by simpa using hc
         exact (cmp_gt_iff p t pn tn).mp this
-      obtain ⟨ptv, ptn⟩ := val_sub p t pn tn
+      obtain ⟨ptv, ptn⟩ := sub_spec p t pn tn
       have hp : p.val < 2 ^ (m.toNat + H.toNat + 1) := by
         rw [pv, Nat.add_assoc, Nat.pow_add]
         exact Nat.mul_lt_mul_of_lt_of_le mlt lY (Nat.two_pow_pos _)
@@ -439,7 +432,7 @@ public theorem recip_ok : ∀ (l : Nat) (b : BigNat) (L : USize), L.toNat = l �
       simp only [Res.pure_get]
       split
       · exact ⟨BigNat.isNorm_empty, by rw [BigNat.val_empty]; exact Nat.zero_le _⟩
-      · obtain ⟨sv, sn⟩ := val_sub base _ basen (val_shiftRight _ _).2
+      · obtain ⟨sv, sn⟩ := sub_spec base _ basen (val_shiftRight _ _).2
         exact ⟨sn, by rw [sv]; omega⟩
 
 public theorem maxBytes_lt' : maxBytes * 8 + 24576 < USize.size := by

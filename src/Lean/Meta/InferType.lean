@@ -100,11 +100,22 @@ where
 
 namespace Meta
 
+/--
+Internal recursive entry point for `inferTypeImp`, assuming `withInferTypeConfig` is already active.
+-/
+@[extern "lean_infer_type_aux"]
+private opaque inferTypeAux : Expr → MetaM Expr
+
 def throwFunctionExpected {α} (f : Expr) : MetaM α :=
   throwError "function expected{indentExpr f}"
 
 def throwIncorrectNumberOfLevels {α} (constName : Name) (us : List Level) : MetaM α :=
   throwError "incorrect number of universe levels {mkConst constName us}"
+
+private def skipForalls (type : @& Expr) (n : Nat) (i : Nat) : Expr × Nat :=
+  match type with
+  | .forallE _ _ b _ => if i < n then skipForalls b n (i + 1) else (type, i)
+  | _ => (type, i)
 
 /--
 Skips at most `n` leading binders of the type of the constant `c`. Returns the remaining body with
@@ -117,18 +128,13 @@ the universe level parameters of `c` instantiated with `us`, and the number of b
   levels for each constant, which often contain universe metavariables.
 -/
 private def instantiateTypeBodyLevelParams (c : ConstantVal) (us : List Level) (n : Nat) : MetaM (Expr × Nat) := do
-  let (type, i) := skipForalls c.type 0
+  let (type, i) := skipForalls c.type n 0
   if !type.hasLevelParam then
     return (type, i)
   if let some (us', r) := (← getThe Core.State).cache.instLevelType.find? c.name then
     if us == us' then
       return (r.getForallBodyMaxDepth i, i)
   return (type.instantiateLevelParams c.levelParams us, i)
-where
-  skipForalls (type : Expr) (i : Nat) : Expr × Nat :=
-    match type with
-    | .forallE _ _ b _ => if i < n then skipForalls b (i+1) else (type, i)
-    | _ => (type, i)
 
 def inferAppType (f : Expr) (args : Array Expr) : MetaM Expr := do
   /-
@@ -160,6 +166,44 @@ def inferAppType (f : Expr) (args : Array Expr) : MetaM Expr := do
     k fType i
   else
     k (← inferType f) 0
+
+private def inferAppTypeCore (e : Expr) : MetaM Expr := do
+  let f := e.getAppFn
+  let nargs := e.getAppNumArgs
+  let (fType, start) ← match f with
+    | .const c [] =>
+      let cinfo ← getConstVal c
+      unless cinfo.levelParams.isEmpty do
+        throwIncorrectNumberOfLevels c []
+      pure (skipForalls cinfo.type nargs 0)
+    | .const c us =>
+      let cinfo ← getConstVal c
+      unless cinfo.levelParams.length == us.length do
+        throwIncorrectNumberOfLevels c us
+      instantiateTypeBodyLevelParams cinfo us nargs
+    | _ =>
+      pure (skipForalls (← inferTypeAux f) nargs 0)
+  if start == nargs then
+    if !fType.hasLooseBVars then
+      return fType
+    if let .bvar idx := fType then
+      if idx < nargs then
+        return e.getRevArg! idx
+    if nargs == 1 then
+      let arg := e.appArg!
+      if !arg.consumeMData.isLambda then
+        return fType.instantiate1 arg
+  let args := e.getAppArgs
+  let mut fType := fType
+  let mut j := 0
+  for i in start...nargs do
+    match fType with
+    | .forallE _ _ b _ => fType := b
+    | _ =>
+      match (← whnf <| fType.instantiateBetaRevRange j i args) with
+      | .forallE _ _ b _ => j := i; fType := b
+      | _ => throwFunctionExpected <| mkAppRange f 0 (i + 1) args
+  return fType.instantiateBetaRevRange j nargs args
 
 private def inferConstType (c : Name) (us : List Level) : MetaM Expr := do
   let cinfo ← getConstVal c
@@ -193,8 +237,8 @@ private def inferConstTypeLazy (c : Name) (us : List Level) : MetaM (Expr × Lev
   else
     throwIncorrectNumberOfLevels c us
 
-def inferProjType (structName : Name) (idx : Nat) (e : Expr): MetaM Expr := do
-  let structType ← inferType e
+private def inferProjTypeAux (structName : Name) (idx : Nat) (e : Expr) : MetaM Expr := do
+  let structType ← inferTypeAux e
   let structType ← whnf structType
   let failed {α} : Unit → MetaM α := fun _ => do
     throwError "invalid projection{indentExpr (mkProj structName idx e)}\nfrom type{indentExpr structType}"
@@ -216,17 +260,27 @@ def inferProjType (structName : Name) (idx : Nat) (e : Expr): MetaM Expr := do
       args := args.push (mkProj structName i e)
     return (d.instantiateBetaRevRange 0 args.size args).consumeTypeAnnotations
 
+/--
+Ensure `MetaM` configuration is strong enough for inferring/checking types.
+For example, `beta := true` is essential when type checking.
+
+Remark: we previously used the default configuration here, but this is problematic
+because it overrides unrelated configurations.
+-/
+@[inline] def withInferTypeConfig (x : MetaM α) : MetaM α := fun ctx =>
+  if inferTypeConfigKey ctx.configKey == ctx.configKey then
+    x ctx
+  else
+    x { ctx with keyedConfig := ctx.keyedConfig.toInferType }
+
+def inferProjType (structName : Name) (idx : Nat) (e : Expr) : MetaM Expr :=
+  withInferTypeConfig <| inferProjTypeAux structName idx e
+
 def throwTypeExpected {α} (type : Expr) : MetaM α :=
   throwError "type expected{indentExpr type}"
 
-/--
-If `type : sort` and `sort` reduces to `Sort u` for some `u`, then `getLevel type` returns `u`.
-
-If `sort` is an assignable MVar, then `getLevel type` produces a fresh level metavariable `?u`,
-assigns the MVar to `Sort ?u` and returns `?u`.
--/
-def getLevel (type : Expr) : MetaM Level := do
-  let typeType ← inferType type
+@[inline] private def getLevelUsing (infer : Expr → MetaM Expr) (type : Expr) : MetaM Level := do
+  let typeType ← infer type
   let typeType ← whnfD typeType
   match typeType with
   | Expr.sort lvl     => return lvl
@@ -239,19 +293,31 @@ def getLevel (type : Expr) : MetaM Level := do
       return lvl
   | _ => throwTypeExpected type
 
+private def getLevelAux (type : Expr) : MetaM Level :=
+  getLevelUsing inferTypeAux type
+
+/--
+If `type : sort` and `sort` reduces to `Sort u` for some `u`, then `getLevel type` returns `u`.
+
+If `sort` is an assignable MVar, then `getLevel type` produces a fresh level metavariable `?u`,
+assigns the MVar to `Sort ?u` and returns `?u`.
+-/
+def getLevel (type : Expr) : MetaM Level :=
+  getLevelUsing inferType type
+
 private def inferForallType (e : Expr) : MetaM Expr :=
   forallTelescope e fun xs e => do
-    let lvl  ← getLevel e
+    let lvl  ← getLevelAux e
     let lvl  ← xs.foldrM (init := lvl) fun x lvl => do
-      let xType    ← inferType x
-      let xTypeLvl ← getLevel xType
+      let xType    ← inferTypeAux x
+      let xTypeLvl ← getLevelAux xType
       return mkLevelIMax' xTypeLvl lvl
     return mkSort lvl.normalize
 
 /-- Infer type of lambda and let expressions -/
 private def inferLambdaType (e : Expr) : MetaM Expr :=
   lambdaLetTelescope e fun xs e => do
-    let type ← inferType e
+    let type ← inferTypeAux e
     mkForallFVars (generalizeNondepLet := false) xs type
 
 def throwUnknownMVar {α} (mvarId : MVarId) : MetaM α :=
@@ -267,55 +333,69 @@ private def inferFVarType (fvarId : FVarId) : MetaM Expr := do
   | some d => return d.type
   | none   => fvarId.throwUnknown
 
-@[inline] private def checkInferTypeCache (e : Expr) (inferType : MetaM Expr) : MetaM Expr := do
-  if !(← read).cacheInferType || e.hasMVar then
-    Core.checkInterrupted
-    inferType
-  else
-    let key ← mkExprConfigCacheKey e
-    match ← (← get).cache.inferType.find? key (fun c => modifyInferTypeCache fun _ => c) with
-    | some type => return type
-    | none =>
-      Core.checkInterrupted
-      let type ← inferType
-      unless type.hasMVar do
-        modifyInferTypeCache fun c => c.insert key type
-      return type
+private def inferCore (e : Expr) : MetaM Expr :=
+  match e with
+  | .app ..     => inferAppTypeCore e
+  | .proj n i s => inferProjTypeAux n i s
+  | .forallE .. => inferForallType e
+  | .lam ..     => inferLambdaType e
+  | .letE ..    => inferLambdaType e
+  | _           => unreachable!
 
-/--
-Ensure `MetaM` configuration is strong enough for inferring/checking types.
-For example, `beta := true` is essential when type checking.
+@[inline] private def runInferCached (key : ExprConfigCacheKey) (compute : MetaM Expr) : MetaM Expr := do
+  match ← (← get).cache.inferType.find? key (fun c => modifyInferTypeCache fun _ => c) with
+  | some type => return type
+  | none =>
+    let type ← compute
+    unless type.hasMVar do
+      modifyInferTypeCache fun c => c.insert key type
+    return type
 
-Remark: we previously used the default configuration here, but this is problematic
-because it overrides unrelated configurations.
--/
-@[inline] def withInferTypeConfig (x : MetaM α) : MetaM α :=
-  withAtLeastTransparency .default do
-    let cfg ← getConfig
-    if cfg.beta && cfg.iota && cfg.zeta && cfg.zetaHave && cfg.zetaDelta && cfg.proj == .yesWithDelta && cfg.etaStruct == .all then
-      x
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_infer_type_aux]
+private partial def inferTypeAuxImp (e : Expr) : MetaM Expr :=
+  match e with
+  | .fvar fvarId => inferFVarType fvarId
+  | .mvar mvarId => inferMVarType mvarId
+  | .lit v       => return v.type
+  | .sort lvl    => return mkSort (mkLevelSucc lvl)
+  | .const c us  => inferConstType c us
+  | .mdata _ e   => inferTypeAuxImp e
+  | .bvar bidx   => throwError "unexpected bound variable {mkBVar bidx}"
+  | _            => do
+    let ctx ← read
+    if !ctx.cacheInferType || e.hasMVar then
+      withIncRecDepth do
+        Core.checkInterrupted
+        inferCore e
     else
-      withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta, etaStruct := .all }) x
+      runInferCached (← mkExprConfigCacheKey e) do
+        withIncRecDepth do
+          Core.checkInterrupted
+          inferCore e
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_infer_type]
-def inferTypeImp (e : Expr) : MetaM Expr :=
-  let rec infer (e : Expr) :  MetaM Expr := do
-    match e with
-    | .const c []    => inferConstType c []
-    | .const c us    => checkInferTypeCache e (inferConstType c us)
-    | .proj n i s    => checkInferTypeCache e (inferProjType n i s)
-    | .app f ..      => checkInferTypeCache e (inferAppType f.getAppFn e.getAppArgs)
-    | .mvar mvarId   => inferMVarType mvarId
-    | .fvar fvarId   => inferFVarType fvarId
-    | .bvar bidx     => throwError "unexpected bound variable {mkBVar bidx}"
-    | .mdata _ e     => infer e
-    | .lit v         => return v.type
-    | .sort lvl      => return mkSort (mkLevelSucc lvl)
-    | .forallE ..    => checkInferTypeCache e (inferForallType e)
-    | .lam ..        => checkInferTypeCache e (inferLambdaType e)
-    | .letE ..       => checkInferTypeCache e (inferLambdaType e)
-  withIncRecDepth <| withInferTypeConfig (infer e)
+partial def inferTypeImp (e : Expr) : MetaM Expr :=
+  match e with
+  | .fvar fvarId => inferFVarType fvarId
+  | .mvar mvarId => inferMVarType mvarId
+  | .lit v       => return v.type
+  | .sort lvl    => return mkSort (mkLevelSucc lvl)
+  | .const c us  => inferConstType c us
+  | .mdata _ e   => inferTypeImp e
+  | .bvar bidx   => throwError "unexpected bound variable {mkBVar bidx}"
+  | _            => do
+    let ctx ← read
+    if !ctx.cacheInferType || e.hasMVar then
+      withInferTypeConfig <| withIncRecDepth do
+        Core.checkInterrupted
+        inferCore e
+    else
+      runInferCached (mkInferTypeCacheKey e ctx.configKey) do
+        withInferTypeConfig <| withIncRecDepth do
+          Core.checkInterrupted
+          inferCore e
 
 /--
 Return `LBool.true` if given level is always equivalent to universe level zero.

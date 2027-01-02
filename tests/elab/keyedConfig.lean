@@ -1,6 +1,7 @@
 module
 
 import all Lean.Meta.Basic
+import all Lean.Meta.TransparencyMode
 
 /-!
 This file proves that optimized bit-fiddling operations on WHNF config keys are correct.
@@ -69,3 +70,92 @@ example (c : ConfigWithKey) (t : TransparencyMode) (h : c.config.toKey = c.key) 
     (_ : UInt64) <<< _ = a, (_ : UInt64) <<< _ = a,
     (_ : UInt64) <<< _ = a
   simp only [UInt64.or_assoc, UInt64.or_comm]
+
+theorem or_and_distrib (a b c : UInt64) : (a ||| b) &&& c = (a &&& c) ||| (b &&& c) := by
+  apply UInt64.toBitVec_inj.1
+  rw [BitVec.eq_of_getLsbD_eq_iff]
+  intro i hi
+  simp [Bool.and_or_distrib_right]
+
+theorem boolShift_and (b : Bool) (k m : UInt64) (h : ((1 : UInt64) <<< k) &&& m = (1 : UInt64) <<< k) :
+    (b.toUInt64 <<< k) &&& m = b.toUInt64 <<< k := by
+  cases b <;> simp_all [Bool.toUInt64]
+
+theorem boolShift_and_zero (b : Bool) (k m : UInt64) (h : ((1 : UInt64) <<< k) &&& m = 0) :
+    (b.toUInt64 <<< k) &&& m = 0 := by
+  cases b <;> simp_all [Bool.toUInt64]
+
+theorem toKey_and_transparencyMask (cfg : Config) :
+    cfg.toKey &&& configTransparencyMask = cfg.transparency.toUInt64 := by
+  simp only [Config.toKey, or_and_distrib,
+    show (cfg.etaStruct.toUInt64 <<< configEtaStructShift) &&& configTransparencyMask = 0 from by
+      cases cfg.etaStruct <;> rfl,
+    show (cfg.proj.toUInt64 <<< configProjShift) &&& configTransparencyMask = 0 from by
+      cases cfg.proj <;> rfl,
+    show cfg.transparency.toUInt64 &&& configTransparencyMask = cfg.transparency.toUInt64 from by
+      cases cfg.transparency <;> rfl]
+  repeat rw [boolShift_and_zero _ _ _ (by decide)]
+  simp only [UInt64.or_zero]
+
+example (c : ConfigWithKey) (h : c.config.toKey = c.key) :
+    let c' := c.toInferType
+    c'.config.toKey = c'.key := by
+  obtain ⟨cfg, k⟩ := c
+  simp only [ConfigWithKey.toInferType] at h ⊢
+  subst h
+  split
+  · rfl
+  · have hmask : inferTypeConfigMask = 0x3ef007 := by decide
+    have hbits : inferTypeConfigBits =
+        ((true.toUInt64 <<< configIotaShift) |||
+         (true.toUInt64 <<< configBetaShift) |||
+         (true.toUInt64 <<< configZetaShift) |||
+         (true.toUInt64 <<< configZetaDeltaShift) |||
+         (EtaStructMode.all.toUInt64 <<< configEtaStructShift) |||
+         (ProjReductionKind.yesWithDelta.toUInt64 <<< configProjShift) |||
+         (true.toUInt64 <<< configZetaHaveShift)) := by decide
+    dsimp only [inferTypeConfigKey]
+    rw [toKey_and_transparencyMask, hmask, hbits]
+    simp only [Config.toKey, or_and_distrib,
+      show cfg.transparency.toUInt64 &&& ~~~(0x3ef007 : UInt64) = 0 from by
+        cases cfg.transparency <;> decide,
+      show (cfg.etaStruct.toUInt64 <<< configEtaStructShift) &&& ~~~(0x3ef007 : UInt64) = 0 from by
+        cases cfg.etaStruct <;> decide,
+      show (cfg.proj.toUInt64 <<< configProjShift) &&& ~~~(0x3ef007 : UInt64) = 0 from by
+        cases cfg.proj <;> decide]
+    repeat first
+      | rw [boolShift_and _ _ _ (by decide)]
+      | rw [boolShift_and_zero _ _ _ (by decide)]
+    simp only [UInt64.zero_or, UInt64.or_zero]
+    have ht :
+        (if cfg.transparency.lt .default then TransparencyMode.default else cfg.transparency).toUInt64 =
+        (if cfg.transparency.toUInt64 <= TransparencyMode.default.toUInt64 then
+          cfg.transparency.toUInt64 else TransparencyMode.default.toUInt64) := by
+      cases cfg.transparency <;> decide
+    rw [ht]
+    generalize
+      (cfg.foApprox.toUInt64 <<< configFoApproxShift) = a1,
+      (cfg.ctxApprox.toUInt64 <<< configCtxApproxShift) = a2,
+      (cfg.quasiPatternApprox.toUInt64 <<< configQuasiPatternShift) = a3,
+      (cfg.constApprox.toUInt64 <<< configConstApproxShift) = a4,
+      (cfg.isDefEqStuckEx.toUInt64 <<< configIsDefEqStuckExShift) = a5,
+      (cfg.unificationHints.toUInt64 <<< configUnificationHintsShift) = a6,
+      (cfg.proofIrrelevance.toUInt64 <<< configProofIrrelevanceShift) = a7,
+      (cfg.assignSyntheticOpaque.toUInt64 <<< configAssignSynthOpaqueShift) = a8,
+      (cfg.offsetCnstrs.toUInt64 <<< configOffsetCnstrsShift) = a9,
+      (cfg.univApprox.toUInt64 <<< configUnivApproxShift) = a10,
+      (cfg.zetaUnused.toUInt64 <<< configZetaUnusedShift) = a11,
+      (cfg.stringLitToCtor.toUInt64 <<< configStringLitToCtorShift) = a12,
+      (cfg.canUnfoldPredicateConfig.toBool.toUInt64 <<< configCanUnfoldPredShift) = a13,
+      (if cfg.transparency.toUInt64 <= TransparencyMode.default.toUInt64 then
+        cfg.transparency.toUInt64 else TransparencyMode.default.toUInt64) = tr,
+      (true.toUInt64 <<< configIotaShift) = b1,
+      (true.toUInt64 <<< configBetaShift) = b2,
+      (true.toUInt64 <<< configZetaShift) = b3,
+      (true.toUInt64 <<< configZetaDeltaShift) = b4,
+      (EtaStructMode.all.toUInt64 <<< configEtaStructShift) = b5,
+      (ProjReductionKind.yesWithDelta.toUInt64 <<< configProjShift) = b6,
+      (true.toUInt64 <<< configZetaHaveShift) = b7
+    have or_left_comm (a b c : UInt64) : a ||| (b ||| c) = b ||| (a ||| c) := by
+      rw [← UInt64.or_assoc, UInt64.or_comm a b, UInt64.or_assoc]
+    simp only [UInt64.or_assoc, UInt64.or_comm, or_left_comm]

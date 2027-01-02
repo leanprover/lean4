@@ -596,6 +596,30 @@ theorem beta {env : Decls} {maxBytes : Nat} {b a : Spec.Term}
     ReducesTo env maxBytes (.app (.lam b) a) (Spec.subst b a) :=
   ⟨⟨hb, ha⟩, hb.subst ha, fun fuel _ _ h => ⟨fuel + 2, h⟩⟩
 
+theorem proj {env : Decls} {maxBytes : Nat} (s : Name) (idx : Nat) {e' e : Spec.Term}
+    (he : ReducesTo env maxBytes e' e) :
+    ReducesTo env maxBytes (.proj s idx e') (.proj s idx e) := by
+  refine ⟨he.closed_lhs, he.closed_rhs, fun fuel args sv h => ?_⟩
+  cases fuel with
+  | zero => simp [Spec.eval] at h
+  | succ f =>
+    have hstep_f : Spec.step env maxBytes f (Spec.eval env maxBytes f) (.proj s idx e) args = some sv := h
+    simp only [Spec.eval, Spec.step, Option.bind] at h
+    cases hev : Spec.eval env maxBytes f e [] with
+    | none => simp [hev] at h
+    | some ve =>
+      rw [hev] at h
+      obtain ⟨f', hf'⟩ := he.step f [] ve hev
+      have hf'_F : Spec.eval env maxBytes (max f f') e' [] = some ve :=
+        ValRep.eval_mono (Nat.le_max_right f f') hf'
+      have hproj_F := ValRep.step_mono_eval (c₂ := max f f') (ev₂ := Spec.eval env maxBytes (max f f'))
+        (Nat.le_max_left f f')
+        (fun _ _ _ => ValRep.eval_mono (Nat.le_max_left f f')) hstep_f
+      have hev_F : Spec.eval env maxBytes (max f f') e [] = some ve :=
+        ValRep.eval_mono (Nat.le_max_left f f') hev
+      simp only [Spec.step, Option.bind, hev_F] at hproj_F
+      exact ⟨max f f' + 1, by simp [Spec.eval, Spec.step, Option.bind, hf'_F, hproj_F]⟩
+
 end ReducesTo
 
 def FinSpec (env : Decls) (maxBytes : Nat) (n : Nat) (t : Spec.Term) : Prop :=
@@ -3077,6 +3101,8 @@ theorem trans {c₁ c₂ c₃ : Cache} (h₁₂ : CacheExt c₁ c₂) (h₂₃ :
 
 theorem markStdInit (c : Cache) : CacheExt c c.markStdInit := fun _ _ h => h
 
+theorem markStdScalar (c : Cache) : CacheExt c c.markStdScalar := fun _ _ h => h
+
 theorem addUnknown (c : Cache) (n : Name) : CacheExt c (c.addUnknown n) := fun _ _ h => h
 
 theorem addDecl {c : Cache} (hwf : c.decls.WF) (n : Name) (d : Decl) :
@@ -3137,31 +3163,36 @@ theorem CompiledDecl.mono_cache {env : Decls} {maxBytes : Nat} {c₁ c₂ : Cach
 
 namespace Cache
 
-def Valid (env : Decls) (maxBytes : Nat) (cache : Cache) : Prop :=
+def CoreValid (env : Decls) (maxBytes : Nat) (cache : Cache) : Prop :=
   cache.decls.WF ∧
   (cache.stdInit = true → Compare.checkStdInit env = true) ∧
   ∀ idx d, cache.getDecl? idx = some d → CompiledDecl env maxBytes cache d
 
-theorem valid_empty (env : Decls) (maxBytes : Nat) : Valid env maxBytes Cache.empty := by
+theorem coreValid_empty (env : Decls) (maxBytes : Nat) : CoreValid env maxBytes Cache.empty := by
   refine ⟨PArray.wf_empty, fun h => by simp [Cache.empty] at h, fun idx d hget => ?_⟩
   unfold Cache.empty Cache.getDecl? at hget
   rw [PArray.get?_eq PArray.wf_empty] at hget
   simp [PArray.empty, PArray.toList, PNode.toList] at hget
 
-theorem valid_markStdInit {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) (hStd : Compare.checkStdInit env = true) :
-    Valid env maxBytes cache.markStdInit :=
+theorem coreValid_markStdInit {env : Decls} {maxBytes : Nat} {cache : Cache}
+    (h : CoreValid env maxBytes cache) (hStd : Compare.checkStdInit env = true) :
+    CoreValid env maxBytes cache.markStdInit :=
   ⟨h.1, fun _ => hStd, fun idx d hget => (h.2.2 idx d hget).mono_cache (CacheExt.markStdInit cache)⟩
 
-theorem valid_addUnknown {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) (n : Name) :
-    Valid env maxBytes (cache.addUnknown n) :=
+theorem coreValid_markStdScalar {env : Decls} {maxBytes : Nat} {cache : Cache}
+    (h : CoreValid env maxBytes cache) :
+    CoreValid env maxBytes cache.markStdScalar :=
+  ⟨h.1, h.2.1, fun idx d hget => (h.2.2 idx d hget).mono_cache (CacheExt.markStdScalar cache)⟩
+
+theorem coreValid_addUnknown {env : Decls} {maxBytes : Nat} {cache : Cache}
+    (h : CoreValid env maxBytes cache) (n : Name) :
+    CoreValid env maxBytes (cache.addUnknown n) :=
   ⟨h.1, h.2.1, fun idx d hget => (h.2.2 idx d hget).mono_cache (CacheExt.addUnknown cache n)⟩
 
-theorem valid_addDecl {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) (n : Name) (d : Decl)
+theorem coreValid_addDecl {env : Decls} {maxBytes : Nat} {cache : Cache}
+    (h : CoreValid env maxBytes cache) (n : Name) (d : Decl)
     (hd : CompiledDecl env maxBytes (cache.addDecl n d).2 d) :
-    Valid env maxBytes (cache.addDecl n d).2 := by
+    CoreValid env maxBytes (cache.addDecl n d).2 := by
   have hext : CacheExt cache (cache.addDecl n d).2 := CacheExt.addDecl h.1 n d
   refine ⟨PArray.wf_push h.1, h.2.1, fun idx d' hget => ?_⟩
   unfold Cache.getDecl? Cache.addDecl at hget
@@ -3205,6 +3236,14 @@ theorem stdInit_addDecls (c : Cache) (ds : List (Name × Decl)) :
     rcases p with ⟨n, d⟩
     exact ih _
 
+theorem stdScalar_addDecls (c : Cache) (ds : List (Name × Decl)) :
+    (c.addDecls ds).stdScalar = c.stdScalar := by
+  induction ds generalizing c with
+  | nil => rfl
+  | cons p ds ih =>
+    rcases p with ⟨n, d⟩
+    exact ih _
+
 theorem addDecls_getDecl? {c : Cache} (hwf : c.decls.WF) (ds : List (Name × Decl))
     {j : Nat} (hj : j < ds.length) :
     (c.addDecls ds).getDecl? (c.decls.size + j) = some ds[j].2 := by
@@ -3213,10 +3252,10 @@ theorem addDecls_getDecl? {c : Cache} (hwf : c.decls.WF) (ds : List (Name × Dec
   rw [List.getElem?_append_right (Nat.le_add_right _ _)]
   simp [Nat.add_sub_cancel_left, hj]
 
-theorem valid_addDecls {env : Decls} {maxBytes : Nat} {cache : Cache}
-    (h : Valid env maxBytes cache) (ds : List (Name × Decl))
+theorem coreValid_addDecls {env : Decls} {maxBytes : Nat} {cache : Cache}
+    (h : CoreValid env maxBytes cache) (ds : List (Name × Decl))
     (hds : ∀ p ∈ ds, CompiledDecl env maxBytes (cache.addDecls ds) p.2) :
-    Valid env maxBytes (cache.addDecls ds) := by
+    CoreValid env maxBytes (cache.addDecls ds) := by
   have hwf' := wf_addDecls h.1 ds
   have hext := CacheExt.addDecls h.1 ds
   refine ⟨hwf', fun hsi => h.2.1 (by rwa [stdInit_addDecls] at hsi), fun idx d' hget => ?_⟩
@@ -3230,9 +3269,9 @@ theorem valid_addDecls {env : Decls} {maxBytes : Nat} {cache : Cache}
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (List.mem_of_getElem? hget)
     exact hds p hp
 
-theorem allDeclsOk_of_valid {cfg : Run.Config}
+theorem allDeclsOk_of_coreValid {cfg : Run.Config}
     (hStd : Compare.checkStdInit cfg.env = true)
-    (hValid : Valid cfg.env cfg.maxBytes cfg.cache) :
+    (hValid : CoreValid cfg.env cfg.maxBytes cfg.cache) :
     ∀ k, AllDeclsOk cfg k := by
   intro k
   induction k with
@@ -3293,6 +3332,22 @@ theorem codeValid_natLit {env : Decls} {maxBytes : Nat} {cache : Cache}
   simp only [Option.some.injEq] at hev
   subst hev
   exact ⟨W, WorldExt.refl W, heapOk_mono_steps hs hh, of_nat trivial ⟨1, rfl⟩⟩
+
+theorem codeValid_val {env : Decls} {maxBytes : Nat} {cache : Cache}
+    {v : Value} {termEnv : List Spec.Term} {t : Spec.Term}
+    (ht : (∀ x ∈ termEnv, Spec.Term.Closed x) → Spec.Term.Closed t)
+    (hv : (∀ x ∈ termEnv, Spec.Term.Closed x) →
+      Compare.checkStdInit env = true →
+      ∀ (cfg : Run.Config), cfg.env = env → cfg.maxBytes = maxBytes →
+      ∀ (k : Nat) (W : Array Spec.Term), ValRep cfg k W v t) :
+    CodeValid env maxBytes cache (.val v) termEnv t := by
+  intro hclosed
+  refine ⟨ht hclosed, fun cfg henv hmb hstd _ k _ W _ _ _ s hs r hh hev => ?_⟩
+  unfold Run.eval at hev
+  simp only [Option.some.injEq] at hev
+  subst hev
+  exact ⟨W, WorldExt.refl W, heapOk_mono_steps hs hh,
+    hv hclosed hstd cfg henv hmb s.steps W⟩
 
 theorem codeValid_erased {env : Decls} {maxBytes : Nat} {cache : Cache}
     {termEnv : List Spec.Term} {t : Spec.Term}
@@ -3807,6 +3862,47 @@ theorem codeValid_natOp {env : Decls} {maxBytes : Nat} {cache : Cache}
         simp only [hop, Option.some.injEq] at hev
         subst hev
         exact ⟨W₁, hw₁, hh₁, evalNatOp_sound hvalRep hop⟩
+
+theorem codeValid_scalarOp {env : Decls} {maxBytes : Nat} {cache : Cache}
+    (op : ScalarOp) {args : Array Code} {termEnv argTerms : List Spec.Term} {tGoal : Spec.Term}
+    (hGoalClosed : (∀ x ∈ termEnv, Spec.Term.Closed x) → Spec.Term.Closed tGoal)
+    (hlen : argTerms.length = args.size)
+    (hArgs : ∀ (i : Nat) (hi : i < args.size),
+      CodeValid env maxBytes cache args[i] termEnv (argTerms[i]'(by omega)))
+    (hEval : (∀ x ∈ termEnv, Spec.Term.Closed x) →
+      Compare.checkStdInit env = true →
+      ∀ (cfg : Run.Config), cfg.env = env → cfg.maxBytes = maxBytes →
+      ∀ (k : Nat) (W : Array Spec.Term) (vals : Array Value),
+        EnvRep cfg k W vals argTerms →
+        ∀ v, Scalar.evalScalarOp maxBytes env.maxExponent? env.maxShift? op vals = some v →
+          ValRep cfg k W v tGoal) :
+    CodeValid env maxBytes cache (.prim (.scalar op) args) termEnv tGoal := by
+  intro hclosed
+  refine ⟨hGoalClosed hclosed,
+    fun cfg henv hmb hstd hce k hall W valEnv henvRep depth s hs r hh hev => ?_⟩
+  subst henv hmb
+  unfold Run.eval at hev
+  cases depth with
+  | zero => simp at hev
+  | succ depth' =>
+    simp only at hev
+    cases heva : Run.evalArgs cfg depth' true args 0 #[] valEnv s with
+    | none => simp [heva] at hev
+    | some rargs =>
+      rcases rargs with ⟨⟨vals, s₁⟩, hle₁⟩
+      rw [Array.mkEmpty_eq, heva] at hev
+      dsimp only at hev
+      obtain ⟨W₁, hw₁, hh₁, hvalRep⟩ :=
+        evalArgs_sound hstd hce hclosed hlen hArgs 0 (Nat.zero_le _)
+          (accTerms := []) (hall.mono hs) (henvRep.mono_steps hs)
+          EnvRep.nil (heapOk_mono_steps hs hh) heva
+      change EnvRep _ _ _ _ argTerms at hvalRep
+      cases hop : Scalar.evalScalarOp cfg.maxBytes cfg.env.maxExponent? cfg.env.maxShift? op vals with
+      | none => simp [hop] at hev
+      | some v =>
+        simp only [hop, Option.some.injEq] at hev
+        subst hev
+        exact ⟨W₁, hw₁, hh₁, hEval hclosed hstd cfg rfl rfl s₁.steps W₁ vals hvalRep v hop⟩
 
 theorem codeValid_natAdd {env : Decls} {maxBytes : Nat} {cache : Cache}
     {a b : Code} {termEnv : List Spec.Term} {ta tb : Spec.Term}
@@ -5108,7 +5204,7 @@ theorem codeValid_eqRec {env : Decls} {maxBytes : Nat} {cache : Cache}
 
 theorem execute_observe_sound {env : Decls} {maxBytes : Nat} {cache : Cache}
     {code : Code} {t : Spec.Term} {fuel maxDepth : Nat} {b : Bool}
-    (hCache : Cache.Valid env maxBytes cache)
+    (hCache : Cache.CoreValid env maxBytes cache)
     (hCode : CodeValid env maxBytes cache code [] t)
     (hExec : (Run.execute env cache code fuel maxDepth maxBytes).answer =
       if b then .true else .false) :
@@ -5116,7 +5212,7 @@ theorem execute_observe_sound {env : Decls} {maxBytes : Nat} {cache : Cache}
       if b then .true else .false := by
   unfold Run.execute at hExec
   have hEns : ∀ c', Run.ensureStdInit env cache = some c' →
-      Compare.checkStdInit env = true ∧ Cache.Valid env maxBytes c' ∧ CacheExt cache c' := by
+      Compare.checkStdInit env = true ∧ Cache.CoreValid env maxBytes c' ∧ CacheExt cache c' := by
     intro c' hens
     unfold Run.ensureStdInit at hens
     by_cases hsi : cache.stdInit = true
@@ -5127,7 +5223,7 @@ theorem execute_observe_sound {env : Decls} {maxBytes : Nat} {cache : Cache}
       split at hens <;> simp at hens
       next hchk =>
         subst hens
-        exact ⟨hchk, Cache.valid_markStdInit hCache hchk, CacheExt.markStdInit cache⟩
+        exact ⟨hchk, Cache.coreValid_markStdInit hCache hchk, CacheExt.markStdInit cache⟩
   cases hens : Run.ensureStdInit env cache with
   | none =>
     simp only [hens] at hExec
@@ -5144,7 +5240,7 @@ theorem execute_observe_sound {env : Decls} {maxBytes : Nat} {cache : Cache}
     | some r₁ =>
       simp only [cfg, s₀, hev] at hExec
       have hall : AllDeclsOk cfg fuel :=
-        Cache.allDeclsOk_of_valid (cfg := cfg) hStd hValid' fuel
+        Cache.allDeclsOk_of_coreValid (cfg := cfg) hStd hValid' fuel
       obtain ⟨_, hrun⟩ := hCode (fun _ hx => by simp at hx)
       obtain ⟨W₁, _, hh₁, hv₁⟩ :=
         hrun cfg rfl rfl hStd hExt fuel hall #[] #[] EnvRep.nil
@@ -5201,7 +5297,7 @@ theorem execute_observe_sound {env : Decls} {maxBytes : Nat} {cache : Cache}
 
 theorem execute_evalBool_sound {env : Decls} {maxBytes : Nat} {cache : Cache}
     {e : Expr} {code : Code} {fuel maxDepth : Nat} {b : Bool}
-    (hCache : Cache.Valid env maxBytes cache)
+    (hCache : Cache.CoreValid env maxBytes cache)
     (hClosed : (e.hasLooseBVars || e.hasFVar || e.hasMVar) = false)
     (hCode : CodeValid env maxBytes cache code [] (Spec.term e))
     (hExec : (Run.execute env cache code fuel maxDepth maxBytes).answer =

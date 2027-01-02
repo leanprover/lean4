@@ -23,28 +23,7 @@ namespace Lean.Kernel.VM
 
 @[expose] public section
 
-/-! ## `CacheState` and `Spec.primitive?` classification -/
-
-structure CacheState (env : Decls) (maxBytes : Nat) (cRoot : Cache) where
-  cache : Cache
-  valid : Cache.Valid env maxBytes cRoot → Cache.Valid env maxBytes cache
-
-structure UnknownUpdateRes (env : Decls) (maxBytes : Nat) (cRoot cIn : Cache) where
-  cs  : CacheState env maxBytes cRoot
-  ext : Cache.Valid env maxBytes cRoot → CacheExt cIn cs.cache
-
-namespace CacheState
-
-def init (env : Decls) (maxBytes : Nat) (c : Cache) : CacheState env maxBytes c :=
-  ⟨c, id⟩
-
-def addUnknown {env : Decls} {maxBytes : Nat} {cRoot : Cache}
-    (cs : CacheState env maxBytes cRoot) (n : Name) :
-    UnknownUpdateRes env maxBytes cRoot cs.cache :=
-  { cs := ⟨cs.cache.addUnknown n, fun hRoot => Cache.valid_addUnknown (cs.valid hRoot) n⟩
-    ext := fun _ => CacheExt.addUnknown cs.cache n }
-
-end CacheState
+/-! ## `Spec.primitive?` classification and list helpers -/
 
 def isPrimitiveConst (n : Name) (ulen : Nat) : Bool :=
   match n, ulen with

@@ -79,8 +79,126 @@ inductive NatOp where
   | beq | ble
   deriving DecidableEq, Repr, Inhabited
 
+inductive CmpRel where
+  | eq | lt | le
+  deriving DecidableEq, Repr, Inhabited
+
+inductive FixedKind where
+  | u8 | u16 | u32 | u64
+  | i8 | i16 | i32 | i64
+  deriving DecidableEq, Repr, Inhabited
+
+namespace FixedKind
+
+def toWordKind : FixedKind → WordKind
+  | .u8 => .u8
+  | .u16 => .u16
+  | .u32 => .u32
+  | .u64 => .u64
+  | .i8 => .i8
+  | .i16 => .i16
+  | .i32 => .i32
+  | .i64 => .i64
+
+def bits : FixedKind → Nat
+  | .u8 | .i8 => 8
+  | .u16 | .i16 => 16
+  | .u32 | .i32 => 32
+  | .u64 | .i64 => 64
+
+def modulus : FixedKind → Nat
+  | .u8 | .i8 => 256
+  | .u16 | .i16 => 65536
+  | .u32 | .i32 => 4294967296
+  | .u64 | .i64 => 18446744073709551616
+
+def isSigned : FixedKind → Bool
+  | .u8 | .u16 | .u32 | .u64 => false
+  | .i8 | .i16 | .i32 | .i64 => true
+
+end FixedKind
+
+inductive IntUnaryKind where
+  | neg | natAbs | toNat
+  | decNonneg (asBool : Bool)
+  deriving DecidableEq, Repr, Inhabited
+
+inductive IntBinKind where
+  | add | sub | mul | ediv | emod
+  deriving DecidableEq, Repr, Inhabited
+
+inductive FinBinKind where
+  | add | sub | mul | land | lor | xor | shiftLeft | shiftRight
+  deriving DecidableEq, Repr, Inhabited
+
+inductive FinDirectBinKind where
+  | div | mod
+  deriving DecidableEq, Repr, Inhabited
+
+inductive BvUnaryKind where
+  | neg | not
+  deriving DecidableEq, Repr, Inhabited
+
+inductive BvBinKind where
+  | add | sub | mul
+  deriving DecidableEq, Repr, Inhabited
+
+inductive BvDirectBinKind where
+  | udiv | umod | and | or | xor
+  deriving DecidableEq, Repr, Inhabited
+
+inductive BvShiftKind where
+  | shl | ushr
+  deriving DecidableEq, Repr, Inhabited
+
+inductive FixedUnaryKind where
+  | neg | complement
+  deriving DecidableEq, Repr, Inhabited
+
+inductive FixedBinKind where
+  | add | sub | mul | div | mod
+  | land | lor | xor | shiftLeft | shiftRight
+  deriving DecidableEq, Repr, Inhabited
+
+inductive ScalarOp where
+  | natLog2
+  | intNegOfNat
+  | intSubNatNat
+  | intUnary (op : IntUnaryKind)
+  | intBin (op : IntBinKind)
+  | intCmp (rel : CmpRel) (asBool : Bool)
+  | finOfNat
+  | finToNat
+  | finSucc
+  | finBin (op : FinBinKind)
+  | finDirectBin (op : FinDirectBinKind)
+  | finModn
+  | finCmp (rel : CmpRel) (asBool : Bool)
+  | bvOfNat
+  | bvOfNatLT
+  | bvToNat
+  | bvToFin
+  | bvUnary (op : BvUnaryKind)
+  | bvBin (op : BvBinKind)
+  | bvDirectBin (op : BvDirectBinKind)
+  | bvShift (op : BvShiftKind)
+  | bvAppend
+  | bvExtractLsb'
+  | bvCmp (rel : CmpRel) (asBool : Bool)
+  | fixedOfNat (k : FixedKind)
+  | fixedOfNatLT (k : FixedKind)
+  | fixedToNat (k : FixedKind)
+  | fixedToBv (k : FixedKind)
+  | fixedOfBv (k : FixedKind)
+  | fixedCast (src dst : FixedKind)
+  | fixedUnary (k : FixedKind) (op : FixedUnaryKind)
+  | fixedBin (k : FixedKind) (op : FixedBinKind)
+  | fixedCmp (k : FixedKind) (rel : CmpRel) (asBool : Bool)
+  deriving DecidableEq, Repr, Inhabited
+
 inductive PrimOp where
   | nat (op : NatOp)
+  | scalar (op : ScalarOp)
   | eqRec
   | quotMk
   | quotLift

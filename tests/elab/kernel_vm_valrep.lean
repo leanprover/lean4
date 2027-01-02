@@ -64,7 +64,7 @@ example {e : Expr} {code : Code} {fuel maxDepth : Nat} {b : Bool}
     (hExec : (Run.execute env cache code fuel maxDepth maxBytes).answer =
       if b then .true else .false) :
     ∃ specFuel, Spec.evalBool env e specFuel maxBytes = if b then .true else .false :=
-  ValRep.execute_evalBool_sound hCache hClosed hCode hExec
+  ValRep.execute_evalBool_sound hCache.coreValid hClosed hCode hExec
 
 -- 5. Constructive end-to-end instantiation on a non-trivial program:
 -- `(fun x => x + 19 == 42) 23` compiled to `Code.app (.closure ...)` and proved sound!
@@ -96,7 +96,7 @@ theorem sample_closure_sound :
     · exact ValRep.codeValid_natLit 42
   have hApp : CodeValid env 134217728 Cache.empty c [] (Spec.term e) :=
     ValRep.codeValid_app1 hClos h23
-  exact ValRep.execute_observe_sound (b := true) (Cache.valid_empty _ _) hApp hExec
+  exact ValRep.execute_observe_sound (b := true) (Cache.valid_empty _ _).coreValid hApp hExec
 
 end ValRepSpec
 

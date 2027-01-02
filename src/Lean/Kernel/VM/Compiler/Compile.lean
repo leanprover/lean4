@@ -323,69 +323,480 @@ def isShortCircuitDef (n : Name) : Bool :=
   | .str _ "casesOn" | .str _ "recOn" => true
   | _ => false
 
+def isRecursiveBody (fnName : Name) : Expr → Bool
+  | .const n _ => n == fnName
+  | .app f a => isRecursiveBody fnName f || isRecursiveBody fnName a
+  | .lam _ _ b _ => isRecursiveBody fnName b
+  | .forallE _ d b _ => isRecursiveBody fnName d || isRecursiveBody fnName b
+  | .letE _ _ v b _ => isRecursiveBody fnName v || isRecursiveBody fnName b
+  | .proj _ _ s => isRecursiveBody fnName s
+  | .mdata _ b => isRecursiveBody fnName b
+  | _ => false
+
 def shouldInlineDef (n : Name) (d : DefinitionVal) (numArgs inlineBudget : Nat) : Option Bool :=
-  if inlineBudget == 0 then
+  if inlineBudget == 0 || isRecursiveBody n d.value then
     none
   else if isShortCircuitDef n then
     let nlams := countHeadLams d.value
     if nlams > 0 && numArgs ≥ nlams && exprSize d.value ≤ 96 then some true else none
   else
     let nlams := countHeadLams d.value
-    if nlams > 0 && numArgs ≥ nlams && exprSize d.value ≤ 36 then some false else none
+    if numArgs ≥ nlams && (exprSize d.value ≤ 16 || (nlams > 0 && exprSize d.value ≤ 84)) then
+      some false
+    else
+      none
 
-def unwrapCtorSpine : Nat → Expr → List BindKind → List SpineArg →
-    Option (Name × List Level × List SpineArg)
-  | 0, _, _, _ => none
-  | fuel + 1, .mdata _ e, lex, acc => unwrapCtorSpine fuel e lex acc
-  | fuel + 1, .app f a, lex, acc => unwrapCtorSpine fuel f lex ((a, lex) :: acc)
-  | fuel + 1, .bvar i, lex, acc =>
-    match lex[i]? with
-    | some (.inline e' savedLex) => unwrapCtorSpine fuel e' savedLex acc
+def whnfCtor : Nat → Decls → Expr → List BindKind → List SpineArg →
+    Option (Name × Nat × ConstructorVal × List SpineArg)
+  | 0, _, _, _, _ => none
+  | fuel + 1, env, e, lex, stack =>
+    match e with
+    | .mdata _ b => whnfCtor fuel env b lex stack
+    | .app f a => whnfCtor fuel env f lex ((a, lex) :: stack)
+    | .bvar i =>
+      match lex[i]? with
+      | some (.inline e' savedLex) => whnfCtor fuel env e' savedLex stack
+      | _ => none
+    | .letE _ _ v b _ =>
+      whnfCtor fuel env b (.inline v lex :: lex) stack
+    | .lam _ _ b _ =>
+      match stack with
+      | [] => none
+      | a :: rest => whnfCtor fuel env b (.inline a.1 a.2 :: lex) rest
+    | .proj s idx inner =>
+      match whnfCtor fuel env inner lex [] with
+      | some (_, _, ci, cArgs) =>
+        if h : ci.induct == s && cArgs.length == ci.numParams + ci.numFields &&
+            idx < ci.numFields then
+          let fld := cArgs[ci.numParams + idx]'(by
+            have h12 := (Bool.and_eq_true_iff.mp h).1
+            have := beq_iff_eq.mp (Bool.and_eq_true_iff.mp h12).2
+            have : idx < ci.numFields := by simpa using (Bool.and_eq_true_iff.mp h).2
+            omega)
+          whnfCtor fuel env fld.1 fld.2 stack
+        else none
+      | none => none
+    | .const n us =>
+      let ulen := us.length
+      if isPrimitiveConst n ulen == false then
+        match env.find? n with
+        | some info =>
+          if info.levelParams.length == ulen then
+            match info with
+            | .ctorInfo ci =>
+              if stack.length == ci.numParams + ci.numFields then
+                some (n, ulen, ci, stack)
+              else none
+            | .defnInfo d =>
+              if d.safety == .safe && !isRecursiveBody n d.value && exprSize d.value ≤ 512 then
+                whnfCtor fuel env d.value [] stack
+              else none
+            | _ => none
+          else none
+        | none => none
+      else none
     | _ => none
-  | _ + 1, .const n us, _, acc => some (n, us, acc)
-  | _ + 1, _, _, _ => none
 
-theorem unwrapCtorSpine_rel {fuel : Nat} {e : Expr} {lex : List BindKind}
-    {acc outArgs : List SpineArg} {n : Name} {us : List Level}
-    {termEnv bterms accTerms : List Spec.Term}
+theorem whnfCtor_sound {fuel : Nat} {env : Decls} {maxBytes : Nat}
+    {e : Expr} {lex : List BindKind} {stack : List SpineArg}
+    {cName : Name} {ulen : Nat} {ci : ConstructorVal} {cArgs : List SpineArg}
+    {termEnv bterms stackTerms : List Spec.Term}
     (hrel : LexRel termEnv lex bterms)
-    (hacc : ArgsRel termEnv acc accTerms)
-    (hunw : unwrapCtorSpine fuel e lex acc = some (n, us, outArgs)) :
-    ∃ outTerms, ArgsRel termEnv outArgs outTerms ∧
-      Spec.Term.appList (readTerms e bterms) accTerms =
-        Spec.Term.appList (.const n us.length) outTerms := by
-  induction fuel generalizing e lex acc bterms accTerms with
-  | zero => simp [unwrapCtorSpine] at hunw
+    (hstack : ArgsRel termEnv stack stackTerms)
+    (hw : whnfCtor fuel env e lex stack = some (cName, ulen, ci, cArgs)) :
+    env.find? cName = some (.ctorInfo ci) ∧
+    (∀ f, Spec.primitive? env maxBytes f cName ulen = none) ∧
+    (ConstantInfo.ctorInfo ci).levelParams.length = ulen ∧
+    cArgs.length = ci.numParams + ci.numFields ∧
+    ∃ cTerms, ArgsRel termEnv cArgs cTerms ∧
+      ReducesTo env maxBytes
+        (Spec.Term.appList (readTerms e bterms) stackTerms)
+        (Spec.Term.appList (.const cName ulen) cTerms) := by
+  induction fuel generalizing e lex stack bterms stackTerms cName ulen ci cArgs with
+  | zero => simp [whnfCtor] at hw
   | succ fuel ih =>
     cases e with
-    | mdata _ e' =>
-      simp only [unwrapCtorSpine] at hunw
-      simpa [readTerms, Spec.read] using ih hrel hacc hunw
+    | mdata _ b =>
+      simp only [whnfCtor] at hw
+      simpa [readTerms, Spec.read] using ih hrel hstack hw
     | app f a =>
-      simp only [unwrapCtorSpine] at hunw
+      simp only [whnfCtor] at hw
       simpa [readTerms, Spec.read, Spec.Term.appList] using
-        ih hrel (ArgsRel.cons ⟨bterms, hrel, rfl⟩ hacc) hunw
+        ih hrel (ArgsRel.cons ⟨bterms, hrel, rfl⟩ hstack) hw
     | bvar i =>
-      unfold unwrapCtorSpine at hunw
+      unfold whnfCtor at hw
       cases hget : lex[i]? with
-      | none => simp [hget] at hunw
+      | none => simp [hget] at hw
       | some bk =>
         cases bk with
         | inline e' savedLex =>
-          simp only [hget] at hunw
+          simp only [hget] at hw
           obtain ⟨_, hb⟩ := hrel.lookup hget
           cases hb with
           | inline hsaved heq =>
-            obtain ⟨outTerms, hout, heq_out⟩ := ih hsaved hacc hunw
-            refine ⟨outTerms, hout, ?_⟩
             rw [readTerms_bvar, heq]
-            exact heq_out
-        | _ => simp [hget] at hunw
+            exact ih hsaved hstack hw
+        | _ => simp [hget] at hw
+    | letE _ _ v b _ =>
+      simp only [whnfCtor] at hw
+      have hcV : Spec.Term.Closed (readTerms v bterms) := readTerms_closed v hrel
+      have hrel' : LexRel termEnv (.inline v lex :: lex) (readTerms v bterms :: bterms) :=
+        LexRel.cons hcV (BindRel.inline hrel rfl) hrel
+      obtain ⟨hf, hnp, hlvl, har, cTerms, hcRel, hRedSub⟩ := ih hrel' hstack hw
+      refine ⟨hf, hnp, hlvl, har, cTerms, hcRel, ?_⟩
+      rw [← subst_readTerms b hrel (readTerms v bterms)] at hRedSub
+      exact ((ReducesTo.letE hcV (read_depth1_closed b hrel)).appList hstack.closed).trans hRedSub
+    | lam _ _ b _ =>
+      unfold whnfCtor at hw
+      cases stack with
+      | nil => simp at hw
+      | cons a rest =>
+        simp only at hw
+        cases hstack with
+        | cons ha hrest =>
+          obtain ⟨aTerms, haRel, rfl⟩ := ha
+          have hcA : Spec.Term.Closed (readTerms a.1 aTerms) := readTerms_closed a.1 haRel
+          have hrel' : LexRel termEnv (.inline a.1 a.2 :: lex) (readTerms a.1 aTerms :: bterms) :=
+            LexRel.cons hcA (BindRel.inline haRel rfl) hrel
+          obtain ⟨hf, hnp, hlvl, har, cTerms, hcRel, hRedSub⟩ := ih hrel' hrest hw
+          refine ⟨hf, hnp, hlvl, har, cTerms, hcRel, ?_⟩
+          rw [← subst_readTerms b hrel (readTerms a.1 aTerms)] at hRedSub
+          exact ((ReducesTo.beta (read_depth1_closed b hrel) hcA).appList hrest.closed).trans hRedSub
+    | proj s idx inner =>
+      unfold whnfCtor at hw
+      dsimp only at hw
+      cases hInner : whnfCtor fuel env inner lex [] with
+      | none => simp [hInner] at hw
+      | some resI =>
+        rcases resI with ⟨cName₂, ulen₂, ci₂, cArgs₂⟩
+        rw [hInner] at hw
+        dsimp only at hw
+        split at hw <;> try contradiction
+        next hMatch =>
+          obtain ⟨hf₂, hnp₂, hlvl₂, har₂, cTerms₂, hcRel₂, hRedI⟩ :=
+            ih hrel ArgsRel.nil hInner
+          have hm12 := (Bool.and_eq_true_iff.mp hMatch).1
+          have hIdxLt : idx < ci₂.numFields := by simpa using (Bool.and_eq_true_iff.mp hMatch).2
+          have hIndEq := beq_iff_eq.mp (Bool.and_eq_true_iff.mp hm12).1
+          have hltArg : ci₂.numParams + idx < cArgs₂.length := by omega
+          have hCTLen : cTerms₂.length = ci₂.numParams + ci₂.numFields :=
+            hcRel₂.length_eq.symm.trans har₂
+          let paramTerms := cTerms₂.take ci₂.numParams
+          let fieldTerms := cTerms₂.drop ci₂.numParams
+          have hsplit : cTerms₂ = paramTerms ++ fieldTerms :=
+            (list_take_append_drop ci₂.numParams cTerms₂).symm
+          have hPLen : paramTerms.length = ci₂.numParams := by
+            simp [paramTerms, list_length_take]; omega
+          have hFLen : fieldTerms.length = ci₂.numFields := by
+            simp [fieldTerms, list_length_drop]; omega
+          have hIdxF : idx < fieldTerms.length := by omega
+          have hRedProjCtor : ReducesTo env maxBytes
+              (.proj s idx (Spec.Term.appList (.const cName₂ ulen₂) (paramTerms ++ fieldTerms)))
+              (fieldTerms[idx]'hIdxF) :=
+            ValRep.reducesTo_proj_ctor hf₂ hnp₂ hlvl₂ hIndEq hPLen hFLen
+              (hcRel₂.take ci₂.numParams).closed (hcRel₂.drop ci₂.numParams).closed hIdxF
+          rw [← hsplit] at hRedProjCtor
+          have hElemRel : ArgRel termEnv (cArgs₂[ci₂.numParams + idx]'hltArg)
+              (cTerms₂[ci₂.numParams + idx]'(by omega)) :=
+            hcRel₂.getElem_rel (ci₂.numParams + idx) hltArg (by omega)
+          have hFieldEq : fieldTerms[idx]'hIdxF = cTerms₂[ci₂.numParams + idx]'(by omega) :=
+            list_getElem_drop ci₂.numParams cTerms₂ idx hIdxF (by omega)
+          rw [hFieldEq] at hRedProjCtor
+          obtain ⟨fTerms, hfRel, hfeq⟩ := hElemRel
+          rw [hfeq] at hRedProjCtor
+          obtain ⟨hf, hnp, hlvl, har, cTerms, hcRel, hRedSub⟩ := ih hfRel hstack hw
+          refine ⟨hf, hnp, hlvl, har, cTerms, hcRel, ?_⟩
+          have hRedHead := ((ReducesTo.proj s idx hRedI).trans hRedProjCtor).appList hstack.closed
+          exact hRedHead.trans hRedSub
     | const cn cus =>
-      simp only [unwrapCtorSpine, Option.some.injEq, Prod.mk.injEq] at hunw
-      rcases hunw with ⟨rfl, rfl, rfl⟩
-      exact ⟨accTerms, hacc, rfl⟩
-    | _ => simp [unwrapCtorSpine] at hunw
+      unfold whnfCtor at hw
+      dsimp only at hw
+      split at hw <;> try contradiction
+      next hnpB =>
+      have hnp := not_primitive? (env := env) (maxBytes := maxBytes) (by simpa using hnpB)
+      cases hFind : env.find? cn with
+      | none => simp [hFind] at hw
+      | some info =>
+        rw [hFind] at hw
+        dsimp only at hw
+        split at hw <;> try contradiction
+        next hLvlB =>
+        have hLvl : info.levelParams.length = cus.length := beq_iff_eq.mp hLvlB
+        cases hInfo : info with
+        | ctorInfo ci =>
+          rw [hInfo] at hw; dsimp only at hw
+          split at hw <;> try contradiction
+          next hArB =>
+          simp only [Option.some.injEq, Prod.mk.injEq] at hw
+          rcases hw with ⟨rfl, rfl, rfl, rfl⟩
+          exact ⟨hInfo ▸ hFind, hnp, hInfo ▸ hLvl, beq_iff_eq.mp hArB, stackTerms, hstack,
+            ReducesTo.refl (Spec.Term.Closed.appList trivial hstack.closed)⟩
+        | defnInfo d =>
+          rw [hInfo] at hw; dsimp only at hw
+          split at hw <;> try contradiction
+          next hSafeB =>
+          have hSafe : (d.safety == .safe) = true :=
+            (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hSafeB).1).1
+          obtain ⟨hf, hnpOut, hlvlOut, harOut, cTerms, hcRel, hRedSub⟩ :=
+            ih LexRel.nil hstack hw
+          rw [readTerms_nil] at hRedSub
+          have hDef := (ValRep.reducesTo_defn (hInfo ▸ hFind) hnp (hInfo ▸ hLvl) hSafe).appList
+            hstack.closed
+          exact ⟨hf, hnpOut, hlvlOut, harOut, cTerms, hcRel, hDef.trans hRedSub⟩
+        | _ => rw [hInfo] at hw; simp at hw
+    | _ => simp [whnfCtor] at hw
+
+def whnfScalarCmp : Nat → Decls → Expr → List BindKind → List SpineArg →
+    Option (Name × ScalarEntry × List SpineArg)
+  | 0, _, _, _, _ => none
+  | fuel + 1, env, e, lex, stack =>
+    match e with
+    | .mdata _ b => whnfScalarCmp fuel env b lex stack
+    | .app f a => whnfScalarCmp fuel env f lex ((a, lex) :: stack)
+    | .bvar i =>
+      match lex[i]? with
+      | some (.inline e' savedLex) => whnfScalarCmp fuel env e' savedLex stack
+      | _ => none
+    | .letE _ _ v b _ =>
+      whnfScalarCmp fuel env b (.inline v lex :: lex) stack
+    | .lam _ _ b _ =>
+      match stack with
+      | [] => none
+      | a :: rest => whnfScalarCmp fuel env b (.inline a.1 a.2 :: lex) rest
+    | .const n us =>
+      if us.isEmpty then
+        match scalarEntry? n with
+        | some entry =>
+          if entry.decidable && stack.length == entry.arity then
+            some (n, entry, stack)
+          else none
+        | none =>
+          if isPrimitiveConst n 0 == false then
+            match env.find? n with
+            | some info =>
+              if info.levelParams.length == 0 then
+                match info with
+                | .defnInfo d =>
+                  if d.safety == .safe && exprSize d.value ≤ 16 then
+                    whnfScalarCmp fuel env d.value [] stack
+                  else none
+                | _ => none
+              else none
+            | none => none
+          else none
+      else none
+    | _ => none
+
+theorem whnfScalarCmp_sound {fuel : Nat} {env : Decls} {maxBytes : Nat}
+    {e : Expr} {lex : List BindKind} {stack : List SpineArg}
+    {fnName : Name} {entry : ScalarEntry} {outArgs : List SpineArg}
+    {termEnv bterms stackTerms : List Spec.Term}
+    (hrel : LexRel termEnv lex bterms)
+    (hstack : ArgsRel termEnv stack stackTerms)
+    (hw : whnfScalarCmp fuel env e lex stack = some (fnName, entry, outArgs)) :
+    scalarEntry? fnName = some entry ∧
+    entry.decidable = true ∧
+    outArgs.length = entry.arity ∧
+    ∃ outTerms, ArgsRel termEnv outArgs outTerms ∧
+      ReducesTo env maxBytes
+        (Spec.Term.appList (readTerms e bterms) stackTerms)
+        (Spec.Term.appList (.const fnName 0) outTerms) := by
+  induction fuel generalizing e lex stack bterms stackTerms with
+  | zero => simp [whnfScalarCmp] at hw
+  | succ fuel ih =>
+    cases e with
+    | mdata _ b =>
+      simp only [whnfScalarCmp] at hw
+      simpa [readTerms, Spec.read] using ih hrel hstack hw
+    | app f a =>
+      simp only [whnfScalarCmp] at hw
+      simpa [readTerms, Spec.read, Spec.Term.appList] using
+        ih hrel (ArgsRel.cons ⟨bterms, hrel, rfl⟩ hstack) hw
+    | bvar i =>
+      unfold whnfScalarCmp at hw
+      cases hget : lex[i]? with
+      | none => simp [hget] at hw
+      | some bk =>
+        cases bk with
+        | inline e' savedLex =>
+          simp only [hget] at hw
+          obtain ⟨_, hb⟩ := hrel.lookup hget
+          cases hb with
+          | inline hsaved heq =>
+            rw [readTerms_bvar, heq]
+            exact ih hsaved hstack hw
+        | _ => simp [hget] at hw
+    | letE _ _ v b _ =>
+      simp only [whnfScalarCmp] at hw
+      have hcV : Spec.Term.Closed (readTerms v bterms) := readTerms_closed v hrel
+      have hrel' : LexRel termEnv (.inline v lex :: lex) (readTerms v bterms :: bterms) :=
+        LexRel.cons hcV (BindRel.inline hrel rfl) hrel
+      obtain ⟨hEnt, hDec, hAr, outTerms, houtRel, hRedSub⟩ := ih hrel' hstack hw
+      refine ⟨hEnt, hDec, hAr, outTerms, houtRel, ?_⟩
+      rw [← subst_readTerms b hrel (readTerms v bterms)] at hRedSub
+      exact ((ReducesTo.letE hcV (read_depth1_closed b hrel)).appList hstack.closed).trans hRedSub
+    | lam _ _ b _ =>
+      unfold whnfScalarCmp at hw
+      cases stack with
+      | nil => simp at hw
+      | cons a rest =>
+        simp only at hw
+        cases hstack with
+        | cons ha hrest =>
+          obtain ⟨aTerms, haRel, rfl⟩ := ha
+          have hcA : Spec.Term.Closed (readTerms a.1 aTerms) := readTerms_closed a.1 haRel
+          have hrel' : LexRel termEnv (.inline a.1 a.2 :: lex) (readTerms a.1 aTerms :: bterms) :=
+            LexRel.cons hcA (BindRel.inline haRel rfl) hrel
+          obtain ⟨hEnt, hDec, hAr, outTerms, houtRel, hRedSub⟩ := ih hrel' hrest hw
+          refine ⟨hEnt, hDec, hAr, outTerms, houtRel, ?_⟩
+          rw [← subst_readTerms b hrel (readTerms a.1 aTerms)] at hRedSub
+          exact ((ReducesTo.beta (read_depth1_closed b hrel) hcA).appList hrest.closed).trans hRedSub
+    | const cn cus =>
+      unfold whnfScalarCmp at hw
+      cases cus with
+      | cons _ _ => simp at hw
+      | nil =>
+        simp only [List.isEmpty_nil, ite_true] at hw
+        cases hSc : scalarEntry? cn with
+        | some ent =>
+          rw [hSc] at hw; dsimp only at hw
+          split at hw <;> try contradiction
+          next hOk =>
+          simp only [Option.some.injEq, Prod.mk.injEq] at hw
+          rcases hw with ⟨rfl, rfl, rfl⟩
+          exact ⟨hSc, (Bool.and_eq_true_iff.mp hOk).1,
+            beq_iff_eq.mp (Bool.and_eq_true_iff.mp hOk).2,
+            stackTerms, hstack, ReducesTo.refl (Spec.Term.Closed.appList trivial hstack.closed)⟩
+        | none =>
+          rw [hSc] at hw; dsimp only at hw
+          split at hw <;> try contradiction
+          next hnpB =>
+          have hnp := not_primitive? (env := env) (maxBytes := maxBytes) (by simpa using hnpB)
+          cases hFind : env.find? cn with
+          | none => simp [hFind] at hw
+          | some info =>
+            rw [hFind] at hw; dsimp only at hw
+            split at hw <;> try contradiction
+            next hLvlB =>
+            have hLvl : info.levelParams.length = 0 := beq_iff_eq.mp hLvlB
+            cases hInfo : info with
+            | defnInfo d =>
+              rw [hInfo] at hw; dsimp only at hw
+              split at hw <;> try contradiction
+              next hds =>
+              have hSafe : (d.safety == .safe) = true := (Bool.and_eq_true_iff.mp hds).1
+              obtain ⟨hEnt, hDec, hAr, outTerms, houtRel, hRedSub⟩ :=
+                ih LexRel.nil hstack hw
+              rw [readTerms_nil] at hRedSub
+              have hDef := (ValRep.reducesTo_defn (hInfo ▸ hFind) hnp (hInfo ▸ hLvl) hSafe).appList hstack.closed
+              exact ⟨hEnt, hDec, hAr, outTerms, houtRel, hDef.trans hRedSub⟩
+            | _ => rw [hInfo] at hw; simp at hw
+    | _ => simp [whnfScalarCmp] at hw
+
+theorem whnfCtor_arity {fuel : Nat} {env : Decls}
+    {e : Expr} {lex : List BindKind} {stack : List SpineArg}
+    {cName : Name} {ulen : Nat} {ci : ConstructorVal} {cArgs : List SpineArg}
+    (hw : whnfCtor fuel env e lex stack = some (cName, ulen, ci, cArgs)) :
+    cArgs.length = ci.numParams + ci.numFields := by
+  induction fuel generalizing e lex stack with
+  | zero => simp [whnfCtor] at hw
+  | succ fuel ih =>
+    cases e with
+    | mdata _ _ | app _ _ | letE _ _ _ _ _ => exact ih hw
+    | bvar i =>
+      unfold whnfCtor at hw; dsimp only at hw
+      cases h : lex[i]? with
+      | none => simp [h] at hw
+      | some bk =>
+        cases bk with
+        | inline _ _ => rw [h] at hw; exact ih hw
+        | _ => simp [h] at hw
+    | lam _ _ _ _ =>
+      unfold whnfCtor at hw; dsimp only at hw
+      cases stack with
+      | nil => simp at hw
+      | cons _ _ => exact ih hw
+    | proj s idx inner =>
+      unfold whnfCtor at hw; dsimp only at hw
+      cases hI : whnfCtor fuel env inner lex [] with
+      | none => simp [hI] at hw
+      | some rI =>
+        rcases rI with ⟨_, _, _, _⟩
+        rw [hI] at hw; dsimp only at hw
+        split at hw <;> first | exact ih hw | contradiction
+    | const cn cus =>
+      unfold whnfCtor at hw; dsimp only at hw
+      split at hw <;> try contradiction
+      cases hF : env.find? cn with
+      | none => simp [hF] at hw
+      | some info =>
+        rw [hF] at hw; dsimp only at hw
+        split at hw <;> try contradiction
+        cases info with
+        | ctorInfo _ =>
+          dsimp only at hw; split at hw <;> try contradiction
+          next hAr =>
+          simp only [Option.some.injEq, Prod.mk.injEq] at hw
+          rcases hw with ⟨_, _, rfl, rfl⟩
+          exact beq_iff_eq.mp hAr
+        | defnInfo _ =>
+          dsimp only at hw; split at hw <;> first | exact ih hw | contradiction
+        | _ => simp at hw
+    | _ => simp [whnfCtor] at hw
+
+theorem whnfScalarCmp_meta {fuel : Nat} {env : Decls}
+    {e : Expr} {lex : List BindKind} {stack : List SpineArg}
+    {fnName : Name} {entry : ScalarEntry} {outArgs : List SpineArg}
+    (hw : whnfScalarCmp fuel env e lex stack = some (fnName, entry, outArgs)) :
+    scalarEntry? fnName = some entry ∧
+    entry.decidable = true ∧
+    outArgs.length = entry.arity := by
+  induction fuel generalizing e lex stack with
+  | zero => simp [whnfScalarCmp] at hw
+  | succ fuel ih =>
+    cases e with
+    | mdata _ _ | app _ _ | letE _ _ _ _ _ => exact ih hw
+    | bvar i =>
+      unfold whnfScalarCmp at hw; dsimp only at hw
+      cases h : lex[i]? with
+      | none => simp [h] at hw
+      | some bk =>
+        cases bk with
+        | inline _ _ => rw [h] at hw; exact ih hw
+        | _ => simp [h] at hw
+    | lam _ _ _ _ =>
+      unfold whnfScalarCmp at hw; dsimp only at hw
+      cases stack with
+      | nil => simp at hw
+      | cons _ _ => exact ih hw
+    | const cn cus =>
+      unfold whnfScalarCmp at hw; dsimp only at hw
+      cases cus with
+      | cons _ _ => simp at hw
+      | nil =>
+        simp only [List.isEmpty_nil, ite_true] at hw
+        cases hSc : scalarEntry? cn with
+        | some ent =>
+          rw [hSc] at hw; dsimp only at hw
+          split at hw <;> try contradiction
+          next hOk =>
+          simp only [Option.some.injEq, Prod.mk.injEq] at hw
+          rcases hw with ⟨rfl, rfl, rfl⟩
+          exact ⟨hSc, (Bool.and_eq_true_iff.mp hOk).1,
+            beq_iff_eq.mp (Bool.and_eq_true_iff.mp hOk).2⟩
+        | none =>
+          rw [hSc] at hw; dsimp only at hw
+          split at hw <;> try contradiction
+          cases hF : env.find? cn with
+          | none => simp [hF] at hw
+          | some info =>
+            rw [hF] at hw; dsimp only at hw
+            split at hw <;> try contradiction
+            cases info with
+            | defnInfo _ =>
+              dsimp only at hw; split at hw <;> first | exact ih hw | contradiction
+            | _ => simp at hw
+    | _ => simp [whnfScalarCmp] at hw
 
 /-! ## Core verified compiler (non-mutual `ExprCompilerStep` over structural `exprFuel` and `declFuel`) -/
 
@@ -688,6 +1099,75 @@ def peelExtraSpineAt {env : Decls} {maxBytes : Nat}
       exact ValRep.codeValid_app (hTailRel.length_eq.symm.trans rTail.sz_eq.symm)
         hHeadCv (rTail.ok hR termEnv (argTerms.drop exactArity) hlen hTailRel) }
 
+structure ScalarCodeRes (env : Decls) (maxBytes : Nat) (cRoot cIn : Cache)
+    (numSlots : Nat) (fnName : Name) (asBool : Bool) (args : List SpineArg) where
+  cs   : CacheState env maxBytes cRoot
+  ext  : Cache.Valid env maxBytes cRoot → CacheExt cIn cs.cache
+  code : Code
+  ok   : Cache.Valid env maxBytes cRoot →
+    ∀ (termEnv argTerms : List Spec.Term),
+      termEnv.length = numSlots →
+      ArgsRel termEnv args argTerms →
+      CodeValid env maxBytes cs.cache code termEnv
+        (if asBool then
+          .proj ``Decidable 0 (Spec.Term.appList (.const fnName 0) argTerms)
+         else
+          Spec.Term.appList (.const fnName 0) argTerms)
+
+def compileScalarEntryAt {env : Decls} {maxBytes : Nat}
+    (prev : ExprCompilerStep env maxBytes) (inlineBudget : Nat) {cRoot : Cache}
+    (cs : CacheState env maxBytes cRoot) (numSlots : Nat)
+    (fnName : Name) (entry : ScalarEntry) (asBool : Bool) (args : List SpineArg)
+    (hStdSc : cs.cache.stdScalar = true)
+    (hEntry : scalarEntry? fnName = some entry)
+    (hBoolOk : asBool = true → entry.decidable = true)
+    (hArEq : args.length = entry.arity) :
+    ScalarCodeRes env maxBytes cRoot cs.cache numSlots fnName asBool args :=
+  let keptArgs := filterByMask entry.keepMask args
+  let ra := compileArgListAt prev inlineBudget cs numSlots keptArgs
+    (List.replicate keptArgs.length .normal)
+  let scOp := entry.opWithBool asBool
+  have hPrimOk : ∀ (hR : Cache.Valid env maxBytes cRoot)
+      (termEnv argTerms : List Spec.Term),
+      termEnv.length = numSlots →
+      ArgsRel termEnv args argTerms →
+      CodeValid env maxBytes ra.cs.cache (.prim (.scalar scOp) ra.codes) termEnv
+        (if asBool then
+          .proj ``Decidable 0 (Spec.Term.appList (.const fnName 0) argTerms)
+         else
+          Spec.Term.appList (.const fnName 0) argTerms) := by
+    intro hR termEnv argTerms hlen hargs
+    have hScalarEnv : checkScalarEnv env = true := (cs.valid hR).2.2.1 hStdSc
+    have hKeptRel : ArgsRel termEnv keptArgs (filterByMask entry.keepMask argTerms) :=
+      hargs.filterByMask entry.keepMask
+    have hGoalClosed : Spec.Term.Closed
+        (if asBool then
+          .proj ``Decidable 0 (Spec.Term.appList (.const fnName 0) argTerms)
+         else
+          Spec.Term.appList (.const fnName 0) argTerms) := by
+      have hc := Spec.Term.Closed.appList (f := .const fnName 0) trivial hargs.closed
+      cases asBool <;> exact hc
+    refine ValRep.codeValid_scalarOp scOp (fun _ => hGoalClosed)
+      (hKeptRel.length_eq.symm.trans ra.sz_eq.symm)
+      (ra.ok hR termEnv (filterByMask entry.keepMask argTerms) hlen hKeptRel)
+      fun _ _ cfg henv hmb k W vals hRep v hEv => ?_
+    subst henv hmb
+    exact evalScalarEntry_sound hScalarEnv hEntry hBoolOk
+      (hargs.length_eq.symm.trans hArEq) hargs.closed hRep hEv
+  match hConst : constArgVals? ra.codes with
+  | some fvals =>
+    match hEv : Scalar.evalScalarOp maxBytes env.maxExponent? env.maxShift? scOp fvals with
+    | some vRes =>
+      { cs := ra.cs
+        ext := ra.ext
+        code := .val vRes
+        ok := fun hR termEnv argTerms hlen hargs =>
+          codeValid_foldScalarOp (hPrimOk hR termEnv argTerms hlen hargs) hConst hEv }
+    | none =>
+      { cs := ra.cs, ext := ra.ext, code := .prim (.scalar scOp) ra.codes, ok := hPrimOk }
+  | none =>
+    { cs := ra.cs, ext := ra.ext, code := .prim (.scalar scOp) ra.codes, ok := hPrimOk }
+
 def compileExprStep {env : Decls} {maxBytes : Nat}
     (prev : ExprCompilerStep env maxBytes)
     (inlineBudget : Nat) {cRoot : Cache}
@@ -797,100 +1277,12 @@ def compileExprStep {env : Decls} {maxBytes : Nat}
         rw [← subst_readTerms b hrel (readTerms v bterms)] at hcv
         exact hcv }
   | .proj s idx struct =>
-    match hunw : unwrapCtorSpine 16 struct lex [] with
-    | some (ctorName, us, ctorArgs) =>
-      let ulen := us.length
-      if hPrim : isPrimitiveConst ctorName ulen == false then
-        match hFind : env.find? ctorName with
-        | some info =>
-          if hLvl : info.levelParams.length == ulen then
-            match hInfo : info with
-            | .ctorInfo ci =>
-              if hMatch : ci.induct == s && ctorArgs.length == ci.numParams + ci.numFields &&
-                  idx < ci.numFields then
-                have hm12 := (Bool.and_eq_true_iff.mp hMatch).1
-                have hIdxLt := (Bool.and_eq_true_iff.mp hMatch).2
-                have hIndEq := (Bool.and_eq_true_iff.mp hm12).1
-                have hArEq := (Bool.and_eq_true_iff.mp hm12).2
-                have hltArg : ci.numParams + idx < ctorArgs.length := by
-                  have := beq_iff_eq.mp hArEq
-                  have : idx < ci.numFields := by simpa using hIdxLt
-                  omega
-                let targetArg := ctorArgs[ci.numParams + idx]'hltArg
-                let rf := prev.compileExpr inlineBudget cs numSlots targetArg.2 targetArg.1
-                { cs := rf.cs
-                  ext := rf.ext
-                  code := rf.code
-                  ok := fun hR termEnv bterms hlen hrel => by
-                    obtain ⟨outTerms, hout, heq_unw⟩ := unwrapCtorSpine_rel hrel ArgsRel.nil hunw
-                    change readTerms struct bterms =
-                      Spec.Term.appList (.const ctorName us.length) outTerms at heq_unw
-                    change CodeValid env maxBytes rf.cs.cache rf.code termEnv
-                      (.proj s idx (readTerms struct bterms))
-                    rw [heq_unw]
-                    have hOutLen : outTerms.length = ci.numParams + ci.numFields :=
-                      hout.length_eq.symm.trans (beq_iff_eq.mp hArEq)
-                    let paramTerms := outTerms.take ci.numParams
-                    let fieldTerms := outTerms.drop ci.numParams
-                    have hsplit : outTerms = paramTerms ++ fieldTerms :=
-                      (list_take_append_drop ci.numParams outTerms).symm
-                    have hPLen : paramTerms.length = ci.numParams := by
-                      simp [paramTerms, list_length_take]; omega
-                    have hFLen : fieldTerms.length = ci.numFields := by
-                      simp [fieldTerms, list_length_drop]; omega
-                    have hIdxF : idx < fieldTerms.length := by
-                      have : idx < ci.numFields := by simpa using hIdxLt
-                      omega
-                    have hRed : ReducesTo env maxBytes
-                        (.proj s idx (Spec.Term.appList (.const ctorName ulen) (paramTerms ++ fieldTerms)))
-                        (fieldTerms[idx]'hIdxF) :=
-                      ValRep.reducesTo_proj_ctor (hInfo ▸ hFind)
-                        (not_primitive? (by simpa using hPrim))
-                        (beq_iff_eq.mp hLvl) (beq_iff_eq.mp hIndEq)
-                        hPLen hFLen (hout.take ci.numParams).closed
-                        (hout.drop ci.numParams).closed hIdxF
-                    rw [hsplit]
-                    refine ValRep.codeValid_of_reducesTo (fun _ => hRed) ?_
-                    have hElemRel : ArgRel termEnv targetArg (outTerms[ci.numParams + idx]'(by omega)) :=
-                      hout.getElem_rel (ci.numParams + idx) hltArg (by omega)
-                    have hFieldEq : fieldTerms[idx]'hIdxF = outTerms[ci.numParams + idx]'(by omega) :=
-                      list_getElem_drop ci.numParams outTerms idx hIdxF (by omega)
-                    rw [hFieldEq]
-                    obtain ⟨fTerms, hfRel, hfeq⟩ := hElemRel
-                    rw [hfeq]
-                    exact rf.ok hR termEnv fTerms hlen hfRel }
-              else
-                let rs := prev.compileExpr inlineBudget cs numSlots lex struct
-                { cs := rs.cs, ext := rs.ext, code := .proj s idx rs.code,
-                  ok := fun hR termEnv bterms hlen hrel =>
-                    ValRep.codeValid_proj (rs.ok hR termEnv bterms hlen hrel) }
-            | _ =>
-              let rs := prev.compileExpr inlineBudget cs numSlots lex struct
-              { cs := rs.cs, ext := rs.ext, code := .proj s idx rs.code,
-                ok := fun hR termEnv bterms hlen hrel =>
-                  ValRep.codeValid_proj (rs.ok hR termEnv bterms hlen hrel) }
-          else
-            let rs := prev.compileExpr inlineBudget cs numSlots lex struct
-            { cs := rs.cs, ext := rs.ext, code := .proj s idx rs.code,
-              ok := fun hR termEnv bterms hlen hrel =>
-                ValRep.codeValid_proj (rs.ok hR termEnv bterms hlen hrel) }
-        | none =>
-          let rs := prev.compileExpr inlineBudget cs numSlots lex struct
-          { cs := rs.cs, ext := rs.ext, code := .proj s idx rs.code,
-            ok := fun hR termEnv bterms hlen hrel =>
-              ValRep.codeValid_proj (rs.ok hR termEnv bterms hlen hrel) }
-      else
-        let rs := prev.compileExpr inlineBudget cs numSlots lex struct
-        { cs := rs.cs, ext := rs.ext, code := .proj s idx rs.code,
-          ok := fun hR termEnv bterms hlen hrel =>
-            ValRep.codeValid_proj (rs.ok hR termEnv bterms hlen hrel) }
-    | none =>
-      let rs := prev.compileExpr inlineBudget cs numSlots lex struct
-      { cs := rs.cs
-        ext := rs.ext
-        code := .proj s idx rs.code
-        ok := fun hR termEnv bterms hlen hrel =>
-          ValRep.codeValid_proj (rs.ok hR termEnv bterms hlen hrel) }
+    let r := prev.compileSpine inlineBudget false cs numSlots (.proj s idx struct) lex []
+    { cs := r.cs
+      ext := r.ext
+      code := r.code
+      ok := fun hR termEnv bterms hlen hrel =>
+        r.ok hR termEnv bterms [] hlen hrel ArgsRel.nil }
   | .app f a =>
     let r := prev.compileSpine inlineBudget false cs numSlots (.app f a) lex []
     { cs := r.cs
@@ -1012,6 +1404,107 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
               have hLet := ValRep.codeValid_bind hcvA hcvB
               refine ValRep.codeValid_of_reducesTo (fun _ => ?_) hLet
               exact (ReducesTo.beta (read_depth1_closed body hfn) hcA).appList hrest.closed }
+  | .proj s idx struct =>
+    let mkProjFallback : SpineCompileRes env maxBytes cRoot cs.cache numSlots
+        (.proj s idx struct) fnLex args :=
+      match args with
+      | [] =>
+        let rs := prev.compileExpr inlineBudget cs numSlots fnLex struct
+        { cs := rs.cs
+          ext := rs.ext
+          code := .proj s idx rs.code
+          ok := fun hR termEnv fnTerms _ hlen hfn hargs => by
+            cases hargs
+            exact ValRep.codeValid_proj (rs.ok hR termEnv fnTerms hlen hfn) }
+      | a0 :: as0 =>
+        let rs := prev.compileExpr inlineBudget cs numSlots fnLex struct
+        let ra := compileArgListAt prev inlineBudget rs.cs numSlots (a0 :: as0)
+          (List.replicate (a0 :: as0).length .normal)
+        { cs := ra.cs
+          ext := fun hR => (rs.ext hR).trans (ra.ext hR)
+          code := .app (.proj s idx rs.code) ra.codes
+          ok := fun hR termEnv fnTerms argTerms hlen hfn hargs =>
+            ValRep.codeValid_app (hargs.length_eq.symm.trans ra.sz_eq.symm)
+              (ValRep.codeValid_proj
+                (ValRep.codeValid_mono_cache (ra.ext hR) (rs.ok hR termEnv fnTerms hlen hfn)))
+              (ra.ok hR termEnv argTerms hlen hargs) }
+    let foldOrFallback : SpineCompileRes env maxBytes cRoot cs.cache numSlots
+        (.proj s idx struct) fnLex args :=
+      match hWC : whnfCtor 48 env struct fnLex [] with
+      | some (cName, ulen, ci, cArgs) =>
+        if hMatch : ci.induct == s && idx < ci.numFields then
+          have hArEq : cArgs.length = ci.numParams + ci.numFields := whnfCtor_arity hWC
+          have hIdxLt : idx < ci.numFields := by
+            simpa using (Bool.and_eq_true_iff.mp hMatch).2
+          have hltArg : ci.numParams + idx < cArgs.length := by omega
+          let fld := cArgs[ci.numParams + idx]'hltArg
+          let rf := prev.compileSpine inlineBudget forceInlineBeta cs numSlots fld.1 fld.2 args
+          { cs := rf.cs
+            ext := rf.ext
+            code := rf.code
+            ok := fun hR termEnv fnTerms argTerms hlen hfn hargs => by
+              obtain ⟨hfCtor, hnpCtor, hlvlCtor, harCtor, cTerms, hcRel, hRedStruct⟩ :=
+                whnfCtor_sound (maxBytes := maxBytes) hfn ArgsRel.nil hWC
+              have hIndEq : ci.induct = s :=
+                beq_iff_eq.mp (Bool.and_eq_true_iff.mp hMatch).1
+              have hCTLen : cTerms.length = ci.numParams + ci.numFields :=
+                hcRel.length_eq.symm.trans harCtor
+              let paramTerms := cTerms.take ci.numParams
+              let fieldTerms := cTerms.drop ci.numParams
+              have hsplit : cTerms = paramTerms ++ fieldTerms :=
+                (list_take_append_drop ci.numParams cTerms).symm
+              have hPLen : paramTerms.length = ci.numParams := by
+                simp [paramTerms, list_length_take]; omega
+              have hFLen : fieldTerms.length = ci.numFields := by
+                simp [fieldTerms, list_length_drop]; omega
+              have hIdxF : idx < fieldTerms.length := by omega
+              have hRedPC : ReducesTo env maxBytes
+                  (.proj s idx (Spec.Term.appList (.const cName ulen) (paramTerms ++ fieldTerms)))
+                  (fieldTerms[idx]'hIdxF) :=
+                ValRep.reducesTo_proj_ctor hfCtor hnpCtor hlvlCtor hIndEq hPLen hFLen
+                  (hcRel.take ci.numParams).closed (hcRel.drop ci.numParams).closed hIdxF
+              rw [← hsplit] at hRedPC
+              have hElemRel : ArgRel termEnv fld (cTerms[ci.numParams + idx]'(by omega)) :=
+                hcRel.getElem_rel (ci.numParams + idx) hltArg (by omega)
+              have hFieldEq : fieldTerms[idx]'hIdxF = cTerms[ci.numParams + idx]'(by omega) :=
+                list_getElem_drop ci.numParams cTerms idx hIdxF (by omega)
+              rw [hFieldEq] at hRedPC
+              obtain ⟨fTerms, hfLex, hfeq⟩ := hElemRel
+              rw [hfeq] at hRedPC
+              have hRedAll := ((ReducesTo.proj s idx hRedStruct).trans hRedPC).appList hargs.closed
+              exact ValRep.codeValid_of_reducesTo (fun _ => hRedAll)
+                (rf.ok hR termEnv fTerms argTerms hlen hfLex hargs) }
+        else mkProjFallback
+      | none => mkProjFallback
+    if hDecFuse : s == ``Decidable && idx == 0 && args.isEmpty && cs.cache.stdScalar then
+      match hCmp : whnfScalarCmp 16 env struct fnLex [] with
+      | some (decFn, entry, decArgs) =>
+        have hd123 := (Bool.and_eq_true_iff.mp hDecFuse).1
+        have hStdSc := (Bool.and_eq_true_iff.mp hDecFuse).2
+        have hd12 := (Bool.and_eq_true_iff.mp hd123).1
+        have hArgsEmp := (Bool.and_eq_true_iff.mp hd123).2
+        have hsEq : s = ``Decidable := beq_iff_eq.mp (Bool.and_eq_true_iff.mp hd12).1
+        have hidxEq : idx = 0 := beq_iff_eq.mp (Bool.and_eq_true_iff.mp hd12).2
+        have ⟨hEnt, hDec, hAr⟩ := whnfScalarCmp_meta hCmp
+        let rSc := compileScalarEntryAt prev inlineBudget cs numSlots
+          decFn entry true decArgs hStdSc hEnt (fun _ => hDec) hAr
+        { cs := rSc.cs
+          ext := rSc.ext
+          code := rSc.code
+          ok := fun hR termEnv fnTerms argTerms hlen hfn hargs => by
+            have hArgsNil : args = [] := List.isEmpty_iff.mp hArgsEmp
+            subst hArgsNil
+            cases hargs
+            obtain ⟨_, _, _, outTerms, houtRel, hRedStruct⟩ :=
+              whnfScalarCmp_sound (maxBytes := maxBytes) hfn ArgsRel.nil hCmp
+            change CodeValid env maxBytes rSc.cs.cache rSc.code termEnv
+              (.proj s idx (readTerms struct fnTerms))
+            rw [hsEq, hidxEq]
+            exact ValRep.codeValid_of_reducesTo
+              (fun _ => ReducesTo.proj ``Decidable 0 hRedStruct)
+              (rSc.ok hR termEnv outTerms hlen houtRel) }
+      | none => foldOrFallback
+    else foldOrFallback
   | .const fnName us =>
     let cExpr := Expr.const fnName us
     let ulen := us.length
@@ -1168,7 +1661,31 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
                 exact ValRep.codeValid_eqRec hHasEq
                   (hargs.length_eq.symm.trans ra.sz_eq.symm)
                   (ra.ok hR termEnv ([t0, t1, t2, t3, t4, t5] ++ extraTerms) hlen hargs) }
-    -- 5. Non-primitive environment declarations
+    -- 5. Validated `Init` scalar primitives (`Nat.log2`, `Int`, `Fin`, `BitVec`, `UInt8..64`, `Int8..64`)
+    else if hScOpt : ulen == 0 && cs.cache.stdScalar && (scalarEntry? fnName).isSome then
+      match hSc : scalarEntry? fnName with
+      | none => mkStuckSpine cs fnName numSlots cExpr fnLex args
+      | some entry =>
+        have hs12 := (Bool.and_eq_true_iff.mp hScOpt).1
+        have huEq0 : ulen = 0 := beq_iff_eq.mp (Bool.and_eq_true_iff.mp hs12).1
+        have hStdSc : cs.cache.stdScalar = true := (Bool.and_eq_true_iff.mp hs12).2
+        if hLt : args.length < entry.arity then
+          etaExpandSpineAt prev inlineBudget cs numSlots cExpr fnLex args entry.arity hLt
+        else if hGt : entry.arity < args.length then
+          peelExtraSpineAt prev inlineBudget cs numSlots cExpr fnLex args entry.arity hGt
+        else
+          have hArEq : args.length = entry.arity := by omega
+          let rSc := compileScalarEntryAt prev inlineBudget cs numSlots
+            fnName entry false args hStdSc hSc (fun hc => nomatch hc) hArEq
+          { cs := rSc.cs
+            ext := rSc.ext
+            code := rSc.code
+            ok := fun hR termEnv _ argTerms hlen _ hargs => by
+              change CodeValid env maxBytes rSc.cs.cache rSc.code termEnv
+                (Spec.Term.appList (.const fnName ulen) argTerms)
+              rw [huEq0]
+              exact rSc.ok hR termEnv argTerms hlen hargs }
+    -- 6. Non-primitive environment declarations
     else if hNotPrimB : isPrimitiveConst fnName ulen == false then
       have hNotPrim : ∀ fuel, Spec.primitive? env maxBytes fuel fnName ulen = none :=
         not_primitive? (by simpa using hNotPrimB)
@@ -1262,33 +1779,48 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
                       (ra.ok hR termEnv fieldTerms hlen (hargs.drop ci.numParams) 0 (by omega))
                       (ra.ok hR termEnv fieldTerms hlen (hargs.drop ci.numParams) 1 (by omega)) }
               else
-                { cs := ra.cs
-                  ext := ra.ext
-                  code := .ctor fnName ci.cidx ra.codes
-                  ok := fun hR termEnv _ argTerms hlen _ hargs => by
-                    have hTotLen : argTerms.length = ci.numParams + ci.numFields :=
-                      hargs.length_eq.symm.trans hArEq
-                    let paramTerms := argTerms.take ci.numParams
-                    let fieldTerms := argTerms.drop ci.numParams
-                    have hsplit : argTerms = paramTerms ++ fieldTerms :=
-                      (list_take_append_drop ci.numParams argTerms).symm
-                    have hPLen : paramTerms.length = ci.numParams := by
-                      simp [paramTerms, list_length_take]; omega
-                    have hFLen : fieldTerms.length = ci.numFields := by
-                      simp [fieldTerms, list_length_drop]; omega
-                    have hCLen : fieldTerms.length = ra.codes.size := by
-                      have hdl := (hargs.drop ci.numParams).length_eq
-                      have hrsz := ra.sz_eq
-                      dsimp [fieldTerms, fieldArgs] at hrsz ⊢
-                      omega
-                    change CodeValid env maxBytes ra.cs.cache
-                      (.ctor fnName ci.cidx ra.codes)
-                      termEnv (Spec.Term.appList (.const fnName ulen) argTerms)
-                    rw [hsplit]
-                    exact ValRep.codeValid_ctor (hInfo ▸ hFind) hNotPrim
-                      (by simpa using hnz1) (by simpa using hnz2) hLvl
-                      hPLen hFLen hCLen (fun _ => (hargs.take ci.numParams).closed)
-                      (ra.ok hR termEnv fieldTerms hlen (hargs.drop ci.numParams)) }
+                have hCtorOk : ∀ (hR : Cache.Valid env maxBytes cRoot)
+                    (termEnv : List Spec.Term) (_ : List Spec.Term) (argTerms : List Spec.Term),
+                    termEnv.length = numSlots →
+                    LexRel termEnv fnLex _ →
+                    ArgsRel termEnv args argTerms →
+                    CodeValid env maxBytes ra.cs.cache (.ctor fnName ci.cidx ra.codes)
+                      termEnv (Spec.Term.appList (.const fnName ulen) argTerms) := by
+                  intro hR termEnv _ argTerms hlen _ hargs
+                  have hTotLen : argTerms.length = ci.numParams + ci.numFields :=
+                    hargs.length_eq.symm.trans hArEq
+                  let paramTerms := argTerms.take ci.numParams
+                  let fieldTerms := argTerms.drop ci.numParams
+                  have hsplit : argTerms = paramTerms ++ fieldTerms :=
+                    (list_take_append_drop ci.numParams argTerms).symm
+                  have hPLen : paramTerms.length = ci.numParams := by
+                    simp [paramTerms, list_length_take]; omega
+                  have hFLen : fieldTerms.length = ci.numFields := by
+                    simp [fieldTerms, list_length_drop]; omega
+                  have hCLen : fieldTerms.length = ra.codes.size := by
+                    have hdl := (hargs.drop ci.numParams).length_eq
+                    have hrsz := ra.sz_eq
+                    dsimp [fieldTerms, fieldArgs] at hrsz ⊢
+                    omega
+                  rw [hsplit]
+                  exact ValRep.codeValid_ctor (hInfo ▸ hFind) hNotPrim
+                    (by simpa using hnz1) (by simpa using hnz2) hLvl
+                    hPLen hFLen hCLen (fun _ => (hargs.take ci.numParams).closed)
+                    (ra.ok hR termEnv fieldTerms hlen (hargs.drop ci.numParams))
+                match hConst : constArgVals? ra.codes with
+                | some fvals =>
+                  match hPack : Run.packCtor maxBytes fnName ci.cidx fvals with
+                  | some vRes =>
+                    { cs := ra.cs
+                      ext := ra.ext
+                      code := .val vRes
+                      ok := fun hR termEnv fnTerms argTerms hlen hfn hargs =>
+                        codeValid_foldCtor
+                          (hCtorOk hR termEnv fnTerms argTerms hlen hfn hargs) hConst hPack }
+                  | none =>
+                    { cs := ra.cs, ext := ra.ext, code := .ctor fnName ci.cidx ra.codes, ok := hCtorOk }
+                | none =>
+                  { cs := ra.cs, ext := ra.ext, code := .ctor fnName ci.cidx ra.codes, ok := hCtorOk }
             else
               mkStuckSpine cs fnName numSlots cExpr fnLex args
           | .quotInfo qi =>
@@ -1570,7 +2102,7 @@ def defaultMaxDepth : Nat := 4096
 def defaultMaxBytes : Nat := 134217728
 def defaultDeclFuel : Nat := 8192
 def defaultExprFuel : Nat := 32768
-def defaultInlineBudget : Nat := 8
+def defaultInlineBudget : Nat := 20
 
 /--
 Compiles and evaluates a closed Boolean kernel `Expr` in the VM, returning the `RunResult`
@@ -1586,11 +2118,12 @@ def evaluate (env : Decls) (cache : Cache) (e : Expr)
     match Run.ensureStdInit env cache with
     | none => ({ answer := .undef, reason := `nonStdInit }, cache)
     | some cStd =>
+      let cSc := ensureStdScalarCache env cStd
       let comp := mkExprCompiler
         (compileDefDecl defaultExprFuel defaultInlineBudget defaultDeclFuel)
         defaultExprFuel
       let r := comp.compileExpr defaultInlineBudget
-        (CacheState.init env maxBytes cStd) 0 [] e
+        (CacheState.init env maxBytes cSc) 0 [] e
       (Run.execute env r.cs.cache r.code fuel maxDepth maxBytes, r.cs.cache)
 
 theorem evaluate_cache_valid {env : Decls} {cache : Cache} {e : Expr}
@@ -1606,11 +2139,13 @@ theorem evaluate_cache_valid {env : Decls} {cache : Cache} {e : Expr}
     | none => exact hc
     | some cStd =>
       dsimp only
+      have hcSc : Cache.Valid env maxBytes (ensureStdScalarCache env cStd) :=
+        ensureStdScalarCache_valid (ensureStdInit_valid hc hens)
       let comp := mkExprCompiler (env := env) (maxBytes := maxBytes)
         (compileDefDecl defaultExprFuel defaultInlineBudget defaultDeclFuel)
         defaultExprFuel
       exact (comp.compileExpr defaultInlineBudget
-        (CacheState.init env maxBytes cStd) 0 [] e).cs.valid (ensureStdInit_valid hc hens)
+        (CacheState.init env maxBytes (ensureStdScalarCache env cStd)) 0 [] e).cs.valid hcSc
 
 theorem evaluate_sound {env : Decls} {cache : Cache} {e : Expr}
     {fuel maxDepth maxBytes : Nat} {b : Bool}
@@ -1631,16 +2166,18 @@ theorem evaluate_sound {env : Decls} {cache : Cache} {e : Expr}
       cases b <;> simp at he
     | some cStd =>
       simp only [hens] at he
-      have hcStd : Cache.Valid env maxBytes cStd := ensureStdInit_valid hc hens
+      let cSc := ensureStdScalarCache env cStd
+      have hcSc : Cache.Valid env maxBytes cSc :=
+        ensureStdScalarCache_valid (ensureStdInit_valid hc hens)
       let comp := mkExprCompiler (env := env) (maxBytes := maxBytes)
         (compileDefDecl defaultExprFuel defaultInlineBudget defaultDeclFuel)
         defaultExprFuel
       let r := comp.compileExpr defaultInlineBudget
-        (CacheState.init env maxBytes cStd) 0 [] e
-      have hCache' : Cache.Valid env maxBytes r.cs.cache := r.cs.valid hcStd
+        (CacheState.init env maxBytes cSc) 0 [] e
+      have hCache' : Cache.Valid env maxBytes r.cs.cache := r.cs.valid hcSc
       have hCode : CodeValid env maxBytes r.cs.cache r.code [] (Spec.term e) := by
-        simpa [readTerms_nil] using r.ok hcStd [] [] rfl LexRel.nil
-      exact ValRep.execute_evalBool_sound hCache' hOpen hCode he
+        simpa [readTerms_nil] using r.ok hcSc [] [] rfl LexRel.nil
+      exact ValRep.execute_evalBool_sound hCache'.coreValid hOpen hCode he
 
 end
 

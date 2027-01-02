@@ -9,6 +9,7 @@ prelude
 public import Lean.Kernel.VM.Basic
 public import Lean.Kernel.VM.Cache
 public import Lean.Kernel.VM.Compare
+public import Lean.Kernel.VM.Scalar
 public import Lean.Kernel.VM.Spec
 import Init.Data.Array.Lemmas
 import Init.Omega
@@ -548,6 +549,13 @@ def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s : State)
         | none => none
         | some ⟨(vals, s₁), hle⟩ =>
           match evalNatOp cfg natOp vals with
+          | some v => some ⟨v, s₁, hle⟩
+          | none => none
+      | .scalar scOp =>
+        match evalArgs cfg depth' true args 0 (Array.mkEmpty args.size) env s with
+        | none => none
+        | some ⟨(vals, s₁), hle⟩ =>
+          match Scalar.evalScalarOp cfg.maxBytes cfg.env.maxExponent? cfg.env.maxShift? scOp vals with
           | some v => some ⟨v, s₁, hle⟩
           | none => none
       | .quotMk =>

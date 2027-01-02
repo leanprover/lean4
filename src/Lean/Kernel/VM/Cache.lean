@@ -27,9 +27,10 @@ inductive CacheEntry where
   deriving DecidableEq, Repr, Inhabited
 
 structure Cache where
-  decls   : PArray Decl := .empty
-  byName  : PersistentHashMap Name CacheEntry := {}
-  stdInit : Bool := false
+  decls     : PArray Decl := .empty
+  byName    : PersistentHashMap Name CacheEntry := {}
+  stdInit   : Bool := false
+  stdScalar : Bool := false
   deriving Inhabited
 
 namespace Cache
@@ -38,6 +39,9 @@ def empty : Cache := {}
 
 def markStdInit (c : Cache) : Cache :=
   { c with stdInit := true }
+
+def markStdScalar (c : Cache) : Cache :=
+  { c with stdScalar := true }
 
 @[inline] def findEntry? (c : Cache) (n : Name) : Option CacheEntry :=
   c.byName.find? n

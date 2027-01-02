@@ -9,6 +9,7 @@ prelude
 public import Lean.Kernel.VM.Basic
 public import Lean.Kernel.VM.Cache
 public import Lean.Kernel.VM.Compare
+public import Lean.Kernel.VM.Compiler
 public import Lean.Kernel.VM.PArray
 public import Lean.Kernel.VM.Run
 public import Lean.Kernel.VM.Spec

@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Soundness.Primitive
+public import Lean.Kernel.VM.Compiler
 import all Soundness.Primitive
 import all Soundness.Basic
 import all Lean.Kernel.VM.Spec
@@ -106,5 +107,25 @@ public theorem evalBool_sound (ok : Agreement s env M C P)
   · cases b <;> contradiction
   · have hn : Expr.eval M φ σ₀ ρ₀ E ≠ pt := fun he => strict.2 (he ▸ mem)
     exact (simulation ok limit fuel (read ht hv) [] .nil trivial hn (observed h)).bool
+
+/-- If the decision VM returns a Boolean from a valid `Cache`, the input denotes that Boolean. -/
+public theorem vm_sound (ok : Agreement s env M C P)
+    (ht : translate e = some E) (hv : Valid s M φ [] E)
+    (mem : Expr.eval M φ σ₀ ρ₀ E ∈ˢ M ``Bool [])
+    {cache : Cache} {maxDepth : Nat}
+    (hc : Cache.Valid env limit cache)
+    (h : (evaluate env cache e fuel maxDepth limit).1.answer = bit b) :
+    Expr.eval M φ σ₀ ρ₀ E = M (tag b) [] := by
+  obtain ⟨specFuel, hspec⟩ := evaluate_sound hc h
+  exact evalBool_sound ok ht hv mem hspec
+
+/-- Specialization of `vm_sound` starting from `Cache.empty`. -/
+public theorem vm_sound_empty (ok : Agreement s env M C P)
+    (ht : translate e = some E) (hv : Valid s M φ [] E)
+    (mem : Expr.eval M φ σ₀ ρ₀ E ∈ˢ M ``Bool [])
+    {maxDepth : Nat}
+    (h : (evaluate env Cache.empty e fuel maxDepth limit).1.answer = bit b) :
+    Expr.eval M φ σ₀ ρ₀ E = M (tag b) [] :=
+  vm_sound ok ht hv mem (Cache.valid_empty env limit) h
 
 end Soundness

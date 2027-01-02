@@ -94,3 +94,11 @@ example (x y p : V) (c : Lean.Name)
 /-- info: 'Soundness.evalBool_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Soundness.evalBool_sound
+
+/-- info: 'Soundness.vm_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Soundness.vm_sound
+
+/-- info: 'Soundness.vm_sound_empty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Soundness.vm_sound_empty

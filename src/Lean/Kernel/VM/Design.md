@@ -102,7 +102,7 @@ End-to-end, [`ValRep.lean`](ValRep.lean) connects compilation and bytecode
 execution to [`Spec.evalBool`](Spec.lean) and ZFC soundness as follows:
 
 ```text
-  Expr ──► Compile.lean ──► (Code, Cache) ──► Run.execute ──► LBool (.true / .false)
+  Expr ──► Compiler/ ──► (Code, Cache) ──► Run.execute ──► LBool (.true / .false)
                 │                                  │
        proves CodeValid                   ValRep.execute_evalBool_sound
          & Cache.Valid                             │

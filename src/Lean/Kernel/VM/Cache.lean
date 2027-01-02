@@ -49,6 +49,10 @@ def addDecl (c : Cache) (n : Name) (d : Decl) : Nat × Cache :=
   let idx := c.decls.size
   (idx, { c with decls := c.decls.push d, byName := c.byName.insert n (.compiled idx) })
 
+def addDecls (c : Cache) : List (Name × Decl) → Cache
+  | [] => c
+  | (n, d) :: ds => addDecls (c.addDecl n d).2 ds
+
 def addUnknown (c : Cache) (n : Name) : Cache :=
   { c with byName := c.byName.insert n .unknown }
 

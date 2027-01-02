@@ -666,19 +666,33 @@ private def mkSplitterAlias (constInfo : ConstantInfo) (uElimPos? : Option Nat)
     setInlineAttribute splitterName
     compileDecl (logErrors := false) decl
 
-set_option compiler.exportBorrowAnnotation true in
 /--
-Returns the name of the splitter of `matchDeclName`, generating it if needed. If `prop` is true,
-this is a theorem that eliminates only into `Prop`, and lacks the elimination universe parameter
-of the matcher. Otherwise, it is a definition that eliminates into any universe, so that `split`
-can be used when writing code. Use `getSplitter` to pick the right one.
+The matcher and module of the public splitter name `matchDeclName._in.<module>.(p)splitter`, given
+its prefix `matchDeclName._in.<module>`. See `realizeSplitter`.
 -/
-@[export lean_get_match_splitter_for]
-def getSplitterForImpl (matchDeclName : Name) (prop : Bool) : MetaM Name := do
+private def publicSplitterPrefix? (n : Name) : Option (Name × Name) :=
+  go n []
+where
+  go : Name → List String → Option (Name × Name)
+    | .str p "_in", mod@(_ :: _) => some (p, mod.foldl Name.str .anonymous)
+    | .str p s, mod => go p (s :: mod)
+    | _, _ => none
+
+/--
+Realizes the splitter of `matchDeclName`; see `getSplitterForImpl`. A splitter is generated on
+demand, possibly in several modules, so each module realizes its own copy, which is private. An
+exposed definition built with `split` must refer to a public splitter, though, so in that case
+(`isPublic`) the copy is public instead, and named after its module so that copies of different
+modules do not clash when imported together: `matchDeclName._in.<module>.(p)splitter`. It is then
+realized in exporting mode, so that its auxiliary definitions are public too.
+-/
+private def realizeSplitter (matchDeclName : Name) (prop : Bool) (isPublic : Bool) : MetaM Name := do
   let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
-  -- Private, as splitters are generated on demand, possibly in several modules.
-  let splitterName := mkPrivateName (← getEnv) matchDeclName ++ (if prop then `splitter else `psplitter)
+  let env ← getEnv
+  let base := if isPublic then matchDeclName ++ `_in ++ env.mainModule else mkPrivateName env matchDeclName
+  let splitterName := base ++ (if prop then `splitter else `psplitter)
   realizeConst matchDeclName splitterName do
+    withExporting (isExporting := isPublic) do
     withConfig (fun c => { c with etaStruct := .none }) do
     let constInfo ← getConstInfo matchDeclName
     if needsSplitter matchInfo constInfo then
@@ -692,6 +706,22 @@ def getSplitterForImpl (matchDeclName : Name) (prop : Bool) : MetaM Name := do
       mkSplitterAlias constInfo matchInfo.uElimPos? splitterName prop
       registerSplitter splitterName matchInfo.altInfos
   return splitterName
+
+set_option compiler.exportBorrowAnnotation true in
+/--
+Returns the name of the splitter of `matchDeclName`, generating it if needed. If `prop` is true,
+this is a theorem that eliminates only into `Prop`, and lacks the elimination universe parameter
+of the matcher. Otherwise, it is a definition that eliminates into any universe, so that `split`
+can be used when writing code. Use `getSplitter` to pick the right one.
+
+The splitter is public only where an exported declaration may refer to it: in a module, in an
+exporting context, for a matcher whose body is exposed. See `realizeSplitter`.
+-/
+@[export lean_get_match_splitter_for]
+def getSplitterForImpl (matchDeclName : Name) (prop : Bool) : MetaM Name := do
+  let env ← getEnv
+  realizeSplitter matchDeclName prop
+    (isPublic := env.header.isModule && env.isExporting && env.hasExposedBody matchDeclName)
 
 /--
 Generates the congruence equation of the alternative `altIdx` of the given match auxiliary
@@ -795,7 +825,9 @@ builtin_initialize registerTraceClass `Meta.Match.matchEqs
 private def isMatchEqName? (env : Environment) (n : Name) : Option Name := do
   let .str p s := n | failure
   guard <| isEqnReservedNameSuffix s || s == "splitter" || s == "psplitter"
-  let p ← privateToUserName? p
+  let p ← privateToUserName? p <|> do
+    guard (s == "splitter" || s == "psplitter")
+    return (← publicSplitterPrefix? p).1
   guard <| isMatcherCore env p
   return p
 
@@ -804,15 +836,25 @@ builtin_initialize
     (isMatchEqName? · · |>.isSome)
 
 builtin_initialize registerReservedNameAction fun name => do
-  let some p := isMatchEqName? (← getEnv) name |
+  let env ← getEnv
+  let some p := isMatchEqName? env name |
     return false
   MetaM.run' do
+    -- A public splitter is realized here only if it is this module's copy; those of other modules
+    -- are imported.
+    let isPublic? : Name → Option Bool := fun q =>
+      match publicSplitterPrefix? q with
+      | some (_, mod) => if mod == env.mainModule then some true else none
+      | none => some false
     match name with
-    | .str _ "splitter" => discard <| getSplitterForImpl p (prop := true)
-    | .str _ "psplitter" =>
+    | .str q "splitter" =>
+      if let some isPublic := isPublic? q then
+        discard <| realizeSplitter p (prop := true) isPublic
+    | .str q "psplitter" =>
       -- A matcher that eliminates only into `Prop` has no `psplitter`
       if (← getMatcherInfo? p).any (·.uElimPos?.isSome) then
-        discard <| getSplitterForImpl p (prop := false)
+        if let some isPublic := isPublic? q then
+          discard <| realizeSplitter p (prop := false) isPublic
     | .str _ s =>
       if let some idx := (s.dropPrefix? eqnThmSuffixBasePrefix).bind (·.toNat?) then
         if 0 < idx && idx ≤ ((← getMatcherInfo? p).map (·.numAlts)).getD 0 then

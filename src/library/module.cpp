@@ -29,6 +29,7 @@ Authors: Leonardo de Moura, Gabriel Ebner, Sebastian Ullrich
 #include "util/io.h"
 #include "util/name_map.h"
 #include "library/module.h"
+#include "library/const_cache.h"
 #include "library/constants.h"
 #include "library/time_task.h"
 #include "library/util.h"
@@ -656,6 +657,7 @@ extern "C" LEAN_EXPORT obj_res lean_compacted_region_free(obj_arg region) {
     // refcount-free buffer object, so it needs no decrement.
     lean_ctor_set(region, 1, lean_box(0));
     lean_dec_ref(region);
+    const_cache_region_freed();
     release_region_buffer(buffer, full_sz, is_mmap);
     return lean_io_result_mk_ok(lean_box(0));
 }

@@ -3,6 +3,8 @@ module
 public import Init.Data.Nat.BigRuntime
 public import Verif.Init.Data.Nat.Big.Int
 public import Verif.Init.Data.Nat.Big.Decimal
+public import Verif.Init.Data.Nat.Big.Gcd
+public import Verif.Init.Data.Nat.Big.Sqrt
 import all Init.Data.ByteArray.Basic
 import all Init.Data.ByteArray.Extra
 import all Init.Data.ByteArray.Wide
@@ -70,7 +72,7 @@ public theorem val_lt_bigCap (m : BigNat) : m.val < bigCap := by
   have h1 := m.val_lt
   have h2 := m.n_le
   have h3 := maxBytes_mod_eight
-  exact Nat.lt_of_lt_of_le h1 (Nat.pow_le_pow_right (by decide) (by omega))
+  exact Nat.lt_of_lt_of_le h1 (Nat.pow_le_pow_right (by decide) (by lia))
 
 /-! ## The contracts -/
 
@@ -142,9 +144,9 @@ public theorem digit_congr (a b : BigNat) (hn : a.n = b.n)
   rw [hn]
   split
   · next hj =>
-    simp only [ByteArray.readU64, hb (j * 8) (by omega), hb (j * 8 + 1) (by omega),
-      hb (j * 8 + 2) (by omega), hb (j * 8 + 3) (by omega), hb (j * 8 + 4) (by omega),
-      hb (j * 8 + 5) (by omega), hb (j * 8 + 6) (by omega), hb (j * 8 + 7) (by omega)]
+    simp only [ByteArray.readU64, hb (j * 8) (by lia), hb (j * 8 + 1) (by lia),
+      hb (j * 8 + 2) (by lia), hb (j * 8 + 3) (by lia), hb (j * 8 + 4) (by lia),
+      hb (j * 8 + 5) (by lia), hb (j * 8 + 6) (by lia), hb (j * 8 + 7) (by lia)]
   · rfl
 
 public theorem val_congr (a b : BigNat) (hn : a.n = b.n)
@@ -163,10 +165,10 @@ public theorem size_take (a : BigNat) (k : USize) (hk) :
   have := a.n_mul_eight_le
   simp only [n] at hk this
   simp only [take, size_shrink]
-  omega
+  lia
 
 public theorem size_normalize (a : BigNat) : a.normalize.bytes.size % 8 = 0 := by
-  simp only [normalize, size_take]; omega
+  simp only [normalize, size_take]; lia
 
 public theorem size_ofUInt64 (x : UInt64) : (ofUInt64 x).bytes.size % 8 = 0 := size_normalize _
 
@@ -197,10 +199,10 @@ A `NumRepr` in which scalars are the small values and big numbers are converted 
 @[expose] public def capDigits : USize := USize.ofNat (maxBytes / 8)
 
 public theorem capDigits_toNat : capDigits.toNat = maxBytes / 8 :=
-  USize.toNat_ofNat_of_lt' (by have := maxBytes_lt; omega)
+  USize.toNat_ofNat_of_lt' (by have := maxBytes_lt; lia)
 
 public theorem capDigits_fit : capDigits.toNat * 8 ≤ maxBytes := by
-  rw [capDigits_toNat]; omega
+  rw [capDigits_toNat]; lia
 
 /-- Sets the low `j` digits of `c` to those of `n`. -/
 @[expose] public def fillDigits (n : Nat) (c : BigNat) : Nat → BigNat
@@ -209,7 +211,7 @@ public theorem capDigits_fit : capDigits.toNat * 8 ≤ maxBytes := by
     let d := fillDigits n c j
     if h : j < d.n then
       d.set (USize.ofNat j)
-        (by rw [USize.toNat_ofNat_of_lt' (by have := d.n_lt_size; omega)]; exact h)
+        (by rw [USize.toNat_ofNat_of_lt' (by have := d.n_lt_size; lia)]; exact h)
         (UInt64.ofNat (n >>> (64 * j)))
     else d
 
@@ -230,15 +232,15 @@ public theorem valUpTo_fillDigits (n : Nat) (c : BigNat) (j : Nat) (hj : j ≤ c
   | zero => simp [BigNat.valUpTo, Nat.mod_one]
   | succ j ih =>
     simp only [fillDigits]
-    have hj' : j < (fillDigits n c j).n := by rw [n_fillDigits]; omega
+    have hj' : j < (fillDigits n c j).n := by rw [n_fillDigits]; lia
     rw [dite_eq_left_of_eq_true (eq_true hj')]
     have hij : (USize.ofNat j).toNat = j :=
-      USize.toNat_ofNat_of_lt' (by have := (fillDigits n c j).n_lt_size; omega)
+      USize.toNat_ofNat_of_lt' (by have := (fillDigits n c j).n_lt_size; lia)
     have := BigNat.valUpTo_set_succ (fillDigits n c j) (USize.ofNat j) (by rw [hij]; exact hj')
       (UInt64.ofNat (n >>> (64 * j)))
     simp only [hij] at this
-    rw [this, ih (by omega), UInt64.toNat_ofNat', Nat.shiftRight_eq_div_pow,
-      show 64 * (j + 1) = 64 * j + 64 by omega, Nat.pow_add, Nat.mod_mul]
+    rw [this, ih (by lia), UInt64.toNat_ofNat', Nat.shiftRight_eq_div_pow,
+      show 64 * (j + 1) = 64 * j + 64 by lia, Nat.pow_add, Nat.mod_mul]
     exact congrArg _ (Nat.mul_comm _ _)
 
 /-- The `BigNat` of `n`, for `n < bigCap`. -/
@@ -251,16 +253,16 @@ public theorem natToBig_spec (n : Nat) (hn : n < bigCap) :
   have hz : (BigNat.zeros capDigits capDigits_fit).n = maxBytes / 8 := by
     rw [BigNat.n_zeros, capDigits_toNat]
   rw [natToBig, BigNat.val_normalize, BigNat.val, n_fillDigits, hz,
-    valUpTo_fillDigits _ _ _ (by omega), Nat.mod_eq_of_lt]
+    valUpTo_fillDigits _ _ _ (by lia), Nat.mod_eq_of_lt]
   have := maxBytes_mod_eight
   rw [bigCap] at hn
-  rwa [show 64 * (maxBytes / 8) = 8 * maxBytes by omega]
+  rwa [show 64 * (maxBytes / 8) = 8 * maxBytes by lia]
 
 /-- Appends a sign byte to a `BigNat` without one. -/
 @[expose] public def pushSign (m : BigNat) : BigNat :=
   if h : m.bytes.size % 8 = 0 then
-    ⟨m.bytes.push 1, by rw [ByteArray.size_push]; omega,
-      by have := m.size_le; have := maxBytes_mod_eight; rw [ByteArray.size_push]; omega⟩
+    ⟨m.bytes.push 1, by rw [ByteArray.size_push]; lia,
+      by have := m.size_le; have := maxBytes_mod_eight; rw [ByteArray.size_push]; lia⟩
   else m
 
 public theorem pushSign_spec (m : BigNat) (h : m.bytes.size % 8 = 0) :
@@ -268,16 +270,16 @@ public theorem pushSign_spec (m : BigNat) (h : m.bytes.size % 8 = 0) :
       (pushSign m).bytes.size % 8 = 1 ∧
       (pushSign m).bytes[(pushSign m).bytes.size - 1]! = 1 := by
   have hn : (pushSign m).n = m.n := by
-    simp only [pushSign, h, ↓reduceDIte, BigNat.n, ByteArray.size_push]; omega
+    simp only [pushSign, h, ↓reduceDIte, BigNat.n, ByteArray.size_push]; lia
   have hb : ∀ i, i < (pushSign m).n * 8 → (pushSign m).bytes[i]! = m.bytes[i]! := by
     intro i hi
     rw [hn] at hi
     have := m.n_mul_eight_le
     simp only [pushSign, h, ↓reduceDIte]
-    exact ByteArray.getElem!_push_lt _ _ _ (by omega)
+    exact ByteArray.getElem!_push_lt _ _ _ (by lia)
   refine ⟨BigNat.val_congr _ _ hn hb, fun hm => BigNat.isNorm_congr m _ hn.symm
-    (fun i hi => (hb i (by omega)).symm) hm, ?_, ?_⟩
-  · simp only [pushSign, h, ↓reduceDIte, ByteArray.size_push]; omega
+    (fun i hi => (hb i (by lia)).symm) hm, ?_, ?_⟩
+  · simp only [pushSign, h, ↓reduceDIte, ByteArray.size_push]; lia
   · simp only [pushSign, h, ↓reduceDIte, ByteArray.size_push, Nat.add_sub_cancel,
       ByteArray.getElem!_push_eq]
 
@@ -310,7 +312,7 @@ public theorem bytesVal_bytes (m : BigNat) : bytesVal m.bytes = m.val := by
 /-- The contracts are consistent. -/
 public theorem NumRepr.model_lawful : NumRepr.model.Lawful where
   isScalar_iff n := by simp [model]
-  unbox_toNat n h := USize.toNat_ofNat_of_lt' (by have := maxSmallNat_lt_usize; omega)
+  unbox_toNat n h := USize.toNat_ofNat_of_lt' (by have := maxSmallNat_lt_usize; lia)
   box_eq v _ := rfl
   toBig_spec n _ hn := natToBig_spec n hn
   ofBig_eq _ _ _ _ := rfl
@@ -321,15 +323,15 @@ public theorem NumRepr.model_lawful : NumRepr.model.Lawful where
     have h32 : (2 : Nat) ^ 32 ≤ USize.size := USize.le_size
     simp only [model]
     rcases hB with hB | hB <;> rw [hB] at h1 h2 ⊢ <;>
-      rw [USize.toNat_ofNat_of_lt' (by omega)] <;> omega
+      rw [USize.toNat_ofNat_of_lt' (by lia)] <;> lia
   ofSmallInt64_eq _ _ _ := rfl
   intToBig_spec i h hi := by
     obtain ⟨v, n, s⟩ := natToBig_spec i.natAbs hi
     simp only [model, intToBigModel]
     split
     · obtain ⟨v', n', s', -⟩ := pushSign_spec _ s
-      exact ⟨by rw [v', v], n' n, by simp [s']; omega⟩
-    · exact ⟨v, n, by simp [s]; omega⟩
+      exact ⟨by rw [v', v], n' n, by simp [s']; lia⟩
+    · exact ⟨v, n, by simp [s]; lia⟩
   ofIntBytes_eq m _ _ _ := by simp only [model, bytesVal_bytes]
 
 /-! ## Sizes of results
@@ -351,26 +353,31 @@ public theorem size_sub (a b : BigNat) : (sub a b).bytes.size % 8 = 0 := by
     · exact BigNat.size_normalize _
     · exact BigNat.size_empty
 
-public theorem size_mulBasecase (a b : BigNat) : (mulBasecase a b).get.bytes.size % 8 = 0 := by
-  unfold mulBasecase
+public theorem size_mulSmall (a b : BigNat) (hab h) : (mulSmall a b hab h).bytes.size % 8 = 0 := by
+  unfold mulSmall mulSmallBase ofWords2
   split
-  · split <;> simp [BigNat.size_normalize]
-  · simp [size_outOfMemory]
+  · exact BigNat.size_empty
+  · split
+    · exact BigNat.size_normalize _
+    · split
+      · split <;> (try split) <;> exact BigNat.size_normalize _
+      · split <;> exact BigNat.size_normalize _
 
 public theorem size_mul (a b : BigNat) : (mul a b).get.bytes.size % 8 = 0 := by
-  have h : ∀ a b : BigNat, ¬ a.usize < b.usize → (mul a b).get.bytes.size % 8 = 0 := by
-    intro a b hab
-    rw [mul]
-    simp only [hab, ↓reduceDIte]
-    split
-    · exact size_mulBasecase a b
-    · split <;> simp only [Res.bind_get] <;> exact size_add _ _
-  by_cases hab : a.usize < b.usize
-  · rw [mul]
-    simp only [hab, ↓reduceDIte]
-    exact h b a (fun h' => by
-      have := USize.lt_iff_toNat_lt.mp hab; have := USize.lt_iff_toNat_lt.mp h'; omega)
-  · exact h a b hab
+  unfold mul
+  split
+  · split
+    · split
+      · next hab =>
+        have := USize.le_iff_toNat_le.mp hab
+        simp only [BigNat.usize_toNat] at this
+        exact size_mulSmall a b this _
+      · next hab =>
+        have := not_le_toNat hab
+        simp only [BigNat.usize_toNat] at this
+        exact size_mulSmall b a (by lia) _
+    · exact BigNat.size_normalize _
+  · exact size_outOfMemory
 
 /-! ## Sizes of results of division and its users -/
 
@@ -414,73 +421,46 @@ public theorem size_divModBasecase (a b : BigNat) (ha : a.bytes.size % 8 = 0) :
         · exact ⟨size_outOfMemory, BigNat.size_empty⟩
       · exact ⟨BigNat.size_empty, ha⟩
 
-set_option experimental.vcgen true
-
-open Std.WP in
-public theorem size_newtonDown (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hbpos : 0 < b.val)
-    (q qb : BigNat) (hqb : qb.IsNorm) (hq : q.bytes.size % 8 = 0) :
-    (newtonDown a b q qb).1.bytes.size % 8 = 0 ∧ (newtonDown a b q qb).2.bytes.size % 8 = 0 := by
-  unfold newtonDown
-  apply Id.of_triple (P := fun s : BigNat × BigNat =>
-    s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0)
-  vcgen invariants
-  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) => s.2.IsNorm ∧ s.1.bytes.size % 8 = 0
-  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-  with finish [cmp_gt_iff, val_sub, size_sub]
-
-open Std.WP in
-theorem add_one_size_triple (x : BigNat) (E : Unit → Prop) :
-    ⦃ ¬(add x (ofUInt64 1)).ok → E () ⦄ add x (ofUInt64 1) ⦃ fun r => r.bytes.size % 8 = 0; E ⦄ :=
-  ⟨fun hE => (Res.wp_apply_eq ..).mpr ⟨fun _ => size_add _ _, hE⟩⟩
-
-open Std.WP in
-public theorem size_newtonUp (b : BigNat) (hb : b.IsNorm) (hbpos : 0 < b.val) (q r : BigNat)
-    (hr : r.IsNorm) (hq : q.bytes.size % 8 = 0) (hr' : r.bytes.size % 8 = 0)
-    (hok : (newtonUp b q r).ok) :
-    (newtonUp b q r).get.1.bytes.size % 8 = 0 ∧ (newtonUp b q r).get.2.bytes.size % 8 = 0 := by
-  refine Res.of_triple (P := fun s : BigNat × BigNat =>
-    s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0) ?_ hok
-  vcgen [newtonUp, add_one_size_triple] invariants
-  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
-      s.2.IsNorm ∧ s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0
-  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-  with finish [cmp_ne_lt_iff, val_sub, size_sub]
-
-public theorem size_newtonFinish (a b q : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hq : q.IsNorm)
-    (hbpos : 0 < b.val) (has : a.bytes.size % 8 = 0) (hqs : q.bytes.size % 8 = 0)
-    (hok : (newtonFinish a b q).ok) :
-    (newtonFinish a b q).get.1.bytes.size % 8 = 0 ∧
-      (newtonFinish a b q).get.2.bytes.size % 8 = 0 := by
-  revert hok
-  unfold newtonFinish
-  split
-  · simp only [Res.bind_get, Res.bind_ok]
-    split
-    · intro ⟨hok1, _⟩
-      obtain ⟨-, nqb⟩ := val_mul q b hq hb hok1
-      exact size_newtonDown a b ha hb hbpos q _ nqb hqs
-    · intro ⟨hok1, hok2⟩
-      obtain ⟨-, nqb⟩ := val_mul q b hq hb hok1
-      obtain ⟨-, nr⟩ := val_sub a (mul q b).get ha nqb
-      exact size_newtonUp b hb hbpos q _ nr hqs (size_sub _ _) hok2
-  · intro _
-    exact size_divModBasecase a b has
-
 public theorem size_divMod (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     (has : a.bytes.size % 8 = 0) (hok : (divMod a b).ok) :
     (divMod a b).get.1.bytes.size % 8 = 0 ∧ (divMod a b).get.2.bytes.size % 8 = 0 := by
-  revert hok
+  -- the operands and validity are not needed: both results are normalized or shifted
+  have _ := ha; have _ := hb; have _ := hok
   unfold divMod
-  dsimp only
   split
-  · next h =>
-    intro hok
-    unfold divModNewton at *
-    simp only [Res.bind_get, Res.bind_ok] at *
-    exact size_newtonFinish a b _ ha hb (val_shiftRight _ _).2 (pos_of_newton b hb h) has
-      (size_shiftRight _ _) hok.2.2
+  · unfold divModMu
+    dsimp only
+    simp only [Res.bind_get, Res.pure_get]
+    exact ⟨BigNat.size_normalize _, size_shiftRight _ _⟩
+  split
+  · unfold divModDC
+    dsimp only
+    simp only [Res.bind_get, Res.pure_get]
+    exact ⟨BigNat.size_normalize _, size_shiftRight _ _⟩
+  · exact size_divModBasecase a b has
+
+public theorem size_div (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (has : a.bytes.size % 8 = 0) (hok : (div a b).ok) : (div a b).get.bytes.size % 8 = 0 := by
+  revert hok
+  unfold div
+  split
   · intro _
-    exact size_divModBasecase a b has
+    simp only [Res.map_get]
+    unfold divModMu
+    dsimp only
+    simp only [Res.bind_get, Res.pure_get]
+    exact BigNat.size_normalize _
+  split
+  · intro _
+    unfold divQ
+    dsimp only
+    simp only [Res.bind_get, Res.pure_get]
+    exact BigNat.size_normalize _
+  · intro hok
+    simp only [Res.map_ok, Res.map_get] at hok ⊢
+    exact (size_divMod a b ha hb has hok).1
+
+set_option experimental.vcgen true
 
 open Std.WP in
 theorem divMod_size_triple (x y : BigNat) (E : Unit → Prop) :
@@ -530,7 +510,7 @@ public theorem size_mulModIf (c : Prop) [Decidable c] (x y m : BigNat) (hx : x.I
   split
   · simp only [Res.bind_get, Res.bind_ok, Res.pure_get]
     intro ⟨hok1, hok2, _⟩
-    obtain ⟨-, np⟩ := val_mul x y hx hy hok1
+    obtain ⟨-, np⟩ := mul_spec x y hx hy hok1
     exact (size_divMod _ m np hm (size_mul _ _) hok2).2
   · intro _
     exact hxs
@@ -561,7 +541,7 @@ public theorem size_powMod (a e m : BigNat) (ha : a.IsNorm) (hm : m.IsNorm) (hm1
   · simp only [Res.bind_get, Res.bind_ok]
     intro ⟨hok1, hok2⟩
     obtain ⟨-, vr, -, nr⟩ := divMod_spec a m ha hm hok1
-    have hrl : (divMod a m).get.2.val < m.val := by rw [vr]; exact Nat.mod_lt _ (by omega)
+    have hrl : (divMod a m).get.2.val < m.val := by rw [vr]; exact Nat.mod_lt _ (by lia)
     exact size_powModLoop e m hm _ _ _ _ nr n1 hrl (by rw [v1]; exact hm1)
       (BigNat.size_ofUInt64 1) hok2
 
@@ -587,7 +567,7 @@ public theorem toBigNat_spec (hR : R.Lawful) (n : Nat) (hn : n < bigCap) :
     rw [v, USize.toNat_toUInt64, hR.unbox_toNat n hs]
   · next h =>
     have : ¬ n ≤ maxSmallNat.toNat := fun h' => h ((hR.isScalar_iff n).mpr h')
-    exact hR.toBig_spec n (by omega) hn
+    exact hR.toBig_spec n (by lia) hn
 
 public theorem one_le_toNat_iff (x : USize) : x ≤ 1 ↔ x.toNat ≤ 1 := by
   rw [USize.le_iff_toNat_le, USize.toNat_one]
@@ -602,9 +582,9 @@ public theorem ofBigNat_spec (hR : R.Lawful) (m : BigNat) (hm : m.IsNorm)
   unfold ofBigNat
   split
   · next h1 =>
-    have hn1 : m.n ≤ 1 := by have := (one_le_toNat_iff _).mp h1; omega
+    have hn1 : m.n ≤ 1 := by have := (one_le_toNat_iff _).mp h1; lia
     have hv : m.val < 2 ^ 64 :=
-      Nat.lt_of_lt_of_le m.val_lt (Nat.pow_le_pow_right (by decide) (by omega))
+      Nat.lt_of_lt_of_le m.val_lt (Nat.pow_le_pow_right (by decide) (by lia))
     rw [Nat.mod_eq_of_lt hv] at hl
     simp only
     split
@@ -614,19 +594,19 @@ public theorem ofBigNat_spec (hR : R.Lawful) (m : BigNat) (hm : m.IsNorm)
       have ht : (low64 m).toUSize.toNat = m.val := by
         rw [UInt64.toNat_toUSize, hl, Nat.mod_eq_of_lt (by
           have : USize.size = 2 ^ System.Platform.numBits := rfl
-          omega)]
-      rw [hR.box_eq _ (by omega), ht]
+          lia)]
+      rw [hR.box_eq _ (by lia), ht]
     · next h2 =>
       have h2' : ¬ (low64 m).toNat ≤ maxSmallNat.toNat := fun h' =>
         h2 (UInt64.le_iff_toNat_le.mpr (by rw [USize.toNat_toUInt64]; exact h'))
-      exact hR.ofBig_eq m hm hs (by omega)
+      exact hR.ofBig_eq m hm hs (by lia)
   · next h1 =>
     have hn1 : 2 ≤ m.n := by
       have : ¬ m.usize.toNat ≤ 1 := fun h' => h1 ((one_le_toNat_iff _).mpr h')
-      omega
-    have := m.pow_le_val hm (by omega)
-    have : 2 ^ 64 ≤ 2 ^ (64 * (m.n - 1)) := Nat.pow_le_pow_right (by decide) (by omega)
-    exact hR.ofBig_eq m hm hs (by omega)
+      lia
+    have := m.pow_le_val hm (by lia)
+    have : 2 ^ 64 ≤ 2 ^ (64 * (m.n - 1)) := Nat.pow_le_pow_right (by decide) (by lia)
+    exact hR.ofBig_eq m hm hs (by lia)
 
 /-- `isZero` tests for `0`. -/
 public theorem isZero_iff (hR : R.Lawful) (n : Nat) : R.isZero n = true ↔ n = 0 := by
@@ -637,7 +617,7 @@ public theorem isZero_iff (hR : R.Lawful) (n : Nat) : R.isZero n = true ↔ n = 
     have := hR.unbox_toNat n h1
     rw [h2] at this
     simp at this
-    omega
+    lia
   · rintro rfl
     refine ⟨Nat.zero_le _, ?_⟩
     have := hR.unbox_toNat 0 (Nat.zero_le _)
@@ -659,13 +639,13 @@ public theorem natAdd_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b
     (hok : (add (R.toBigNat a) (R.toBigNat b)).ok) : R.natAdd a b = a + b := by
   obtain ⟨va, -, -⟩ := toBigNat_spec hR a ha
   obtain ⟨vb, -, -⟩ := toBigNat_spec hR b hb
-  obtain ⟨v, n⟩ := val_add _ _ hok
+  obtain ⟨v, n⟩ := add_spec _ _ hok
   rw [natAdd, ofBigNat_spec hR _ n (size_add _ _), v, va, vb]
 
 public theorem natSucc_spec (hR : R.Lawful) (a : Nat) (ha : a < bigCap)
     (hok : (add (R.toBigNat a) (one ())).ok) : R.natSucc a = a + 1 := by
   obtain ⟨va, -, -⟩ := toBigNat_spec hR a ha
-  obtain ⟨v, n⟩ := val_add _ _ hok
+  obtain ⟨v, n⟩ := add_spec _ _ hok
   rw [natSucc, ofBigNat_spec hR _ n (size_add _ _), v, va, one, (val_ofUInt64 1).1]
   rfl
 
@@ -673,14 +653,14 @@ public theorem natSub_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b
     R.natSub a b = a - b := by
   obtain ⟨va, na, -⟩ := toBigNat_spec hR a ha
   obtain ⟨vb, nb, -⟩ := toBigNat_spec hR b hb
-  obtain ⟨v, n⟩ := val_sub _ _ na nb
+  obtain ⟨v, n⟩ := sub_spec _ _ na nb
   rw [natSub, ofBigNat_spec hR _ n (size_sub _ _), v, va, vb]
 
 public theorem natMul_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b < bigCap)
     (hok : (mul (R.toBigNat a) (R.toBigNat b)).ok) : R.natMul a b = a * b := by
   obtain ⟨va, na, -⟩ := toBigNat_spec hR a ha
   obtain ⟨vb, nb, -⟩ := toBigNat_spec hR b hb
-  obtain ⟨v, n⟩ := val_mul _ _ na nb hok
+  obtain ⟨v, n⟩ := mul_spec _ _ na nb hok
   rw [natMul, ofBigNat_spec hR _ n (size_mul _ _), v, va, vb]
 
 public theorem natOverflowMul_spec (hR : R.Lawful) (a b : USize)
@@ -688,7 +668,7 @@ public theorem natOverflowMul_spec (hR : R.Lawful) (a b : USize)
     R.natOverflowMul a b = a.toNat * b.toNat := by
   obtain ⟨va, na⟩ := val_ofUInt64 a.toUInt64
   obtain ⟨vb, nb⟩ := val_ofUInt64 b.toUInt64
-  obtain ⟨v, n⟩ := val_mul _ _ na nb hok
+  obtain ⟨v, n⟩ := mul_spec _ _ na nb hok
   rw [natOverflowMul, ofBigNat_spec hR _ n (size_mul _ _), v, va, vb]
   rfl
 
@@ -712,18 +692,6 @@ public theorem natLt_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b 
   obtain ⟨vb, nb, -⟩ := toBigNat_spec hR b hb
   rw [natLt, cmp_spec _ _ na nb, va, vb, Bool.eq_iff_iff, beq_iff_eq, Nat.compare_eq_lt]
   simp
-
-public theorem natDiv_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b < bigCap)
-    (hok : b ≠ 0 → (divMod (R.toBigNat a) (R.toBigNat b)).ok) : R.natDiv a b = a / b := by
-  unfold natDiv
-  split
-  · next h => rw [(isZero_iff hR b).mp h, box_zero hR, Nat.div_zero]
-  · next h =>
-    have hb0 : b ≠ 0 := fun h' => h ((isZero_iff hR b).mpr h')
-    obtain ⟨va, na, sa⟩ := toBigNat_spec hR a ha
-    obtain ⟨vb, nb, -⟩ := toBigNat_spec hR b hb
-    obtain ⟨v, -, n, -⟩ := divMod_spec _ _ na nb (hok hb0)
-    rw [ofBigNat_spec hR _ n (size_divMod _ _ na nb sa (hok hb0)).1, v, va, vb]
 
 public theorem natMod_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b < bigCap)
     (hok : b ≠ 0 → (divMod (R.toBigNat a) (R.toBigNat b)).ok) : R.natMod a b = a % b := by
@@ -776,7 +744,7 @@ public theorem natShiftLeft_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap)
     have hc : (!R.isScalar b || decide (R.unbox b > uintMax)) = false := by
       simp only [hs, Bool.not_true, Bool.false_or, decide_eq_false_iff_not, gt_iff_lt,
         USize.lt_iff_toNat_lt, hu, uintMax_toNat]
-      omega
+      lia
     rw [hc]
     simp only [Bool.false_eq_true, ↓reduceIte]
     obtain ⟨va, -, -⟩ := toBigNat_spec hR a ha
@@ -796,7 +764,7 @@ public theorem natShiftRight_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) 
       intro h'; rw [(hR.isScalar_iff b).mpr h'] at h; simp at h
     rw [box_zero hR, Nat.shiftRight_eq_div_pow, eq_comm, Nat.div_eq_of_lt]
     have := eight_maxBytes_le
-    exact Nat.lt_of_lt_of_le ha (Nat.pow_le_pow_right (by decide) (by omega))
+    exact Nat.lt_of_lt_of_le ha (Nat.pow_le_pow_right (by decide) (by lia))
   · next h =>
     have hs : R.isScalar b = true := by simpa using h
     obtain ⟨va, -, -⟩ := toBigNat_spec hR a ha
@@ -835,14 +803,14 @@ public theorem natGcd_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b
 public theorem log2_lt_64 (x : Nat) (hx : x < 2 ^ 64) : Nat.log2 x < 64 := by
   rcases Nat.eq_zero_or_pos x with h | h
   · subst h; simp [Nat.log2_zero]
-  · exact (Nat.log2_lt (by omega)).mpr hx
+  · exact (Nat.log2_lt (by lia)).mpr hx
 
 public theorem log2USize_toNat (n : USize) : (log2USize n).toNat = Nat.log2 n.toNat := by
   unfold log2USize
   have h1 := log2_lt_64 n.toNat (Nat.lt_of_lt_of_le n.toNat_lt_size USize.size_le)
   have h2 : (64 : Nat) ≤ 2 ^ System.Platform.numBits := by
     rcases System.Platform.numBits_eq with h | h <;> simp [h]
-  rw [UInt64.toNat_toUSize, UInt64.toNat_log2', USize.toNat_toUInt64, Nat.mod_eq_of_lt (by omega)]
+  rw [UInt64.toNat_toUSize, UInt64.toNat_log2', USize.toNat_toUInt64, Nat.mod_eq_of_lt (by lia)]
 
 public theorem natLog2_spec (hR : R.Lawful) (a : Nat) (ha : a < bigCap) :
     R.natLog2 a = Nat.log2 a := by
@@ -854,9 +822,35 @@ public theorem natLog2_spec (hR : R.Lawful) (a : Nat) (ha : a < bigCap) :
       (Nat.lt_of_lt_of_le (R.unbox a).toNat_lt_size USize.size_le)
     have hm : 64 ≤ maxSmallNat.toNat := by
       rw [maxSmallNat_toNat]; rcases System.Platform.numBits_eq with h | h <;> simp [h]
-    rw [hR.box_eq _ (by rw [log2USize_toNat]; omega), log2USize_toNat, hu]
+    rw [hR.box_eq _ (by rw [log2USize_toNat]; lia), log2USize_toNat, hu]
   · obtain ⟨va, na, -⟩ := toBigNat_spec hR a ha
     rw [log2_spec _ na, va]
+
+public theorem size_sqrtBig (a : BigNat) : (sqrtBig a).get.bytes.size % 8 = 0 := by
+  unfold sqrtBig
+  split
+  · exact BigNat.size_ofUInt64 _
+  split
+  · exact BigNat.size_ofUInt64 _
+  · simp only [Res.bind_get, Res.pure_get]; exact size_shiftRight _ _
+
+/-- `natSqrt` computes `Nat.sqrt`. -/
+public theorem natSqrt_spec (hR : R.Lawful) (a : Nat) (ha : a < bigCap) :
+    R.natSqrt a = Nat.sqrt a := by
+  unfold natSqrt
+  split
+  · next h =>
+    have hu := unbox_toNat' hR a h
+    have hs := (hR.isScalar_iff a).mp h
+    have hlt := (R.unbox a).toNat_lt_size
+    have hle : Nat.sqrt a ≤ a := Nat.le_trans (Nat.le_mul_self _) (Nat.sqrt_le a)
+    have hw : (isqrtWord (R.unbox a).toUInt64).toUSize.toNat = Nat.sqrt a := by
+      rw [UInt64.toNat_toUSize, isqrtWord_spec, USize.toNat_toUInt64, hu,
+        Nat.mod_eq_of_lt (by rw [← USize.size_eq_two_pow]; lia)]
+    rw [hR.box_eq _ (by rw [hw]; lia), hw]
+  · obtain ⟨va, na, -⟩ := toBigNat_spec hR a ha
+    obtain ⟨v, n⟩ := sqrtBig_spec _ na (sqrtBig_ok _ na)
+    rw [ofBigNat_spec hR _ n (size_sqrtBig _), v, va]
 
 /-! ## Construction -/
 
@@ -881,13 +875,68 @@ public theorem uint64ToNat_spec (hR : R.Lawful) (n : UInt64) : R.uint64ToNat n =
     have ht : n.toUSize.toNat = n.toNat := by
       rw [UInt64.toNat_toUSize, Nat.mod_eq_of_lt (by
         have : USize.size = 2 ^ System.Platform.numBits := rfl
-        omega)]
-    rw [hR.box_eq _ (by omega), ht]
+        lia)]
+    rw [hR.box_eq _ (by lia), ht]
   · next h =>
     obtain ⟨v, nm⟩ := val_ofUInt64 n
     have h' : ¬ n.toNat ≤ maxSmallNat.toNat := fun h' =>
       h (UInt64.le_iff_toNat_le.mpr (by rw [USize.toNat_toUInt64]; exact h'))
-    rw [hR.ofBig_eq _ nm (BigNat.size_ofUInt64 _) (by omega), v]
+    rw [hR.ofBig_eq _ nm (BigNat.size_ofUInt64 _) (by lia), v]
+
+/-- `(a1 * 2^64 + a0) / d`, digit by digit. -/
+public theorem div21_eq (a1 a0 d : Nat) (hd : 0 < d) :
+    (a1 * 2 ^ 64 + a0) / d = a1 / d * 2 ^ 64 + (a1 % d * 2 ^ 64 + a0) / d := by
+  have e : a1 * 2 ^ 64 + a0 = (a1 % d * 2 ^ 64 + a0) + (a1 / d * 2 ^ 64) * d := by
+    have := Nat.mod_add_div' a1 d
+    rw [Nat.mul_right_comm]
+    conv => lhs; rw [← this]
+    rw [Nat.add_mul]; lia
+  rw [e, Nat.add_mul_div_right _ _ hd, Nat.add_comm]
+
+public theorem natDiv_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b < bigCap)
+    (hok : b ≠ 0 → (divMod (R.toBigNat a) (R.toBigNat b)).ok) : R.natDiv a b = a / b := by
+  unfold natDiv
+  split
+  · next h => rw [(isZero_iff hR b).mp h, box_zero hR, Nat.div_zero]
+  · next h =>
+    have hb0 : b ≠ 0 := fun h' => h ((isZero_iff hR b).mpr h')
+    obtain ⟨va, na, sa⟩ := toBigNat_spec hR a ha
+    obtain ⟨vb, nb, -⟩ := toBigNat_spec hR b hb
+    dsimp only
+    split
+    · next h1 =>
+      simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h1
+      have hnb : (R.toBigNat b).n ≤ 1 := (usize_le_one _).mp (by rw [h1.1]; exact USize.le_refl _)
+      have hd : (low64 (R.toBigNat b)).toNat = b := by rw [val_of_n_le_one _ hnb, vb]
+      have hav := val21_getOr0 (R.toBigNat a) (n_le_two _ h1.2)
+      rw [va] at hav
+      unfold val21 at hav
+      have hl : low64 (R.toBigNat a) = getOr0 (R.toBigNat a) 0 := rfl
+      rw [hl]
+      generalize low64 (R.toBigNat b) = d at hd ⊢
+      generalize getOr0 (R.toBigNat a) 1 = a1 at hav ⊢
+      generalize getOr0 (R.toBigNat a) 0 = a0 at hav ⊢
+      have hd0 : 0 < d.toNat := by lia
+      have hm : (a1 % d).toNat < d.toNat := by rw [UInt64.toNat_mod]; exact Nat.mod_lt _ hd0
+      have hq0 := UInt64.toNat_divWide (lo := a0) hm
+      have hq1 : (a1 / d).toNat = a1.toNat / d.toNat := UInt64.toNat_div _ _
+      have key : a / b = (a1 / d).toNat * 2 ^ 64 + (UInt64.divWide (a1 % d) a0 d).toNat := by
+        rw [hq0, hq1, UInt64.toNat_mod, ← hd, ← hav, div21_eq _ _ _ hd0]
+      split
+      · next hq =>
+        have : (a1 / d).toNat = 0 := by rw [beq_iff_eq] at hq; rw [hq]; rfl
+        rw [uint64ToNat_spec hR, key, this, Nat.zero_mul, Nat.zero_add]
+      · next hq =>
+        have hq' : (a1 / d).toNat ≠ 0 := fun e => hq (by
+          rw [beq_iff_eq]; exact UInt64.toNat_inj.mp (by rw [e]; rfl))
+        obtain ⟨v, nm⟩ := val_ofWords2 (UInt64.divWide (a1 % d) a0 d) (a1 / d)
+        have := maxSmallNat_lt_size
+        rw [hR.ofBig_eq _ nm (by unfold ofWords2; exact BigNat.size_normalize _) (by
+          rw [v]; have : 2 ^ 64 ≤ (a1 / d).toNat * 2 ^ 64 := Nat.le_mul_of_pos_left _ (by lia)
+          lia), v, key, Nat.add_comm]
+    · have hok' := div_ok_of_divMod_ok _ _ na nb (hok hb0)
+      obtain ⟨v, n⟩ := div_spec _ _ na nb hok'
+      rw [ofBigNat_spec hR _ n (size_div _ _ na nb sa hok'), v, va, vb]
 
 public theorem natToDecimal_spec (hR : R.Lawful) (n : Nat) (hn : n < bigCap)
     (hok : (toDecimal (R.toBigNat n)).ok) : (R.natToDecimal n).toList = Nat.toDigits 10 n := by
@@ -981,9 +1030,9 @@ public theorem scalarToInt64_toInt (hR : R.Lawful) (i : Int)
   · rw [hB] at hvn h1 h2
     simp only [h, BEq.rfl, Bool.true_or, ↓reduceIte, Int32.toInt_toInt64,
       uint32_toInt32_toInt_cond]
-    split <;> omega
+    split <;> lia
   · rw [hB] at hvn h1 h2
-    have hv31 : v < 0x80000000 := UInt32.lt_iff_toNat_lt.mpr (by simp; omega)
+    have hv31 : v < 0x80000000 := UInt32.lt_iff_toNat_lt.mpr (by simp; lia)
     have h64 : (System.Platform.numBits == 64) = false := by simp [h]
     simp only [h64, Bool.false_or, uint32_bit30 v hv31, decide_eq_true_eq]
     split
@@ -991,14 +1040,14 @@ public theorem scalarToInt64_toInt (hR : R.Lawful) (i : Int)
       have := UInt32.lt_iff_toNat_lt.mp hlt
       simp only [Int32.toInt_toInt64, uint32_toInt32_toInt_cond]
       simp at this
-      split <;> omega
+      split <;> lia
     · next hlt =>
       have := UInt32.lt_iff_toNat_lt.mp hv31
       have h3 : ¬ v.toNat < 2 ^ 30 := fun h' => hlt (UInt32.lt_iff_toNat_lt.mpr (by simpa using h'))
       simp only [Int32.toInt_toInt64, uint32_toInt32_toInt_cond, uint32_or_bit31 v hv31,
         UInt32.toNat_add]
       simp at this ⊢
-      split <;> omega
+      split <;> lia
 
 public theorem isNegBig_eq (b : ByteArray) (h : b.size < USize.size) :
     isNegBig b = decide (b.size % 8 = 1) := by
@@ -1011,7 +1060,7 @@ public theorem isNegBig_eq (b : ByteArray) (h : b.size < USize.size) :
   rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_eq, ← USize.toNat_inj, ht, USize.toNat_one]
 
 public theorem size_lt_usize (m : BigNat) : m.bytes.size < USize.size := by
-  have := m.size_le; have := maxBytes_lt; have := one_le_maxBytes; omega
+  have := m.size_le; have := maxBytes_lt; have := one_le_maxBytes; lia
 
 /--
 `toBigInt` gives a `BigInt` of the value of an `Int`, with a normalized magnitude and a sign that
@@ -1036,16 +1085,16 @@ public theorem toBigInt_spec (hR : R.Lawful) (i : Int) (hi : i.natAbs < bigCap) 
       simp only [UInt64.toNat_zero] at hs
       refine ⟨?_, n, ?_⟩
       · simp only [BigInt.val, ↓reduceIte, v, hs]
-        split at hc <;> omega
-      · simp; omega
+        split at hc <;> lia
+      · simp; lia
     · next hneg =>
       have hneg' : ¬ (R.scalarToInt64 i).toInt < 0 := by
         intro h'; apply hneg; apply Int64.lt_iff_toInt_lt.mpr; rwa [Int64.toInt_zero]
       obtain ⟨v, n⟩ := val_ofUInt64 (R.scalarToInt64 i).toUInt64
       refine ⟨?_, n, ?_⟩
       · simp only [BigInt.val, Bool.false_eq_true, ↓reduceIte, v]
-        split at hc <;> omega
-      · simp; omega
+        split at hc <;> lia
+      · simp; lia
   · next h =>
     have hns : ¬(-(smallIntBound.toNat : Int) ≤ i ∧ i < smallIntBound.toNat) :=
       fun h' => h ((hR.isScalarInt_iff i).mpr h')
@@ -1055,7 +1104,7 @@ public theorem toBigInt_spec (hR : R.Lawful) (i : Int) (hi : i.natAbs < bigCap) 
         decide_eq_true_eq, s]
     refine ⟨?_, n, hneg⟩
     simp only [BigInt.val, hneg, v, decide_eq_true_eq]
-    split <;> omega
+    split <;> lia
 
 /-- `ofIntBytes` applied to bytes that agree with a normalized `BigNat` on its digits. -/
 public theorem ofIntBytes_congr (hR : R.Lawful) (m : BigNat) (hm : m.IsNorm) (b : ByteArray)
@@ -1066,16 +1115,16 @@ public theorem ofIntBytes_congr (hR : R.Lawful) (m : BigNat) (hm : m.IsNorm) (b 
     R.ofIntBytes b = if neg then -(m.val : Int) else m.val := by
   have hn := m.n_le
   have hm8 := maxBytes_mod_eight
-  have hs1 : b.size % 8 ≤ 1 := by cases neg <;> simp at hsize <;> omega
-  have hs2 : b.size ≤ maxBytes + 1 := by cases neg <;> simp at hsize <;> omega
+  have hs1 : b.size % 8 ≤ 1 := by cases neg <;> simp at hsize <;> lia
+  have hs2 : b.size ≤ maxBytes + 1 := by cases neg <;> simp at hsize <;> lia
   let M : BigNat := ⟨b, hs1, hs2⟩
   have hMn : M.n = m.n := by
     show b.size / 8 = m.n
-    cases neg <;> simp at hsize <;> omega
+    cases neg <;> simp at hsize <;> lia
   have hMb : ∀ i, i < M.n * 8 → M.bytes[i]! = m.bytes[i]! := by rw [hMn]; exact hb
   have hv : M.val = m.val := BigNat.val_congr M m hMn hMb
-  have hN : M.IsNorm := BigNat.isNorm_congr m M hMn.symm (fun i hi => (hMb i (by omega)).symm) hm
-  have hs : (b.size % 8 = 1) ↔ neg = true := by cases neg <;> simp at hsize ⊢ <;> omega
+  have hN : M.IsNorm := BigNat.isNorm_congr m M hMn.symm (fun i hi => (hMb i (by lia)).symm) hm
+  have hs : (b.size % 8 = 1) ↔ neg = true := by cases neg <;> simp at hsize ⊢ <;> lia
   have := hR.ofIntBytes_eq M hN (fun h => hlast (hs.mp h)) (by
     simp only [M, hv]; cases neg <;> simp at hs hrange ⊢ <;> simp [hs, hrange])
   change R.ofIntBytes M.bytes = _
@@ -1089,17 +1138,17 @@ public theorem ofIntMag_spec (hR : R.Lawful) (neg : Bool) (m : BigNat) (hm : m.I
   have hl := low64_spec m
   have hu := m.usize_toNat
   have hB : 2 ^ 30 ≤ smallIntBound.toNat ∧ smallIntBound.toNat ≤ 2 ^ 31 := by
-    rcases smallIntBound_cases with ⟨_, h⟩ | ⟨_, h⟩ <;> omega
+    rcases smallIntBound_cases with ⟨_, h⟩ | ⟨_, h⟩ <;> lia
   have hsmall : m.n ≤ 1 → (low64 m).toNat = m.val := fun h => by
     rw [hl, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le m.val_lt
-      (Nat.pow_le_pow_right (by decide) (by omega)))]
+      (Nat.pow_le_pow_right (by decide) (by lia)))]
   have hbig : 2 ≤ m.n → 2 ^ 64 ≤ m.val := fun h => Nat.le_trans
-    (Nat.pow_le_pow_right (by decide) (by omega)) (m.pow_le_val hm (by omega))
+    (Nat.pow_le_pow_right (by decide) (by lia)) (m.pow_le_val hm (by lia))
   have hmn : m.n * 8 ≤ m.bytes.size := m.n_mul_eight_le
   have hmn' : m.bytes.size ≤ m.n * 8 + 1 := m.size_le_n_mul_eight
   -- the magnitude without a sign byte
   have hsh : (m.usize <<< 3).toNat = m.n * 8 := by
-    rw [BigNat.shiftLeft_toNat _ (by have := m.n_le; have := maxBytes_lt; omega), hu]
+    rw [BigNat.shiftLeft_toNat _ (by have := m.n_le; have := maxBytes_lt; lia), hu]
   have h7 : (m.bytes.usize &&& 7 == 0) = decide (m.bytes.size % 8 = 0) := by
     have h7 : (7 : USize).toNat = 2 ^ 3 - 1 := by
       rcases System.Platform.numBits_eq with h | h <;> simp [USize.toNat_ofNat, h]
@@ -1113,10 +1162,10 @@ public theorem ofIntMag_spec (hR : R.Lawful) (neg : Bool) (m : BigNat) (hm : m.I
     intro b1 hb1
     rw [h7] at hb1
     split at hb1
-    · next h => subst hb1; simp at h; exact ⟨by omega, fun _ _ => rfl⟩
+    · next h => subst hb1; simp at h; exact ⟨by lia, fun _ _ => rfl⟩
     · subst hb1
       rw [hsh]
-      exact ⟨by rw [BigNat.size_shrink]; omega, fun i hi => BigNat.getElem!_shrink _ _ _ hi⟩
+      exact ⟨by rw [BigNat.size_shrink]; lia, fun i hi => BigNat.getElem!_shrink _ _ _ hi⟩
   unfold ofIntMag
   dsimp only
   generalize hb1e : (if m.bytes.usize &&& 7 == 0 then m.bytes
@@ -1127,45 +1176,45 @@ public theorem ofIntMag_spec (hR : R.Lawful) (neg : Bool) (m : BigNat) (hm : m.I
     split
     · next h =>
       simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-      have hn1 : m.n ≤ 1 := by have := (one_le_toNat_iff _).mp h.1; omega
+      have hn1 : m.n ≤ 1 := by have := (one_le_toNat_iff _).mp h.1; lia
       have hlt := UInt64.lt_iff_toNat_lt.mp h.2
       rw [hsmall hn1] at hlt
       have hc := uint64_toInt64_toInt_cond (low64 m)
       rw [hsmall hn1] at hc
-      rw [hR.ofSmallInt64_eq _ (by split at hc <;> omega) (by split at hc <;> omega)]
-      split at hc <;> omega
+      rw [hR.ofSmallInt64_eq _ (by split at hc <;> lia) (by split at hc <;> lia)]
+      split at hc <;> lia
     · next h =>
       simp only [Bool.and_eq_true, decide_eq_true_eq, not_and] at h
       refine ofIntBytes_congr hR m hm b1 false (by simp [hb1s]) hb1b (by simp) ?_
       simp only [Bool.false_eq_true, ↓reduceIte]
       by_cases hn1 : m.n ≤ 1
-      · have := mt UInt64.lt_iff_toNat_lt.mpr (h ((one_le_toNat_iff _).mpr (by omega)))
-        rw [hsmall hn1] at this; omega
-      · have := hbig (by omega); omega
+      · have := mt UInt64.lt_iff_toNat_lt.mpr (h ((one_le_toNat_iff _).mpr (by lia)))
+        rw [hsmall hn1] at this; lia
+      · have := hbig (by lia); lia
   · simp only [↓reduceIte]
     split
     · next h =>
       simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-      have hn1 : m.n ≤ 1 := by have := (one_le_toNat_iff _).mp h.1; omega
+      have hn1 : m.n ≤ 1 := by have := (one_le_toNat_iff _).mp h.1; lia
       have hle := UInt64.le_iff_toNat_le.mp h.2
       rw [hsmall hn1] at hle
       have hc := uint64_toInt64_toInt_cond (0 - low64 m)
       have hs := UInt64.toNat_sub 0 (low64 m)
       simp only [UInt64.toNat_zero] at hs
       rw [hs, hsmall hn1] at hc
-      rw [hR.ofSmallInt64_eq _ (by split at hc <;> omega) (by split at hc <;> omega)]
-      split at hc <;> omega
+      rw [hR.ofSmallInt64_eq _ (by split at hc <;> lia) (by split at hc <;> lia)]
+      split at hc <;> lia
     · next h =>
       simp only [Bool.and_eq_true, decide_eq_true_eq, not_and] at h
       refine ofIntBytes_congr hR m hm (b1.push 1) true (by simp [ByteArray.size_push, hb1s])
-        (fun i hi => by rw [ByteArray.getElem!_push_lt _ _ _ (by omega)]; exact hb1b i hi)
+        (fun i hi => by rw [ByteArray.getElem!_push_lt _ _ _ (by lia)]; exact hb1b i hi)
         (fun _ => by
           simp only [ByteArray.size_push, Nat.add_sub_cancel, ByteArray.getElem!_push_eq]) ?_
       simp only [↓reduceIte]
       by_cases hn1 : m.n ≤ 1
-      · have := mt UInt64.le_iff_toNat_le.mpr (h ((one_le_toNat_iff _).mpr (by omega)))
-        rw [hsmall hn1] at this; omega
-      · have := hbig (by omega); omega
+      · have := mt UInt64.le_iff_toNat_le.mpr (h ((one_le_toNat_iff _).mpr (by lia)))
+        rw [hsmall hn1] at this; lia
+      · have := hbig (by lia); lia
 
 public theorem ofBigInt_spec (hR : R.Lawful) (x : BigInt) (hx : x.mag.IsNorm) :
     R.ofBigInt x = x.val := by
@@ -1199,17 +1248,17 @@ public theorem intBinop_spec (hR : R.Lawful) (f : BigInt → BigInt → Res BigI
 public theorem intAdd_spec (hR : R.Lawful) (a b : Int) (ha : a.natAbs < bigCap)
     (hb : b.natAbs < bigCap) (hok : (BigInt.add (R.toBigInt a) (R.toBigInt b)).ok) :
     R.intBinop BigInt.add a b = a + b :=
-  intBinop_spec hR _ _ BigInt.val_add a b ha hb hok
+  intBinop_spec hR _ _ BigInt.add_spec a b ha hb hok
 
 public theorem intSub_spec (hR : R.Lawful) (a b : Int) (ha : a.natAbs < bigCap)
     (hb : b.natAbs < bigCap) (hok : (BigInt.sub (R.toBigInt a) (R.toBigInt b)).ok) :
     R.intBinop BigInt.sub a b = a - b :=
-  intBinop_spec hR _ _ BigInt.val_sub a b ha hb hok
+  intBinop_spec hR _ _ BigInt.sub_spec a b ha hb hok
 
 public theorem intMul_spec (hR : R.Lawful) (a b : Int) (ha : a.natAbs < bigCap)
     (hb : b.natAbs < bigCap) (hok : (BigInt.mul (R.toBigInt a) (R.toBigInt b)).ok) :
     R.intBinop BigInt.mul a b = a * b :=
-  intBinop_spec hR _ _ BigInt.val_mul a b ha hb hok
+  intBinop_spec hR _ _ BigInt.mul_spec a b ha hb hok
 
 public theorem intDiv_spec (hR : R.Lawful) (a b : Int) (ha : a.natAbs < bigCap)
     (hb : b.natAbs < bigCap) (hok : (BigInt.tdiv (R.toBigInt a) (R.toBigInt b)).ok) :
@@ -1278,8 +1327,8 @@ public theorem intNonneg_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap)
   dsimp only
   rw [s]
   by_cases h : a < 0
-  · simp only [h, decide_true, Bool.not_true, Bool.false_eq, decide_eq_false_iff_not]; omega
-  · simp only [h, decide_false, Bool.not_false, Bool.true_eq, decide_eq_true_eq]; omega
+  · simp only [h, decide_true, Bool.not_true, Bool.false_eq, decide_eq_false_iff_not]; lia
+  · simp only [h, decide_false, Bool.not_false, Bool.true_eq, decide_eq_true_eq]; lia
 
 /--
 `intToNat` converts a non-negative big `Int`; `lean_int_to_nat` calls it only for those.
@@ -1291,10 +1340,10 @@ public theorem intToNat_spec (hR : R.Lawful) (a : Int) (h0 : 0 ≤ a)
   obtain ⟨v, n, s⟩ := hR.intToBig_spec a hns ha
   have hs : (R.intToBig a).bytes.size % 8 = 0 := by
     have := (R.intToBig a).size_mod
-    have : ¬ (R.intToBig a).bytes.size % 8 = 1 := fun h' => by have := s.mp h'; omega
-    omega
+    have : ¬ (R.intToBig a).bytes.size % 8 = 1 := fun h' => by have := s.mp h'; lia
+    lia
   rw [intToNat, ofBigNat_spec hR _ n hs, v]
-  omega
+  lia
 
 /-! ## `Int` construction -/
 
@@ -1316,14 +1365,14 @@ public theorem int64ToInt_spec (hR : R.Lawful) (n : Int64) : R.int64ToInt n = n.
     simp only [UInt64.toNat_zero] at hs
     rw [ofIntMag_spec hR _ _ nm, v, hs]
     simp only [↓reduceIte]
-    split at hc <;> omega
+    split at hc <;> lia
   · next hneg =>
     have hneg' : ¬ n.toInt < 0 := by
       intro h'; apply hneg; apply Int64.lt_iff_toInt_lt.mpr; rwa [Int64.toInt_zero]
     obtain ⟨v, nm⟩ := val_ofUInt64 n.toUInt64
     rw [ofIntMag_spec hR _ _ nm, v]
     simp only [Bool.false_eq_true, ↓reduceIte]
-    split at hc <;> omega
+    split at hc <;> lia
 
 public theorem size_mulAddSmall (a : BigNat) (m k : UInt64) :
     (mulAddSmall a m k).get.bytes.size % 8 = 0 := by
@@ -1372,9 +1421,9 @@ public theorem allDigits_of_digitsFrom (b : ByteArray) (i : Nat) (h : digitsFrom
     cases k with
     | zero => rw [Nat.add_zero, getElem!_pos b i hi]; simpa only [Bool.and_eq_true] using hd
     | succ k =>
-      have := ih h3 k (by omega)
+      have := ih h3 k (by lia)
       rwa [Nat.add_assoc, Nat.add_comm 1 k] at this
-  | case2 i hi => intro k hk; omega
+  | case2 i hi => intro k hk; lia
 
 /--
 `natOfDecimal` parses a non-empty string of decimal digits; it aborts on other strings.
@@ -1383,7 +1432,7 @@ public theorem natOfDecimal_spec (hR : R.Lawful) (s : String)
     (h : 0 < s.toUTF8.size ∧ digitsFrom s.toUTF8 0 = true)
     (hok : (ofDigitsDC s.toUTF8 0 s.toUTF8.size).ok) :
     R.natOfDecimal s = decRange s.toUTF8 0 s.toUTF8.size := by
-  obtain ⟨v, n⟩ := ofDigitsDC_spec s.toUTF8 0 s.toUTF8.size (by omega)
+  obtain ⟨v, n⟩ := ofDigitsDC_spec s.toUTF8 0 s.toUTF8.size (by lia)
     (by simpa using allDigits_of_digitsFrom _ _ h.2) hok
   unfold natOfDecimal
   dsimp only
@@ -1405,7 +1454,7 @@ public theorem intOfDecimal_spec (hR : R.Lawful) (s : String) (neg : Bool)
     R.intOfDecimal s =
       let d := decRange s.toUTF8 (if neg then 1 else 0) (s.toUTF8.size - if neg then 1 else 0)
       if neg then -(d : Int) else d := by
-  obtain ⟨v, n⟩ := ofDigitsDC_spec s.toUTF8 _ _ (by omega) (allDigits_of_digitsFrom _ _ h.2) hok
+  obtain ⟨v, n⟩ := ofDigitsDC_spec s.toUTF8 _ _ (by lia) (allDigits_of_digitsFrom _ _ h.2) hok
   unfold intOfDecimal
   dsimp only
   rw [← hneg]
@@ -1426,7 +1475,7 @@ public theorem low64Int_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap) 
   dsimp only
   have := BigInt.low64_spec ⟨n, m⟩
   rw [va] at this
-  omega
+  lia
 
 public theorem int8OfInt_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap) :
     R.int8OfInt a = Int8.ofInt a := by
@@ -1436,7 +1485,7 @@ public theorem int8OfInt_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap)
   rw [Int8.toBitVec_ofInt, BitVec.toNat_ofInt, int8OfInt, UInt8.toBitVec_toInt8]
   change (R.low64Int a).toUInt8.toNat = _
   rw [UInt64.toNat_toUInt8, hl]
-  omega
+  lia
 
 public theorem int16OfInt_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap) :
     R.int16OfInt a = Int16.ofInt a := by
@@ -1446,7 +1495,7 @@ public theorem int16OfInt_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap
   rw [Int16.toBitVec_ofInt, BitVec.toNat_ofInt, int16OfInt, UInt16.toBitVec_toInt16]
   change (R.low64Int a).toUInt16.toNat = _
   rw [UInt64.toNat_toUInt16, hl]
-  omega
+  lia
 
 public theorem int32OfInt_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap) :
     R.int32OfInt a = Int32.ofInt a := by
@@ -1456,7 +1505,7 @@ public theorem int32OfInt_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap
   rw [Int32.toBitVec_ofInt, BitVec.toNat_ofInt, int32OfInt, UInt32.toBitVec_toInt32]
   change (R.low64Int a).toUInt32.toNat = _
   rw [UInt64.toNat_toUInt32, hl]
-  omega
+  lia
 
 public theorem int64OfInt_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap) :
     R.int64OfInt a = Int64.ofInt a := by
@@ -1476,7 +1525,7 @@ public theorem isizeOfInt_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < bigCap
   rw [ISize.toBitVec_ofInt, BitVec.toNat_ofInt, isizeOfInt]
   change (R.low64Int a).toUSize.toNat = _
   rw [UInt64.toNat_toUSize, hl]
-  rcases System.Platform.numBits_eq with h | h <;> simp only [h] <;> omega
+  rcases System.Platform.numBits_eq with h | h <;> simp only [h] <;> lia
 
 /-! ## Trailing zeros -/
 
@@ -1486,7 +1535,7 @@ public theorem testBit_lt_trailingZeros (n j : Nat) (hj : j < n.trailingZeros) :
   | _ j ih =>
     cases h : n.testBit j
     · rfl
-    · have := Nat.trailingZeros_eq_of_testBit h (fun k hk => ih k hk (by omega)); omega
+    · have := Nat.trailingZeros_eq_of_testBit h (fun k hk => ih k hk (by lia)); lia
 
 public theorem mod_two_pow_trailingZeros (n : Nat) : n % 2 ^ n.trailingZeros = 0 := by
   apply Nat.eq_of_testBit_eq
@@ -1522,13 +1571,13 @@ public theorem lowbit_nat (w : Nat) (hw : w = 32 ∨ w = 64) (x : Nat) (hx : x <
       rw [Nat.testBit_eq_decide_div_mod_eq] at this
       rw [Nat.shiftRight_eq_div_pow]; simpa using this
     rcases hw with hw | hw <;> subst hw
-    · have e1 : x.trailingZeros % 2 ^ 32 = x.trailingZeros := Nat.mod_eq_of_lt (by omega)
-      have e2 : x.trailingZeros % 32 = x.trailingZeros := Nat.mod_eq_of_lt (by omega)
+    · have e1 : x.trailingZeros % 2 ^ 32 = x.trailingZeros := Nat.mod_eq_of_lt (by lia)
+      have e2 : x.trailingZeros % 32 = x.trailingZeros := Nat.mod_eq_of_lt (by lia)
       have e3 : x % 2 ^ 32 = x := Nat.mod_eq_of_lt hx
       have e4 : 2 ^ x.trailingZeros % 2 ^ 32 = 2 ^ x.trailingZeros :=
         Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) hk)
       have := lowbit_u32 (UInt32.ofNat x) (UInt32.ofNat x.trailingZeros)
-        (UInt32.lt_iff_toNat_lt.mpr (by simp; omega))
+        (UInt32.lt_iff_toNat_lt.mpr (by simp; lia))
         (UInt32.toNat_inj.mp (by
           simp only [UInt32.toNat_shiftLeft, UInt32.toNat_shiftRight, UInt32.toNat_ofNat', e1,
             e2, e3, hd]))
@@ -1540,13 +1589,13 @@ public theorem lowbit_nat (w : Nat) (hw : w = 32 ∨ w = 64) (x : Nat) (hx : x <
         UInt32.toNat_shiftLeft, UInt32.toNat_one, e1, e2, e3, Nat.add_zero, Nat.shiftLeft_eq,
         Nat.one_mul, e4] at this
       exact this
-    · have e1 : x.trailingZeros % 2 ^ 64 = x.trailingZeros := Nat.mod_eq_of_lt (by omega)
-      have e2 : x.trailingZeros % 64 = x.trailingZeros := Nat.mod_eq_of_lt (by omega)
+    · have e1 : x.trailingZeros % 2 ^ 64 = x.trailingZeros := Nat.mod_eq_of_lt (by lia)
+      have e2 : x.trailingZeros % 64 = x.trailingZeros := Nat.mod_eq_of_lt (by lia)
       have e3 : x % 2 ^ 64 = x := Nat.mod_eq_of_lt hx
       have e4 : 2 ^ x.trailingZeros % 2 ^ 64 = 2 ^ x.trailingZeros :=
         Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) hk)
       have := lowbit_u64 (UInt64.ofNat x) (UInt64.ofNat x.trailingZeros)
-        (UInt64.lt_iff_toNat_lt.mpr (by simp; omega))
+        (UInt64.lt_iff_toNat_lt.mpr (by simp; lia))
         (UInt64.toNat_inj.mp (by
           simp only [UInt64.toNat_shiftLeft, UInt64.toNat_shiftRight, UInt64.toNat_ofNat', e1,
             e2, e3, hd]))
@@ -1574,7 +1623,7 @@ public theorem trailingZerosUSize_toNat (n : USize) :
 public theorem trailingZeros_lt_64_of_lt (x : Nat) (hx : x < 2 ^ 64) : x.trailingZeros < 64 := by
   rcases Nat.eq_zero_or_pos x with h | h
   · subst h; simp
-  · exact Nat.trailingZeros_lt_of_lt_two_pow (by omega) hx
+  · exact Nat.trailingZeros_lt_of_lt_two_pow (by lia) hx
 
 public theorem sixtyfour_le_maxSmallNat : 64 ≤ maxSmallNat.toNat := by
   rw [maxSmallNat_toNat]; rcases System.Platform.numBits_eq with h | h <;> simp [h]
@@ -1593,12 +1642,12 @@ public theorem natTrailingZeros_spec (hR : R.Lawful) (a : Nat) (ha : a < bigCap)
     have h64 := trailingZeros_lt_64_of_lt (R.unbox a).toNat
       (Nat.lt_of_lt_of_le (R.unbox a).toNat_lt_size USize.size_le)
     have := sixtyfour_le_maxSmallNat
-    rw [hR.box_eq _ (by rw [trailingZerosUSize_toNat]; omega), trailingZerosUSize_toNat, hu]
+    rw [hR.box_eq _ (by rw [trailingZerosUSize_toNat]; lia), trailingZerosUSize_toNat, hu]
   · next h =>
     have hb : maxSmallNat.toNat < a := by
-      have := mt (hR.isScalar_iff a).mpr h; omega
+      have := mt (hR.isScalar_iff a).mpr h; lia
     obtain ⟨va, -, -⟩ := toBigNat_spec hR a ha
-    rw [trailingZeros_toNat' _ (by omega), va]
+    rw [trailingZeros_toNat' _ (by lia), va]
 
 public theorem neg_lowbit_u64 (v : UInt64) :
     ((0 : UInt64) - v) &&& (0 - (0 - v)) = v &&& (0 - v) := by
@@ -1621,20 +1670,20 @@ public theorem intTrailingZeros_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < 
       · refine ⟨0 - v, ?_, (neg_lowbit_u64 v).symm⟩
         have hs := UInt64.toNat_sub 0 v
         simp only [UInt64.toNat_zero] at hs
-        rw [hs]; split at hc <;> omega
-      · exact ⟨v, by split at hc <;> omega, rfl⟩
+        rw [hs]; split at hc <;> lia
+      · exact ⟨v, by split at hc <;> lia, rfl⟩
     obtain ⟨w, hw1, hw2⟩ := hw
     have hl : (v &&& (0 - v)).toNat = if a.natAbs = 0 then 0 else 2 ^ a.natAbs.trailingZeros := by
       rw [hw2, UInt64.toNat_and, UInt64.toNat_sub, UInt64.toNat_zero, Nat.add_zero, ← hw1]
       exact lowbit_nat 64 (Or.inr rfl) _ w.toNat_lt
     have hlog : ((v &&& (0 - v)).log2).toNat = a.natAbs.trailingZeros := by
       rw [UInt64.toNat_log2', hl, log2_lowbit]
-    have h64 := trailingZeros_lt_64_of_lt a.natAbs (by omega)
+    have h64 := trailingZeros_lt_64_of_lt a.natAbs (by lia)
     have ht : ((v &&& (0 - v)).log2).toUSize.toNat = a.natAbs.trailingZeros := by
       rw [UInt64.toNat_toUSize, hlog, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le h64 (by
         rcases System.Platform.numBits_eq with h | h <;> simp [h]))]
     have := sixtyfour_le_maxSmallNat
-    rw [hR.box_eq _ (by rw [ht]; omega), ht]
+    rw [hR.box_eq _ (by rw [ht]; lia), ht]
   · next h =>
     have hns : ¬(-(smallIntBound.toNat : Int) ≤ a ∧ a < smallIntBound.toNat) :=
       fun h' => h ((hR.isScalarInt_iff a).mpr h')
@@ -1643,8 +1692,8 @@ public theorem intTrailingZeros_spec (hR : R.Lawful) (a : Int) (ha : a.natAbs < 
     generalize R.toBigInt a = A at *
     obtain ⟨n, m⟩ := A
     dsimp only
-    have hm : m.val = a.natAbs := by simp only [BigInt.val] at va; split at va <;> omega
-    rw [trailingZeros_toNat' _ (by omega), hm]
+    have hm : m.val = a.natAbs := by simp only [BigInt.val] at va; split at va <;> lia
+    rw [trailingZeros_toNat' _ (by lia), hm]
 
 /-! ## Sizes in bytes -/
 
@@ -1667,18 +1716,18 @@ public theorem natSizeInBytes_spec (hR : R.Lawful) (a : Nat) (ha : a < bigCap) :
     generalize R.toBigNat a = m at *
     have hmn := m.n_mul_eight_le
     have hmn' := m.size_le_n_mul_eight
-    have hsize : m.bytes.size = 8 * m.n := by omega
+    have hsize : m.bytes.size = 8 * m.n := by lia
     rw [BigNat.bytes_usize_toNat, hsize]
     have hn : 0 < m.n := by
       rcases Nat.eq_zero_or_pos m.n with h0 | h0
-      · rw [BigNat.val, h0] at va; simp [BigNat.valUpTo] at va; omega
+      · rw [BigNat.val, h0] at va; simp [BigNat.valUpTo] at va; lia
       · exact h0
     have h1 := m.pow_le_val na hn
     have h2 := m.val_lt
     rw [va] at h1 h2
-    have h3 := (Nat.le_log2 (by omega)).mpr h1
-    have h4 := (Nat.log2_lt (by omega)).mpr h2
-    omega
+    have h3 := (Nat.le_log2 (by lia)).mpr h1
+    have h4 := (Nat.log2_lt (by lia)).mpr h2
+    lia
 
 /-! ## Powers -/
 
@@ -1695,9 +1744,9 @@ public theorem eq_two_pow_of_trailingZeros (m : BigNat) (hm : m.IsNorm) (hu : m.
     (h : trailingZeros m = log2 m) : m.val = 2 ^ Nat.log2 m.val := by
   have hn : 0 < m.n := by
     have : m.usize.toNat ≠ 0 := fun h' => hu (USize.toNat_inj.mp (by simpa using h'))
-    rw [m.usize_toNat] at this; omega
+    rw [m.usize_toNat] at this; lia
   have hv : m.val ≠ 0 := by
-    have := m.pow_le_val hm hn; have := Nat.two_pow_pos (64 * (m.n - 1)); omega
+    have := m.pow_le_val hm hn; have := Nat.two_pow_pos (64 * (m.n - 1)); lia
   have ht := trailingZeros_toNat' m hv
   rw [h, log2_spec m hm] at ht
   have hmod := mod_two_pow_trailingZeros m.val
@@ -1710,9 +1759,51 @@ public theorem eq_two_pow_of_trailingZeros (m : BigNat) (hm : m.IsNorm) (hu : m.
     have : m.val / 2 ^ Nat.log2 m.val < 2 := by
       rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), Nat.mul_comm, ← Nat.pow_succ]; exact h2
     have : 0 < m.val / 2 ^ Nat.log2 m.val := Nat.div_pos h1 (Nat.two_pow_pos _)
-    omega
+    lia
   rw [hq, Nat.mul_one] at this
   exact this.symm
+
+/-- Shifting one by zero does not run out of memory. -/
+public theorem shiftLeft_one_zero_ok (k : USize) (hk : k.toNat = 0) :
+    (shiftLeft (one ()) k).ok := by
+  obtain ⟨v1, n1⟩ := val_one
+  have s1 : (ofUInt64 1).n ≤ 1 := (ofUInt64 1).n_le_of_val_lt n1 1 (by rw [v1]; decide)
+  have := eight_le_maxBytes
+  have := maxBytes_mod_eight
+  have : 24 ≤ maxBytes := by
+    rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, h]
+  apply shiftLeft_ok
+  rw [hk]
+  simp only [one] at s1 ⊢
+  lia
+
+/-- A power of zero does not run out of memory. -/
+public theorem pow_ok_of_val_zero (x : BigNat) (hx : x.IsNorm) (h0 : x.val = 0) (e : USize) :
+    (pow x e).ok := by
+  have hn : x.n = 0 :=
+    Nat.le_zero.mp (by have := x.n_le_of_val_lt hx 0 (by rw [h0]; decide); lia)
+  apply pow_ok _ _ hx
+  rw [hn, Nat.zero_mul, Nat.zero_add]
+  have : 16 ≤ maxBytes := by
+    rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, h]
+  lia
+
+/-- One is a power of two in the test of `natPow`. -/
+public theorem trailingZeros_eq_log2_of_val_one (x : BigNat) (hx : x.IsNorm) (h1 : x.val = 1) :
+    (x.usize != 0 && trailingZeros x == log2 x) = true := by
+  have hn : x.n = 1 := by
+    have h := x.n_le_of_val_lt hx 1 (by rw [h1]; decide)
+    rcases (by lia : x.n = 0 ∨ x.n = 1) with h | h
+    · rw [BigNat.val, h] at h1; simp [BigNat.valUpTo] at h1
+    · exact h
+  have hu1 : x.usize ≠ 0 := fun h' => by
+    have := x.usize_toNat; rw [h', hn] at this; simp at this
+  have ht := trailingZeros_toNat' x (by lia)
+  have hl := log2_spec x hx
+  rw [h1] at ht hl
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq]
+  refine ⟨hu1, USize.toNat_inj.mp ?_⟩
+  rw [ht, hl]; decide
 
 /--
 `natPow` computes `a ^ b` unless it aborts, which it does exactly if `a ≥ 2` and `b` exceeds
@@ -1734,20 +1825,20 @@ public theorem natPow_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap)
       have hu := hR.unbox_toNat b hb1
       simp only [hs, Bool.not_true, Bool.false_or, decide_eq_true_eq, gt_iff_lt,
         USize.lt_iff_toNat_lt, hu, uintMax_toNat] at h
-      omega
+      lia
     have ha1 : a ≤ 1 := by
       rcases hno with h' | h'
       · exact h'
       · exact absurd ⟨h'.1, h'.2.1⟩ hb
     have hb0 : 0 < b := by
-      have := sixtyfour_le_maxSmallNat; omega
+      have := sixtyfour_le_maxSmallNat; lia
     have hs : (R.isScalar a && decide (R.unbox a ≤ 1)) = true := by
       rw [Bool.and_eq_true, hR.isScalar_iff, decide_eq_true_eq, USize.le_iff_toNat_le,
-        hR.unbox_toNat a (by have := sixtyfour_le_maxSmallNat; omega), USize.toNat_one]
+        hR.unbox_toNat a (by have := sixtyfour_le_maxSmallNat; lia), USize.toNat_one]
       have := sixtyfour_le_maxSmallNat
-      omega
+      lia
     simp only [hs, ↓reduceIte]
-    rcases (by omega : a = 0 ∨ a = 1) with h0 | h0 <;> subst h0
+    rcases (by lia : a = 0 ∨ a = 1) with h0 | h0 <;> subst h0
     · rw [Nat.zero_pow hb0]
     · rw [Nat.one_pow]
   · next h =>
@@ -1758,7 +1849,7 @@ public theorem natPow_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap)
       have hu := hR.unbox_toNat b hb1
       have := (not_congr USize.lt_iff_toNat_lt).mp h.2
       rw [hu, uintMax_toNat] at this
-      omega
+      lia
     have hu := hR.unbox_toNat b hb.1
     simp only
     split
@@ -1772,12 +1863,12 @@ public theorem natPow_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap)
       have hkb : Nat.log2 a * b < USize.size := by
         rcases hno with h' | h'
         · have : Nat.log2 a = 0 := by
-            rcases (by omega : a = 0 ∨ a = 1) with h0 | h0 <;> subst h0 <;> simp
+            rcases (by lia : a = 0 ∨ a = 1) with h0 | h0 <;> subst h0 <;> simp
           rw [this, Nat.zero_mul]; exact USize.size_pos
         · exact h'.2.2
       have hmax : ((0 : USize) - 1).toNat = USize.size - 1 := by
         rw [USize.toNat_sub, USize.toNat_zero, USize.toNat_one, Nat.add_zero,
-          Nat.mod_eq_of_lt (by have := USize.size_pos; omega)]
+          Nat.mod_eq_of_lt (by have := USize.size_pos; lia)]
       split
       · next habort =>
         exfalso
@@ -1785,9 +1876,9 @@ public theorem natPow_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap)
           USize.lt_iff_toNat_lt, USize.toNat_div, hmax, hl, hu] at habort
         obtain ⟨hk0, hlt⟩ := habort
         have hk0' : Nat.log2 a ≠ 0 := fun h' => hk0 (USize.toNat_inj.mp (by rw [hl, h']; rfl))
-        have := (Nat.div_lt_iff_lt_mul (by omega)).mp hlt
+        have := (Nat.div_lt_iff_lt_mul (by lia)).mp hlt
         rw [Nat.mul_comm] at this
-        omega
+        lia
       · next habort =>
         have hke : (log2 (R.toBigNat a) * R.unbox b).toNat = Nat.log2 a * b := by
           rw [USize.toNat_mul, hl, hu, Nat.mod_eq_of_lt hkb]
@@ -1800,17 +1891,8 @@ public theorem natPow_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap)
               simp [hp.1, hp.2]
             simpa only [hc, ↓reduceIte] using this
           · have hk0 : Nat.log2 a = 0 := by
-              rcases (by omega : a = 0 ∨ a = 1) with h0 | h0 <;> subst h0 <;> simp
-            obtain ⟨v1, n1⟩ := val_one
-            have s1 : (ofUInt64 1).n ≤ 1 := (ofUInt64 1).n_le_of_val_lt n1 1 (by rw [v1]; decide)
-            have := eight_le_maxBytes
-            have := maxBytes_mod_eight
-            have : 24 ≤ maxBytes := by
-              rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, h]
-            apply shiftLeft_ok
-            rw [hke, hk0]
-            simp only [one] at s1 ⊢
-            omega
+              rcases (by lia : a = 0 ∨ a = 1) with h0 | h0 <;> subst h0 <;> simp
+            exact shiftLeft_one_zero_ok _ (by rw [hke, hk0, Nat.zero_mul])
         obtain ⟨v, n⟩ := val_shiftLeft _ _ hok'
         rw [ofBigNat_spec hR _ n (size_shiftLeft _ _), v, hke, one, (val_ofUInt64 1).1]
         conv => rhs; rw [ha2]
@@ -1823,31 +1905,10 @@ public theorem natPow_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap)
           unfold natPowOk at this
           simpa only [hp, Bool.false_eq_true, ↓reduceIte] using this
         · have ha0 : a = 0 := by
-            rcases (by omega : a = 0 ∨ a = 1) with h0 | h0
+            rcases (by lia : a = 0 ∨ a = 1) with h0 | h0
             · exact h0
-            · exfalso; apply hp
-              have hn : (R.toBigNat a).n = 1 := by
-                have h1 := (R.toBigNat a).n_le_of_val_lt na 1 (by rw [va, h0]; decide)
-                rcases (by omega : (R.toBigNat a).n = 0 ∨ (R.toBigNat a).n = 1) with h | h
-                · rw [BigNat.val, h] at va; simp [BigNat.valUpTo] at va; omega
-                · exact h
-              have hu1 : (R.toBigNat a).usize ≠ 0 := fun h' => by
-                have := (R.toBigNat a).usize_toNat; rw [h', hn] at this; simp at this
-              have ht := trailingZeros_toNat' (R.toBigNat a) (by omega)
-              have hl := log2_spec (R.toBigNat a) na
-              have hv1 : (R.toBigNat a).val = 1 := by rw [va, h0]
-              rw [hv1] at ht hl
-              simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq]
-              refine ⟨hu1, USize.toNat_inj.mp ?_⟩
-              rw [ht, hl]; decide
-          have hn : (R.toBigNat a).n = 0 :=
-            Nat.le_zero.mp (by
-              have := (R.toBigNat a).n_le_of_val_lt na 0 (by rw [va, ha0]; decide); omega)
-          apply pow_ok _ _ na
-          rw [hn, Nat.zero_mul, Nat.zero_add]
-          have : 16 ≤ maxBytes := by
-            rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, h]
-          omega
+            · exact absurd (trailingZeros_eq_log2_of_val_one _ na (by rw [va, h0])) hp
+          exact pow_ok_of_val_zero _ na (by rw [va, ha0]) _
       obtain ⟨v, n⟩ := pow_spec _ _ na hok'
       rw [ofBigNat_spec hR _ n (size_pow _ _), v, va, hu]
 
@@ -1876,9 +1937,9 @@ public theorem natPowMod_spec (hR : R.Lawful) (pow : Nat → Nat → Nat) (b e m
           rintro rfl
           apply h1
           rw [Bool.and_eq_true, beq_iff_eq, hR.isScalar_iff]
-          refine ⟨by have := sixtyfour_le_maxSmallNat; omega, USize.toNat_inj.mp ?_⟩
-          rw [hR.unbox_toNat 1 (by have := sixtyfour_le_maxSmallNat; omega), USize.toNat_one]
-        omega
+          refine ⟨by have := sixtyfour_le_maxSmallNat; lia, USize.toNat_inj.mp ?_⟩
+          rw [hR.unbox_toNat 1 (by have := sixtyfour_le_maxSmallNat; lia), USize.toNat_one]
+        lia
       obtain ⟨vb, nb, -⟩ := toBigNat_spec hR b hb
       obtain ⟨ve, ne, -⟩ := toBigNat_spec hR e he
       obtain ⟨vm, nm, -⟩ := toBigNat_spec hR m hm
@@ -1904,22 +1965,22 @@ end NumRepr
 public theorem utf8EncodeChar_of_lt (c : Char) (h : c.val.toNat < 128) :
     String.utf8EncodeChar c = [UInt8.ofNat c.val.toNat] := by
   simp only [String.utf8EncodeChar]
-  rw [ite_eq_left (by omega)]
+  rw [ite_eq_left (by lia)]
 
 /-- The first byte of a character that is not ASCII is at least `0x80`. -/
 public theorem utf8EncodeChar_of_ge (c : Char) (h : 128 ≤ c.val.toNat) :
     ∃ b l, String.utf8EncodeChar c = b :: l ∧ 128 ≤ b.toNat := by
   simp only [String.utf8EncodeChar]
   split
-  · omega
+  · lia
   · split
     · refine ⟨_, _, rfl, ?_⟩
-      rw [UInt8.toNat_ofNat']; omega
+      rw [UInt8.toNat_ofNat']; lia
     · split
       · refine ⟨_, _, rfl, ?_⟩
-        rw [UInt8.toNat_ofNat']; omega
+        rw [UInt8.toNat_ofNat']; lia
       · refine ⟨_, _, rfl, ?_⟩
-        rw [UInt8.toNat_ofNat']; omega
+        rw [UInt8.toNat_ofNat']; lia
 
 public theorem isDigit_iff (c : Char) : c.isDigit = true ↔ 48 ≤ c.val.toNat ∧ c.val.toNat ≤ 57 := by
   simp [Char.isDigit, UInt32.le_iff_toNat_le]
@@ -1933,8 +1994,8 @@ public theorem utf8EncodeChar_cons (c : Char) : ∃ b l, String.utf8EncodeChar c
     (c.val.toNat < 128 → b = UInt8.ofNat c.val.toNat ∧ l = []) ∧
     (128 ≤ c.val.toNat → 128 ≤ b.toNat) := by
   by_cases h : c.val.toNat < 128
-  · exact ⟨_, _, utf8EncodeChar_of_lt c h, fun _ => ⟨rfl, rfl⟩, fun h' => absurd h' (by omega)⟩
-  · obtain ⟨b, l, e, hb⟩ := utf8EncodeChar_of_ge c (by omega)
+  · exact ⟨_, _, utf8EncodeChar_of_lt c h, fun _ => ⟨rfl, rfl⟩, fun h' => absurd h' (by lia)⟩
+  · obtain ⟨b, l, e, hb⟩ := utf8EncodeChar_of_ge c (by lia)
     exact ⟨b, l, e, fun h' => absurd h' h, fun _ => hb⟩
 
 public theorem drop_take_eq_cons (l : List UInt8) (i stop : Nat) (b : UInt8) (r : List UInt8)
@@ -1942,10 +2003,10 @@ public theorem drop_take_eq_cons (l : List UInt8) (i stop : Nat) (b : UInt8) (r 
     ∃ hi : i < stop ∧ i < l.length, l[i] = b ∧ (l.drop (i + 1)).take (stop - (i + 1)) = r := by
   have hi : i < stop ∧ i < l.length := by
     refine ⟨Nat.lt_of_not_le fun h' => ?_, Nat.lt_of_not_le fun h' => ?_⟩
-    · rw [show stop - i = 0 by omega, List.take_zero] at h; cases h
+    · rw [show stop - i = 0 by lia, List.take_zero] at h; cases h
     · rw [List.drop_eq_nil_of_le h', List.take_nil] at h; cases h
   refine ⟨hi, ?_⟩
-  rw [List.drop_eq_getElem_cons hi.2, show stop - i = (stop - (i + 1)) + 1 by omega,
+  rw [List.drop_eq_getElem_cons hi.2, show stop - i = (stop - (i + 1)) + 1 by lia,
     List.take_succ_cons] at h
   exact List.cons.inj h
 
@@ -1969,9 +2030,9 @@ public theorem digit_step (v n : Nat) (h : 48 ≤ n ∧ n ≤ 57) :
       UInt64.ofNat (v * 10 + (n - 48)) := by
   have h0 : '0'.toUInt8 = 48 := rfl
   rw [h0]
-  have hn : (UInt8.ofNat n).toNat = n := by rw [UInt8.toNat_ofNat']; omega
+  have hn : (UInt8.ofNat n).toNat = n := by rw [UInt8.toNat_ofNat']; lia
   have hs : (UInt8.ofNat n - 48).toNat = n - 48 := by
-    rw [UInt8.toNat_sub_of_le _ _ (by rw [UInt8.le_iff_toNat_le, hn]; simp; omega), hn]; rfl
+    rw [UInt8.toNat_sub_of_le _ _ (by rw [UInt8.le_iff_toNat_le, hn]; simp; lia), hn]; rfl
   apply UInt64.toNat_inj.mp
   simp only [UInt64.toNat_add, UInt64.toNat_mul, UInt64.toNat_ofNat', UInt8.toNat_toUInt64, hs]
   simp
@@ -2007,7 +2068,7 @@ public theorem scanDigits_eq (s : String) (strict : Bool) (stop : Nat) (L : List
       simp only [List.length_take, List.length_drop, Array.length_toList, List.flatMap_nil,
         List.length_nil] at this
       have : s.toByteArray.data.size = s.utf8ByteSize := rfl
-      omega
+      lia
     rw [dite_eq_right this, scanChars]
     split <;> rfl
   | cons c L ih =>
@@ -2024,7 +2085,7 @@ public theorem scanDigits_eq (s : String) (strict : Bool) (stop : Nat) (L : List
     by_cases ha' : c.val.toNat < 128
     · obtain ⟨rfl, rfl⟩ := ha ha'
       rw [List.nil_append] at hr
-      rw [byte_isDigit _ (by omega), byte_isUnderscore _ (by omega), scanChars]
+      rw [byte_isDigit _ (by lia), byte_isUnderscore _ (by lia), scanChars]
       by_cases hd : 48 ≤ c.val.toNat ∧ c.val.toNat ≤ 57
       · have h1 : decide (48 ≤ c.val.toNat ∧ c.val.toNat ≤ 57) = true := by simpa using hd
         have h2 : c.isDigit = true := (isDigit_iff c).mpr hd
@@ -2043,16 +2104,15 @@ public theorem scanDigits_eq (s : String) (strict : Bool) (stop : Nat) (L : List
         · have h3 : (decide (c.val.toNat = 95) && (prev || !strict)) = false := by simpa using hu
           have h4 : ¬ (c = '_' ∧ (prev || !strict) = true) := by rw [eq_underscore_iff]; exact hu
           simp only [h3, h4, Bool.false_eq_true, ↓reduceIte, Option.map_none]
-    · have hb' := hn (by omega)
+    · have hb' := hn (by lia)
       have hd : c.isDigit = false := by
-        rw [Bool.eq_false_iff]; intro h'; have := (isDigit_iff c).mp h'; omega
-      have hu : ¬ c = '_' := by rw [eq_underscore_iff]; omega
+        rw [Bool.eq_false_iff]; intro h'; have := (isDigit_iff c).mp h'; lia
+      have hu : ¬ c = '_' := by rw [eq_underscore_iff]; lia
       have bd : ('0'.toUInt8 ≤ b && b ≤ '9'.toUInt8) = false := by
-        rw [← UInt8.ofNat_toNat (x := b), byte_isDigit _ b.toNat_lt]; simp; omega
+        rw [← UInt8.ofNat_toNat (x := b), byte_isDigit _ b.toNat_lt]; simp; lia
       have bu : (b == '_'.toUInt8) = false := by
-        rw [← UInt8.ofNat_toNat (x := b), byte_isUnderscore _ b.toNat_lt]; simp; omega
+        rw [← UInt8.ofNat_toNat (x := b), byte_isUnderscore _ b.toNat_lt]; simp; lia
       simp [bd, bu, scanChars, hd, hu]
-
 
 /-- Whether `l` is a decimal numeral as `String.Slice.isNat` checks it, after a digit if `b`. -/
 @[expose] public def isNatL (l : List Char) (b : Bool) : Bool := Id.run do
@@ -2087,7 +2147,6 @@ public theorem isNatL_eq (l : List Char) :
     · by_cases hd : c.isDigit = true
       · simpa [hu, hd] using ih true (cnt + 1) (v * 10 + (c.toNat - '0'.toNat))
       · simp [hu, hd]
-
 
 /-- The step of the fold of `String.Slice.toNat?`. -/
 @[expose] public def natStep (n : Nat) (c : Char) : Nat :=
@@ -2153,14 +2212,13 @@ public theorem scanChars_false (l : List Char) :
         have hu' : ¬ c = '_' := fun h' => hu ⟨h', by simp⟩
         rw [ite_eq_right hu', Option.map_none, foldl_decStep_none]
 
-
 public theorem decRange_push (acc : ByteArray) (b : UInt8) (k : Nat) (hk : k ≤ acc.size) :
     decRange (acc.push b) 0 k = decRange acc 0 k := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    simp only [decRange, Nat.zero_add, ByteArray.getElem!_push_lt _ _ _ (by omega : k < acc.size),
-      ih (by omega)]
+    simp only [decRange, Nat.zero_add, ByteArray.getElem!_push_lt _ _ _ (by lia : k < acc.size),
+      ih (by lia)]
 
 public theorem push_digit (acc : ByteArray) (n : Nat) (hn : 48 ≤ n ∧ n ≤ 57)
     (hd : AllDigits acc 0 acc.size) :
@@ -2168,13 +2226,13 @@ public theorem push_digit (acc : ByteArray) (n : Nat) (hn : 48 ≤ n ∧ n ≤ 5
       decRange (acc.push (UInt8.ofNat n)) 0 (acc.size + 1) =
         decRange acc 0 acc.size * 10 + (n - 48) := by
   have hb : ('0'.toUInt8 ≤ UInt8.ofNat n && UInt8.ofNat n ≤ '9'.toUInt8) = true := by
-    rw [byte_isDigit _ (by omega)]; simpa using hn
-  have hv : (UInt8.ofNat n).toNat = n := by rw [UInt8.toNat_ofNat']; omega
+    rw [byte_isDigit _ (by lia)]; simpa using hn
+  have hv : (UInt8.ofNat n).toNat = n := by rw [UInt8.toNat_ofNat']; lia
   refine ⟨fun k hk => ?_, ?_⟩
   · rw [Nat.zero_add]
     by_cases hk' : k < acc.size
     · rw [ByteArray.getElem!_push_lt _ _ _ hk']; simpa using hd k hk'
-    · rw [show k = acc.size by omega]
+    · rw [show k = acc.size by lia]
       have := ByteArray.getElem!_push_eq acc (UInt8.ofNat n)
       rw [this]; exact hb
   · rw [decRange, Nat.zero_add]
@@ -2202,7 +2260,7 @@ public theorem collectDigits_eq (s : String) (strict : Bool) (stop : Nat) (L : L
         simp only [List.length_take, List.length_drop, Array.length_toList, List.flatMap_nil,
           List.length_nil] at this
         have : s.toByteArray.data.size = s.utf8ByteSize := rfl
-        omega
+        lia
       rw [dite_eq_right this]
       exact ⟨rfl, hd, rfl⟩
     · cases hs
@@ -2224,7 +2282,7 @@ public theorem collectDigits_eq (s : String) (strict : Bool) (stop : Nat) (L : L
       · next hdig =>
         have hdn := (isDigit_iff c).mp hdig
         have hu : (UInt8.ofNat c.val.toNat == '_'.toUInt8) = false := by
-          rw [byte_isUnderscore _ (by omega), decide_eq_false_iff_not]; omega
+          rw [byte_isUnderscore _ (by lia), decide_eq_false_iff_not]; lia
         simp only [hu, Bool.false_eq_true, ↓reduceIte]
         obtain ⟨hd', hv'⟩ := push_digit acc _ hdn hd
         have hsz : (acc.push (UInt8.ofNat c.val.toNat)).size = acc.size + 1 := ByteArray.size_push
@@ -2234,13 +2292,13 @@ public theorem collectDigits_eq (s : String) (strict : Bool) (stop : Nat) (L : L
       · split at hs
         · next hu =>
           have hu' : (UInt8.ofNat c.val.toNat == '_'.toUInt8) = true := by
-            rw [byte_isUnderscore _ (by omega)]; simpa using (eq_underscore_iff c).mp hu.1
+            rw [byte_isUnderscore _ (by lia)]; simpa using (eq_underscore_iff c).mp hu.1
           simp only [hu', ↓reduceIte]
           exact ih _ _ _ _ _ hr hd hs
         · cases hs
     · have hd : c.isDigit = false := by
-        rw [Bool.eq_false_iff]; intro h'; have := (isDigit_iff c).mp h'; omega
-      have hu : ¬ c = '_' := by rw [eq_underscore_iff]; omega
+        rw [Bool.eq_false_iff]; intro h'; have := (isDigit_iff c).mp h'; lia
+      have hu : ¬ c = '_' := by rw [eq_underscore_iff]; lia
       simp [hd, hu] at hs
 
 public theorem length_le_flatMap (L : List Char) :
@@ -2250,7 +2308,7 @@ public theorem length_le_flatMap (L : List Char) :
   | cons c L ih =>
     obtain ⟨b, l, e, -, -⟩ := utf8EncodeChar_cons c
     simp only [List.flatMap_cons, e, List.length_append, List.length_cons]
-    omega
+    lia
 
 public theorem utf8Encode_data (l : List Char) :
     l.utf8Encode.data.toList = l.flatMap String.utf8EncodeChar := rfl

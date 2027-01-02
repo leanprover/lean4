@@ -238,6 +238,7 @@ also returns the index of the candidate that produced the result, and its origin
 -/
 def rewriteFrom? (e : Expr) (s : SimpTheoremTree) (erased : PHashSet Origin) (tag : String)
     (rflOnly : Bool) (start : Nat) : SimpM (Option (Result × Nat × Origin)) := do
+  if s.hasEmptyRoot then return none
   if (← getConfig).index then
     rewriteUsingIndex?
   else

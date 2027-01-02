@@ -131,11 +131,12 @@ value stack. When C++ calls a bytecode function, it places the new stack frame a
    check. Lowering rejects a function that needs a larger stack frame. A recursion that is too deep
    therefore ends with an error and never writes beyond the value stack.
 
-3. *C++ keeps the bytecode, the constant pool and the function table entry of every function that is
-   in use.* A function is in use if an environment or a closure refers to it, or if another function
-   in use calls it. While `f` runs, the stack frame of `g` contains the address of the constant pool
-   of `g`, and `ret` continues in the bytecode of `g`. Both would be invalid if C++ released `g`
-   during the call.
+3. *C++ keeps the declaration, the bytecode, the constant pool and the function table entry of every
+   function that is in use.* A function is in use if an environment or a closure refers to it, or if
+   another function in use calls it. While `f` runs, the stack frame of `g` contains the address of
+   the constant pool of `g`, and `ret` continues in the bytecode of `g`. Both would be invalid if C++
+   released `g` during the call. The declaration must stay too, because the bytecode uses the
+   addresses of its literals.
 
 4. *C++ frees the value of a constant when its reference count becomes 0. Lowering therefore
    translates every `inc` and `dec`, also those that are marked as `persistent`.* The interpreter

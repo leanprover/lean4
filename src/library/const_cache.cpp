@@ -3,6 +3,7 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Sebastian Ullrich
 */
+#include <unordered_set>
 #include <atomic>
 #include <lean/lean.h>
 #include "runtime/alloc.h"
@@ -91,6 +92,41 @@ std::atomic<entry *> g_global_slots[global_initial_num_slots];
 table g_global_table = { global_initial_num_slots, g_global_slots, {0}, {false}, nullptr };
 cache g_global_cache = { {&g_global_table}, {nullptr} };
 
+extern "C" void lean_request_register_reset(void (*reset)());
+
+/* Empties the global cache when a request ends. Its entries hold names
+   and results of the request, for lookups in an `ImportedConsts` that has no cache of its own,
+   such as `ImportedConsts.empty` of the dummy environment that parses a header. A later request
+   would compare its names against these, which are gone with the heap of their request. No thread
+   runs code of a request at this point, so there are no concurrent readers. */
+void global_cache_reset() {
+    // A table that grew shares its entries with the table it replaced, so collect them first.
+    std::unordered_set<entry *> entries;
+    table * t = g_global_cache.m_table.load();
+    while (t) {
+        for (size_t i = 0; i < t->m_num_slots; i++)
+            if (entry * e = t->m_slots[i].load()) entries.insert(e);
+        table * prev = t->m_prev;
+        if (t != &g_global_table) {
+            delete[] t->m_slots;
+            delete t;
+        }
+        t = prev;
+    }
+    // the keys and results are objects of the request or persistent: nothing to release
+    for (entry * e : entries) delete e;
+    for (size_t i = 0; i < global_initial_num_slots; i++)
+        g_global_slots[i].store(nullptr, std::memory_order_relaxed);
+    g_global_table.m_num_entries.store(0);
+    g_global_table.m_growing.store(false);
+    g_global_table.m_prev = nullptr;
+    g_global_cache.m_table.store(&g_global_table);
+}
+
+struct global_cache_reset_registration {
+    global_cache_reset_registration() { lean_request_register_reset(global_cache_reset); }
+} g_global_cache_reset_registration;
+
 uint64_t entry_hash(lean_object * root, lean_object * key) {
     return lean_name_hash(key) ^ (reinterpret_cast<uintptr_t>(root) >> 4);
 }
@@ -129,7 +165,12 @@ void grow(cache & c, table * t) {
     c.m_table.store(nt);
 }
 
+extern "C" bool lean_request_on_end(void * p, void (*fn)(void *));
+extern "C" void lean_request_cancel_on_end(void * p);
+
 void cache_finalize(void * p) {
+    // if the owner is freed before its request ends
+    lean_request_cancel_on_end(p);
     cache * c = static_cast<cache *>(p);
     // no concurrent readers remain, as they would hold a reference to the owning `ImportedConsts`
     entry * e = c->m_entries.load();
@@ -296,6 +337,8 @@ extern "C" LEAN_EXPORT lean_obj_res lean_imported_consts_cache_new() {
     size_t num_slots = view_initial_num_slots;
     table * t = new table{num_slots, new std::atomic<entry *>[num_slots](), {0}, {false}, nullptr};
     cache * c = new cache{{t}, {nullptr}};
+    // the owner is never finalized if it dies with a request heap
+    lean_request_on_end(c, cache_finalize);
     return lean_alloc_external(get_cache_class(), c);
 }
 }

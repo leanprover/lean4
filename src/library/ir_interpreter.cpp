@@ -226,6 +226,12 @@ static name * g_interpreter_prefer_native = nullptr;
 DEBUG_CODE(static name * g_interpreter_step = nullptr;)
 DEBUG_CODE(static name * g_interpreter_call = nullptr;)
 
+// request heaps of build workers, see `runtime/object.cpp`
+extern "C" void * lean_request_current();
+extern "C" void * lean_request_pool_take(bool (*matches)(void *, void *), void * arg);
+extern "C" void lean_request_pool_put(void * c, void (*free_fn)(void *));
+extern "C" void lean_request_register_reset(void (*reset)());
+
 // constants (lacking native declarations) initialized by `lean_run_init`
 // We can assume this variable is never written to and read from in parallel; see `enableInitializersExecution`.
 static name_hash_map<object *> * g_init_globals;
@@ -1523,6 +1529,17 @@ interpreter::caches *& interpreter::left_caches() {
 }
 
 interpreter::caches * interpreter::take_caches(object * env, bool prefer_native) {
+    if (lean_request_current()) {
+        // idle caches belong to the request, which frees them before
+        // its heap, instead of to a thread that may never see the request again.
+        std::pair<object *, bool> key(env, prefer_native);
+        void * c = lean_request_pool_take([](void * c, void * k) {
+            std::pair<object *, bool> * key = static_cast<std::pair<object *, bool> *>(k);
+            caches * cs = static_cast<caches *>(c);
+            return cs->m_env == key->first && cs->m_prefer_native == key->second;
+        }, &key);
+        return c ? static_cast<caches *>(c) : new caches(env, prefer_native);
+    }
     caches *& left = left_caches();
     caches * c = left;
     if (c && c->m_env == env && c->m_prefer_native == prefer_native) {
@@ -1533,6 +1550,13 @@ interpreter::caches * interpreter::take_caches(object * env, bool prefer_native)
 }
 
 void interpreter::leave_caches(caches * c) {
+    if (lean_request_current()) {
+        // The caches stay with this thread, as in a process that elaborates one file, so their
+        // values are not shared with another thread; but they belong to the request, which frees
+        // them before its heap.
+        lean_request_pool_put(c, [](void * c) { delete static_cast<caches *>(c); });
+        return;
+    }
     caches *& left = left_caches();
     LEAN_THREAD_VALUE(bool, g_finalizer_registered, false);
     if (!g_finalizer_registered) {
@@ -1621,6 +1645,14 @@ void initialize_ir_interpreter() {
     ir::g_interpreter_prefer_native = new name({"interpreter", "prefer_native"});
     mark_persistent(ir::g_interpreter_prefer_native->raw());
     ir::g_init_globals = new name_hash_map<object *>();
+    // the results of the initializers a request ran are its objects
+    // and so are the names in the symbol caches, as in a process that elaborates one file
+    ir::lean_request_register_reset([]() {
+        ir::g_init_globals->clear();
+        std::unique_lock<std::shared_mutex> lock(*ir::g_native_symbol_cache_mutex);
+        ir::g_native_symbol_cache->clear();
+        ir::g_non_native_modules->clear();
+    });
     register_bool_option(*ir::g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE, "(interpreter) whether to use precompiled code where available");
     DEBUG_CODE({
         ir::g_interpreter_call = new name({"interpreter", "call"});

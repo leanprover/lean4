@@ -357,14 +357,37 @@ def insertIfSpecific [BEq α] (d : DiscrTree α) (e : Expr) (v : α) (noIndexAtA
   else
     return d.insertKeyValue keys v
 
-private def getKeyArgs (e : Expr) (isMatch root : Bool) : MetaM (Key × Array Expr) := do
+/-!
+### Lazy argument pushing during retrieval
+
+Most discrimination tree probes miss at the root or at an early child edge. To avoid allocating an
+argument array for every visited subterm, `getKeyArgs` returns `(Key × Expr)` rather than
+`(Key × Array Expr)`, and `pushKeyExprArgs` pushes subterm arguments directly onto `todo` via
+`Expr.pushAppRevArgs` only after a child edge matches:
+
+- Because `c.starChild?` is visited with `todo` before `c.findChild? k`, `todo` is unshared when
+  `pushKeyExprArgs` runs on the `findChild?` branch, so `todo.push` can update in place.
+- For an over-applied projection `(s.i) a₁ ... aₙ`, `pushKeyExprArgs` pushes `s` first and then
+  pushes `aₙ, ..., a₁` via `pushAppRevArgs`, matching the LIFO stack order produced by `pushArgs`
+  during insertion.
+- `Trie.getMatchLoop` passes only the `Expr` payload to `pushKeyExprArgs`, not `k`. Because an
+  `.app` expression can still map to a 0-arity key (for example `OfNat.ofNat Nat 0 inst` maps to
+  `.lit (.natVal 0)` via `toNatLit?`, and `?m a b` maps to `.other` or `.star`), `getKeyArgs`
+  returns the `noArgsExpr` sentinel on all 0-arity branches so `pushKeyExprArgs` leaves `todo`
+  unchanged.
+-/
+
+/-- Sentinel returned by `getKeyArgs` for 0-arity keys so `pushKeyExprArgs` pushes no arguments. -/
+private def noArgsExpr : Expr := .const `_discr_tree_no_args []
+
+private def getKeyArgs (e : Expr) (isMatch root : Bool) : MetaM (Key × Expr) := do
   let e ← reduceDT e root
   unless root do
     -- See pushArgs
     if let some v := toNatLit? e then
-      return (.lit v, #[])
+      return (.lit v, noArgsExpr)
   match e.getAppFn with
-  | .lit v         => return (.lit v, #[])
+  | .lit v         => return (.lit v, noArgsExpr)
   | .const c _     =>
     if (← getConfig).isDefEqStuckEx && e.hasExprMVar then
       if (← isReducible c) then
@@ -395,13 +418,13 @@ private def getKeyArgs (e : Expr) (isMatch root : Bool) : MetaM (Key × Array Ex
            because of metavariables. -/
         Meta.throwIsDefEqStuck
     let nargs := e.getAppNumArgs
-    return (.const c nargs, e.getAppRevArgs)
+    return (.const c nargs, e)
   | .fvar fvarId   =>
     let nargs := e.getAppNumArgs
-    return (.fvar fvarId nargs, e.getAppRevArgs)
+    return (.fvar fvarId nargs, e)
   | .mvar mvarId   =>
     if isMatch then
-      return (.other, #[])
+      return (.other, noArgsExpr)
     else do
       let cfg ← getConfig
       if cfg.isDefEqStuckEx then
@@ -419,44 +442,58 @@ private def getKeyArgs (e : Expr) (isMatch root : Bool) : MetaM (Key × Array Ex
           a regular metavariable here, otherwise we return the empty set of candidates.
           This is incorrect because it is equivalent to saying that there is no solution even if
           the caller assigns `?m` and try again. -/
-        return (.star, #[])
+        return (.star, noArgsExpr)
       else if (← mvarId.isReadOnlyOrSyntheticOpaque) then
-        return (.other, #[])
+        return (.other, noArgsExpr)
       else
-        return (.star, #[])
-  | .proj s i a .. =>
+        return (.star, noArgsExpr)
+  | .proj s i _ .. =>
     let nargs := e.getAppNumArgs
-    return (.proj s i nargs, #[a] ++ e.getAppRevArgs)
-  | .forallE _ d _ _ => return (.arrow, #[d])
-  | _ => return (.other, #[])
+    return (.proj s i nargs, e)
+  | .forallE .. => return (.arrow, e)
+  | _ => return (.other, noArgsExpr)
 
-private abbrev getMatchKeyArgs (e : Expr) (root : Bool) : MetaM (Key × Array Expr) :=
+private def pushKeyExprArgs (todo : Array Expr) (e : Expr) : Array Expr :=
+  match e with
+  | .app .. =>
+    match e.getAppFn with
+    | .proj _ _ a      => e.pushAppRevArgs (todo.push a)
+    | .forallE _ d _ _ => todo.push d
+    | _                => e.pushAppRevArgs todo
+  | .proj _ _ a      => todo.push a
+  | .forallE _ d _ _ => todo.push d
+  | _                => todo
+
+private abbrev getMatchKeyArgs (e : Expr) (root : Bool) : MetaM (Key × Expr) :=
   getKeyArgs e (isMatch := true) (root := root)
 
-private abbrev getUnifyKeyArgs (e : Expr) (root : Bool) : MetaM (Key × Array Expr) :=
+private abbrev getUnifyKeyArgs (e : Expr) (root : Bool) : MetaM (Key × Expr) :=
   getKeyArgs e (isMatch := false) (root := root)
 
+@[inline] private def mkRootTodo (k : Key) (eRoot : Expr) : Array Expr :=
+  let arity := k.arity
+  if arity == 0 then #[] else pushKeyExprArgs (.mkEmpty arity) eRoot
+
 private def getStarResult (d : DiscrTree α) : Array α :=
-  let result : Array α := .mkEmpty initCapacity
   match d.root.find? .star with
-  | none => result
-  | some c => result ++ c.nodeValues
+  | none => #[]
+  | some c => c.nodeValues
 
 private def getMatchLoop (todo : Array Expr) (c : Trie α) (result : Array α) : MetaM (Array α) :=
-  c.getMatchLoop (getMatchKeyArgs (root := false)) (· ++ ·) todo result
+  c.getMatchLoop (getMatchKeyArgs (root := false)) pushKeyExprArgs todo result
 
-private def getMatchRoot (d : DiscrTree α) (k : Key) (args : Array Expr) (result : Array α) : MetaM (Array α) :=
+private def getMatchRoot (d : DiscrTree α) (k : Key) (eRoot : Expr) (result : Array α) : MetaM (Array α) :=
   match d.root.find? k with
   | none   => return result
-  | some c => getMatchLoop args c result
+  | some c => getMatchLoop (mkRootTodo k eRoot) c result
 
 private def getMatchCore (d : DiscrTree α) (e : Expr) : MetaM (Key × Array α) :=
   withReducible do
     let result := getStarResult d
-    let (k, args) ← getMatchKeyArgs e (root := true)
+    let (k, eRoot) ← getMatchKeyArgs e (root := true)
     match k with
     | .star  => return (k, result)
-    | _      => return (k, (← getMatchRoot d k args result))
+    | _      => return (k, (← getMatchRoot d k eRoot result))
 
 /--
   Find values that match `e` in `d`.
@@ -547,14 +584,14 @@ def getMatchLiberal (d : DiscrTree α) (e : Expr) : MetaM (Array α × Nat) := d
 
 partial def getUnify (d : DiscrTree α) (e : Expr) : MetaM (Array α) :=
   withReducible do
-    let (k, args) ← getUnifyKeyArgs e (root := true)
+    let (k, eRoot) ← getUnifyKeyArgs e (root := true)
     match k with
     | .star => d.root.foldlM (init := #[]) fun result k c => process k.arity #[] c result
     | _ =>
       let result := getStarResult d
       match d.root.find? k with
       | none   => return result
-      | some c => process 0 args c result
+      | some c => process 0 (mkRootTodo k eRoot) c result
 where
   process (skip : Nat) (todo : Array Expr) (c : Trie α) (result : Array α) : MetaM (Array α) := do
     if let .suffix ks i v := c then
@@ -564,12 +601,13 @@ where
       c.foldChildrenM (init := result) fun result k c => process (skip + k.arity) todo c result
     | 0 =>
       if todo.isEmpty then
-        return result ++ c.nodeValues
+        let vals := c.nodeValues
+        return if vals.isEmpty then result else if result.isEmpty then vals else result ++ vals
       if !c.hasChildren then
         return result
       let e     := todo.back!
       let todo  := todo.pop
-      let (k, args) ← getUnifyKeyArgs e (root := false)
+      let (k, e') ← getUnifyKeyArgs e (root := false)
       match k with
       | .star  => c.foldChildrenM (init := result) fun result k c => process k.arity todo c result
       | _      =>
@@ -577,7 +615,7 @@ where
           | some c => process 0 todo c result
           | none   => pure result
         match c.findChild? k with
-        | some c => process 0 (todo ++ args) c result
+        | some c => process 0 (pushKeyExprArgs todo e') c result
         | none   => return result
   /-- `process` on `.suffix ks i v`, without allocating its unfolding. -/
   processSuffix (skip : Nat) (todo : Array Expr) (ks : Array Key) (i : Nat) (v : α)
@@ -591,12 +629,12 @@ where
           return result
         let e     := todo.back!
         let todo  := todo.pop
-        let (k, args) ← getUnifyKeyArgs e (root := false)
+        let (k, e') ← getUnifyKeyArgs e (root := false)
         match k with
         | .star  => processSuffix key.arity todo ks (i + 1) v result
         | _      =>
           let result ← if key == .star then processSuffix 0 todo ks (i + 1) v result else pure result
-          if key == k then processSuffix 0 (todo ++ args) ks (i + 1) v result else return result
+          if key == k then processSuffix 0 (pushKeyExprArgs todo e') ks (i + 1) v result else return result
     else
       return if skip == 0 && todo.isEmpty then result.push v else result
 

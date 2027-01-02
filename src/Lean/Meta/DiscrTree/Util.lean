@@ -79,7 +79,7 @@ def starChild? (t : Trie α) : Option (Trie α) :=
 def findChild? (t : Trie α) (k : Key) : Option (Trie α) :=
   match t.force with
   | ⟨.chain k' c, _⟩ => if k' == k then some c else none
-  | ⟨.node _ cs, _⟩ => (cs.binSearch (k, default) (fun a b => a.1 < b.1)).map (·.2)
+  | ⟨.node _ cs, _⟩ => findInSortedChildren? cs k
   | ⟨.wide _ cs, _⟩ => cs.get? k
 
 /-- Monadically folds over the children of the current trie node. -/
@@ -121,7 +121,8 @@ partial def getMatchLoop [Monad m] (key : Expr → m (Key × β)) (push : Array 
   if let .suffix ks i v := c then
     return if (← matchesSuffix key push todo ks i) then result.push v else result
   if todo.isEmpty then
-    return result ++ c.nodeValues
+    let vals := c.nodeValues
+    return if vals.isEmpty then result else if result.isEmpty then vals else result ++ vals
   else if !c.hasChildren then
     return result
   else

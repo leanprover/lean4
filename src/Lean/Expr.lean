@@ -1263,6 +1263,10 @@ private def getAppRevArgsAux : (@& Expr) → Array Expr → Array Expr
   | app f a, as => getAppRevArgsAux f (as.push a)
   | _,       as => as
 
+/-- Pushes the arguments of an application onto `as` in reverse order. -/
+@[inline] def pushAppRevArgs (e : @& Expr) (as : Array Expr) : Array Expr :=
+  getAppRevArgsAux e as
+
 /-- Same as `getAppArgs` but reverse the output array. -/
 @[inline] def getAppRevArgs (e : Expr) : Array Expr :=
   if e.isApp then getAppRevArgsAux e (Array.mkEmpty e.getAppNumArgs) else #[]

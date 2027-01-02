@@ -93,18 +93,46 @@ def Key.format : Key → Format
 
 instance : ToFormat Key := ⟨Key.format⟩
 
+/-- Binary search in a child array sorted by `Key.quickCmp`, without boxing a dummy pair. -/
+partial def findInSortedChildren? (cs : @& Array (Key × β)) (k : @& Key) : Option β :=
+  let n := cs.usize
+  if h : 0 < n then
+    if n == 1 then
+      have h0 : (0 : USize).toNat < cs.size := Nat.lt_of_lt_of_le h (Nat.mod_le ..)
+      let p := cs.uget 0 h0
+      if p.1 == k then some p.2 else none
+    else
+      go 0 (n - 1)
+  else
+    none
+where
+  go (lo hi : USize) : Option β :=
+    if lo ≤ hi then
+      let mid := lo + (hi - lo) / 2
+      if h : mid < cs.usize then
+        have hmid : mid.toNat < cs.size := Nat.lt_of_lt_of_le h (Nat.mod_le ..)
+        let p := cs.uget mid hmid
+        match Key.quickCmp k p.1 with
+        | .eq => some p.2
+        | .lt => if mid == 0 then none else go lo (mid - 1)
+        | .gt => go (mid + 1) hi
+      else
+        none
+    else
+      none
+
 namespace WideChildren
 
 @[inline] def isEmpty (cs : WideChildren α) : Bool :=
   cs.base.isEmpty && cs.updates.isEmpty
 
-private def findBase? [Inhabited α] (cs : WideChildren α) (k : Key) : Option α :=
-  (cs.base.binSearch (k, default) (fun a b => a.1 < b.1)).map (·.2)
+private def findBase? (cs : WideChildren α) (k : Key) : Option α :=
+  findInSortedChildren? cs.base k
 
-def get? [Inhabited α] (cs : WideChildren α) (k : Key) : Option α :=
+def get? (cs : WideChildren α) (k : Key) : Option α :=
   cs.updates.get? k <|> cs.findBase? k
 
-private def update [Inhabited α] (cs : WideChildren α) (k : Key) (f : Option α → α) :
+private def update (cs : WideChildren α) (k : Key) (f : Option α → α) :
     WideChildren α :=
   { cs with updates := cs.updates.alter k fun v => some (f (v <|> cs.findBase? k)) }
 
@@ -453,9 +481,9 @@ private def getEntriesWithKeysAux (keys : Array Key) (i : Nat) (t : Trie α) : A
   | ⟨.node vs cs, _⟩ =>
     if h : i < keys.size then
       let k := keys[i]
-      match cs.binSearch (k, default) (fun a b => a.1 < b.1) with
+      match findInSortedChildren? cs k with
       | none => #[]
-      | some (_, t) => getEntriesWithKeysAux keys (i + 1) t
+      | some t => getEntriesWithKeysAux keys (i + 1) t
     else
       vs
   | ⟨.wide vs cs, _⟩ =>

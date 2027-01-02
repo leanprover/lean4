@@ -8,6 +8,7 @@ module
 prelude
 public import Init.ShareCommon
 public import Lean.Util.MonadCache
+public import Lean.Util.PtrSet
 public import Lean.LocalContext
 import Init.Data.Slice
 import Init.Data.ToString.Macro
@@ -699,71 +700,150 @@ def instantiateLocalDeclMVars [Monad m] [MonadMCtx m] (localDecl : LocalDecl) : 
 
 namespace DependsOn
 
-structure State where
-  visited : ExprSet := {}
-  mctx    : MetavarContext
+@[specialize] private unsafe def visitSmall (pf : FVarId → Bool) (e : @& Expr) : Bool :=
+  if !e.hasFVar then false
+  else match e with
+    | .fvar fvarId     => pf fvarId
+    | .app f a         => visitSmall pf f || visitSmall pf a
+    | .forallE _ d b _ => visitSmall pf d || visitSmall pf b
+    | .lam _ d b _     => visitSmall pf d || visitSmall pf b
+    | .letE _ t v b _  => visitSmall pf t || visitSmall pf v || visitSmall pf b
+    | .proj _ _ s      => visitSmall pf s
+    | .mdata _ b       => visitSmall pf b
+    | _                => false
 
-private abbrev M := StateM State
+@[specialize] private unsafe def visitDAG (pf : FVarId → Bool) (e : @& Expr) : StateM (PtrSet Expr) Bool := do
+  if !e.hasFVar then return false
+  match e with
+  | .fvar fvarId => return pf fvarId
+  | _ =>
+    if !isExclusiveUnsafe e then
+      if (← modifyGet (·.containsThenInsert e)) then
+        return false
+    match e with
+    | .app f a         => visitDAG pf f <||> visitDAG pf a
+    | .forallE _ d b _ => visitDAG pf d <||> visitDAG pf b
+    | .lam _ d b _     => visitDAG pf d <||> visitDAG pf b
+    | .letE _ t v b _  => visitDAG pf t <||> visitDAG pf v <||> visitDAG pf b
+    | .proj _ _ s      => visitDAG pf s
+    | .mdata _ b       => visitDAG pf b
+    | _                => return false
 
-private instance : MonadMCtx M where
-  getMCtx := return (← get).mctx
-  modifyMCtx f := modify fun s => { s with mctx := f s.mctx }
-
-private def shouldVisit (e : Expr) : M Bool := do
-  if !e.hasExprMVar && !e.hasFVar then
-    return false
-  else if (← get).visited.contains e then
-    return false
+@[specialize] private unsafe def depNoMVarImpl (pf : FVarId → Bool) (e : @& Expr) : Bool :=
+  if e.approxDepth < 4 then
+    visitSmall pf e
   else
-    modify fun s => { s with visited := s.visited.insert e }
-    return true
+    (visitDAG pf e).run' mkPtrSet
 
-@[specialize] private partial def dep (pf : FVarId → Bool) (pm : MVarId →  Bool) (e : Expr) : M Bool :=
-  let rec
-    visit (e : Expr) : M Bool := do
-      if !(← shouldVisit e) then
-        pure false
+@[specialize] private def depNoMVar (pf : FVarId → Bool) (e : @& Expr) : Bool :=
+  unsafe depNoMVarImpl pf e
+
+private unsafe structure MVarState where
+  visited?     : Option (PtrSet Expr) := none
+  visitedMVars : MVarIdSet := {}
+  mctx         : MetavarContext
+
+private unsafe def checkVisited (e : Expr) : StateM MVarState Bool :=
+  modifyGet fun { visited?, visitedMVars, mctx } =>
+    match visited? with
+    | some set =>
+      let (found, set) := set.containsThenInsert e
+      (found, { visited? := some set, visitedMVars, mctx })
+    | none =>
+      let (_, set) := mkPtrSet.containsThenInsert e
+      (false, { visited? := some set, visitedMVars, mctx })
+
+private unsafe def checkVisitedMVar (mvarId : MVarId) : StateM MVarState Bool :=
+  modifyGet fun s =>
+    if s.visitedMVars.contains mvarId then
+      (true, s)
+    else
+      let { visited?, visitedMVars, mctx } := s
+      (false, { visited?, visitedMVars := visitedMVars.insert mvarId, mctx })
+
+mutual
+
+@[specialize] private unsafe def visitMVar (pf : FVarId → Bool) (pm : MVarId → Bool)
+    (useCache : Bool) (e : @& Expr) : StateM MVarState Bool := do
+  if !e.hasFVar && !e.hasExprMVar then
+    return false
+  match e with
+  | .fvar fvarId => return pf fvarId
+  | .mvar mvarId =>
+    -- Memoize both assigned and unassigned mvars: `.mvar` has `approxDepth == 0`,
+    -- so shallow assigned-mvar DAGs and cycles would re-traverse assignments without this.
+    if (← checkVisitedMVar mvarId) then
+      return false
+    match (← get).mctx.getExprAssignmentCore? mvarId with
+    | some a => visitMVar pf pm (useCache || a.approxDepth >= 4) a
+    | none   =>
+      if pm mvarId then
+        return true
+      let lctx := (← get).mctx.getDecl mvarId |>.lctx
+      return lctx.any fun decl => pf decl.fvarId
+  | _ =>
+    if useCache && !isExclusiveUnsafe e then
+      if (← checkVisited e) then
+        return false
+    visitMVarMain pf pm useCache e
+
+@[specialize] private unsafe def visitMVarApp (pf : FVarId → Bool) (pm : MVarId → Bool)
+    (useCache : Bool) : (@& Expr) → StateM MVarState Bool
+  | .app f a => do
+    let r ← if !f.hasFVar && !f.hasExprMVar then
+      pure false
+    else if f.isApp then
+      if useCache && !isExclusiveUnsafe f then
+        if (← checkVisited f) then pure false else visitMVarApp pf pm useCache f
       else
-        visitMain e,
-    visitApp : Expr → M Bool
-      | .app f a .. => visitApp f <||> visit a
-      | e => visit e,
-    visitMain : Expr → M Bool
-      | .proj _ _ s      => visit s
-      | .forallE _ d b _ => visit d <||> visit b
-      | .lam _ d b _     => visit d <||> visit b
-      | .letE _ t v b _  => visit t <||> visit v <||> visit b
-      | .mdata _ b       => visit b
-      | e@(.app ..)      => do
-        if e.hasExprMVar then
-          let f := e.getAppFn
-          if f.isMVar then
-            let e' ← instantiateMVars e
-            if e'.getAppFn != f then
-              visitMain e'
-            else if pm f.mvarId! then
-              return true
-            else
-              visitApp e
-          else
-            visitApp e
-        else
-          visitApp e
-      | .mvar mvarId     => do
-        match (← getExprMVarAssignment? mvarId) with
-        | some a => visit a
-        | none   =>
-          if pm mvarId then
-            return true
-          else
-            let lctx := (← getMCtx).getDecl mvarId |>.lctx
-            return lctx.any fun decl => pf decl.fvarId
-      | .fvar fvarId     => return pf fvarId
-      | _                    => pure false
-  visit e
+        visitMVarApp pf pm useCache f
+    else
+      visitMVar pf pm useCache f
+    if r then return true else visitMVar pf pm useCache a
+  | e => visitMVar pf pm useCache e
 
-@[inline] private partial def main (pf : FVarId → Bool) (pm : MVarId → Bool) (e : Expr) : M Bool :=
-  if !e.hasFVar && !e.hasExprMVar then pure false else dep pf pm e
+@[specialize] private unsafe def visitMVarMain (pf : FVarId → Bool) (pm : MVarId → Bool)
+    (useCache : Bool) : (@& Expr) → StateM MVarState Bool
+  | .proj _ _ s      => visitMVar pf pm useCache s
+  | .forallE _ d b _ => visitMVar pf pm useCache d <||> visitMVar pf pm useCache b
+  | .lam _ d b _     => visitMVar pf pm useCache d <||> visitMVar pf pm useCache b
+  | .letE _ t v b _  => visitMVar pf pm useCache t <||> visitMVar pf pm useCache v <||> visitMVar pf pm useCache b
+  | .mdata _ b       => visitMVar pf pm useCache b
+  | e@(.app f _)     =>
+    if e.hasExprMVar then
+      let fn := f.getAppFn
+      if fn.isMVar then do
+        let e' ← modifyGet fun { visited?, visitedMVars, mctx } =>
+          let (e', mctx) := instantiateMVarsCore mctx e
+          (e', { visited?, visitedMVars, mctx })
+        if e'.getAppFn != fn then
+          visitMVar pf pm (useCache || e'.approxDepth >= 4) e'
+        else if pm fn.mvarId! then
+          return true
+        else
+          visitMVarApp pf pm useCache e
+      else
+        visitMVarApp pf pm useCache e
+    else
+      visitMVarApp pf pm useCache e
+  | _                => return false
+
+end
+
+@[specialize] private unsafe def depMVarImpl (pf : FVarId → Bool) (pm : MVarId → Bool) (e₁ : @& Expr) (e₂? : @& Option Expr)
+    (mctx : MetavarContext) : Bool × MetavarContext :=
+  let go : StateM MVarState Bool := do
+    let r ← visitMVar pf pm (e₁.approxDepth >= 4) e₁
+    if r then return true
+    match e₂? with
+    | some e₂ => visitMVar pf pm (e₂.approxDepth >= 4) e₂
+    | none    => return false
+  let (r, s) := go.run { mctx }
+  (r, s.mctx)
+
+@[specialize] private def runMVar (pf : FVarId → Bool) (pm : MVarId → Bool) (e₁ : @& Expr) (e₂? : @& Option Expr)
+    (mctx : MetavarContext) : Bool × MetavarContext :=
+  unsafe depMVarImpl pf pm e₁ e₂? mctx
 
 end DependsOn
 
@@ -776,8 +856,10 @@ end DependsOn
 @[inline] def findExprDependsOn [Monad m] [MonadMCtx m] (e : Expr) (pf : FVarId → Bool := fun _ => false) (pm : MVarId → Bool := fun _ => false) : m Bool := do
   if !e.hasFVar && !e.hasExprMVar then
     return false
+  else if !e.hasExprMVar then
+    return DependsOn.depNoMVar pf e
   else
-    let (result, { mctx, .. }) := DependsOn.dep pf pm e |>.run { mctx := (← getMCtx) }
+    let (result, mctx) := DependsOn.runMVar pf pm e none (← getMCtx)
     setMCtx mctx
     return result
 
@@ -797,8 +879,10 @@ depends on a free variable `x` s.t. `pf x` is `true` or an unassigned metavariab
       findExprDependsOn v pf pm
     else if !v.hasFVar && !v.hasExprMVar then
       findExprDependsOn t pf pm
+    else if !t.hasExprMVar && !v.hasExprMVar then
+      return DependsOn.depNoMVar pf t || DependsOn.depNoMVar pf v
     else
-      let (result, { mctx, .. }) := (DependsOn.dep pf pm t <||> DependsOn.dep pf pm v).run { mctx := (← getMCtx) }
+      let (result, mctx) := DependsOn.runMVar pf pm t (some v) (← getMCtx)
       setMCtx mctx
       return result
 

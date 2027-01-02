@@ -25,44 +25,18 @@ set_option linter.indexVariables true -- Enforce naming conventions for index va
 
 namespace Array
 
-theorem foldlM_toList.aux [Monad m]
-    {f : β → α → m β} {xs : Array α} {i j} (H : xs.size ≤ i + j) {b} :
-    foldlM.loop f xs xs.size (Nat.le_refl _) i j b = (xs.toList.drop j).foldlM f b := by
-  unfold foldlM.loop
-  split; split
-  · cases Nat.not_le_of_gt ‹_› (Nat.zero_add _ ▸ H)
-  · rename_i i; rw [Nat.succ_add] at H
-    simp [foldlM_toList.aux (j := j+1) H]
-    rw (occs := [2]) [← List.getElem_cons_drop ‹_›]
-    simp
-  · rw [List.drop_of_length_le (Nat.ge_of_not_lt ‹_›)]; simp
-
 @[simp, grind =] theorem foldlM_toList [Monad m]
     {f : β → α → m β} {init : β} {xs : Array α} :
     xs.toList.foldlM f init = xs.foldlM f init := by
-  simp [foldlM, foldlM_toList.aux]
+  simp [foldlM, size]
 
 @[simp, grind =] theorem foldl_toList (f : β → α → β) {init : β} {xs : Array α} :
     xs.toList.foldl f init = xs.foldl f init :=
   List.foldl_eq_foldlM .. ▸ foldlM_toList ..
 
-theorem foldrM_eq_reverse_foldlM_toList.aux [Monad m]
-    {f : α → β → m β} {xs : Array α} {init : β} {i} (h) :
-    (xs.toList.take i).reverse.foldlM (fun x y => f y x) init = foldrM.fold f xs 0 i h init := by
-  unfold foldrM.fold
-  match i with
-  | 0 => simp
-  | i+1 =>
-    set_option backward.isDefEq.respectTransparency false in
-    rw [← List.take_concat_get h]; simp [← aux]
-
 theorem foldrM_eq_reverse_foldlM_toList [Monad m] {f : α → β → m β} {init : β} {xs : Array α} :
     xs.foldrM f init = xs.toList.reverse.foldlM (fun x y => f y x) init := by
-  have : xs = #[] ∨ 0 < xs.size :=
-    match xs with | ⟨[]⟩ => .inl rfl | ⟨a::l⟩ => .inr (Nat.zero_lt_succ _)
-  match xs, this with | _, .inl rfl => simp [foldrM] | xs, .inr h => ?_
-  simp only [foldrM, h, ← foldrM_eq_reverse_foldlM_toList.aux]
-  simp [Array.size]
+  rw [foldrM, List.foldrM, List.drop_zero, Nat.sub_zero, size, List.take_length]
 
 @[simp, grind =] theorem foldrM_toList [Monad m]
     {f : α → β → m β} {init : β} {xs : Array α} :

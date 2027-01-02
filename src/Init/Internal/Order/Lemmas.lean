@@ -347,31 +347,17 @@ theorem monotone_modifyM (a : Array α) (i : Nat) (f : γ → α → m α) (hmon
   · apply monotone_const
 
 @[partial_fixpoint_monotone]
-theorem monotone_forIn'_loop {α : Type uu}
-    (as : Array α) (f : γ → (a : α) → a ∈ as → β → m (ForInStep β)) (i : Nat) (h : i ≤ as.size)
-    (b : β) (hmono : monotone f) :
-    monotone (fun x => Array.forIn'.loop as (f x) i h b) := by
-  induction i, h, b using Array.forIn'.loop.induct with
-  | case1 => apply monotone_const
-  | case2 _ _ _ _ _ _ ih =>
-    apply monotone_bind
-    · apply monotone_apply
-      apply monotone_apply
-      apply monotone_apply
-      apply hmono
-    · apply monotone_of_monotone_apply
-      intro y
-      cases y with
-      | done => apply monotone_const
-      | yield => apply ih
-
-@[partial_fixpoint_monotone]
 theorem monotone_forIn' {α : Type uu}
     (as : Array α) (init : β) (f : γ → (a : α) → a ∈ as → β → m (ForInStep β)) (hmono : monotone f) :
     monotone (fun x => forIn' as init (f x)) := by
-  apply monotone_forIn'_loop
+  apply List.monotone_forIn' as.toList init (fun x a h => f x a (Array.Mem.mk h))
+  apply monotone_of_monotone_apply
+  intro a
+  apply monotone_of_monotone_apply
+  intro h
+  apply monotone_apply (a := Array.Mem.mk h)
+  apply monotone_apply (a := a)
   apply hmono
-
 
 @[partial_fixpoint_monotone]
 theorem monotone_forIn {α : Type uu}
@@ -386,69 +372,16 @@ theorem monotone_forIn {α : Type uu}
   apply hmono
 
 @[partial_fixpoint_monotone]
-theorem monotone_foldlM_loop
-    (f : γ → β → α → m β) (xs : Array α) (stop : Nat) (h : stop ≤ xs.size) (i j : Nat) (b : β)
-    (hmono : monotone f) : monotone (fun x => Array.foldlM.loop (f x) xs stop h i j b) := by
-  induction i, j, b using Array.foldlM.loop.induct (h := h) with
-  | case1 =>
-    simp only [Array.foldlM.loop, ↓reduceDIte, *]
-    apply monotone_const
-  | case2 _ _ _ _ _ ih =>
-    unfold Array.foldlM.loop
-    simp only [↓reduceDIte, *]
-    apply monotone_bind
-    · apply monotone_apply
-      apply monotone_apply
-      apply hmono
-    · apply monotone_of_monotone_apply
-      apply ih
-  | case3 =>
-    simp only [Array.foldlM.loop, ↓reduceDIte, *]
-    apply monotone_const
-
-@[partial_fixpoint_monotone]
 theorem monotone_foldlM
     (f : γ → β → α → m β) (init : β) (xs : Array α) (start stop : Nat) (hmono : monotone f) :
-    monotone (fun x => xs.foldlM (f x) init start stop) := by
-  unfold Array.foldlM
-  split <;> apply monotone_foldlM_loop (hmono := hmono)
-
-@[partial_fixpoint_monotone]
-theorem monotone_foldrM_fold
-    (f : γ → α → β → m β) (xs : Array α) (stop i : Nat) (h : i ≤ xs.size) (b : β)
-    (hmono : monotone f) : monotone (fun x => Array.foldrM.fold (f x) xs stop i h b) := by
-  induction i, h, b using Array.foldrM.fold.induct (stop := stop) with
-  | case1 =>
-    unfold Array.foldrM.fold
-    simp only [↓reduceIte, *]
-    apply monotone_const
-  | case2  =>
-    unfold Array.foldrM.fold
-    simp only [*]
-    apply monotone_const
-  | case3 _ _ _ _ _ ih =>
-    unfold Array.foldrM.fold
-    simp only [reduceCtorEq, ↓reduceIte, *]
-    apply monotone_bind
-    · apply monotone_apply
-      apply monotone_apply
-      apply hmono
-    · apply monotone_of_monotone_apply
-      intro y
-      apply ih
+    monotone (fun x => xs.foldlM (f x) init start stop) :=
+  List.monotone_foldlM f init _ hmono
 
 @[partial_fixpoint_monotone]
 theorem monotone_foldrM
     (f : γ → α → β → m β) (init : β) (xs : Array α) (start stop : Nat) (hmono : monotone f) :
-    monotone (fun x => xs.foldrM (f x) init start stop) := by
-  unfold Array.foldrM
-  split
-  · split
-    · apply monotone_foldrM_fold (hmono := hmono)
-    · apply monotone_const
-  · split
-    · apply monotone_foldrM_fold (hmono := hmono)
-    · apply monotone_const
+    monotone (fun x => xs.foldrM (f x) init start stop) :=
+  List.monotone_foldrM f init _ hmono
 
 @[partial_fixpoint_monotone]
 theorem monotone_mapM (xs : Array α) (f : γ → α → m β) (hmono : monotone f) :
@@ -542,18 +475,15 @@ theorem monotone_findIdxM?
   · apply monotone_const
 
 @[partial_fixpoint_monotone]
-theorem monotone_anyM_loop
+theorem monotone_anyM
     {m : Type → Type v} [Monad m] [∀ α, PartialOrder (m α)] [MonoBind m] {α : Type u}
-    (f : γ → α → m Bool) (xs : Array α) (stop : Nat) (h : stop ≤ xs.size) (j : Nat)
-    (hmono : monotone f) : monotone (fun x => Array.anyM.loop (f x) xs stop h j) := by
-  induction j using Array.anyM.loop.induct (h := h) with
-  | case2 =>
-    unfold Array.anyM.loop
-    simp only [↓reduceDIte, *]
-    apply monotone_const
-  | case1 _ _ _ ih =>
-    unfold Array.anyM.loop
-    simp only [↓reduceDIte, *]
+    (f : γ → α → m Bool) (xs : Array α) (start stop : Nat) (hmono : monotone f) :
+    monotone (fun x => xs.anyM (f x) start stop) := by
+  suffices ∀ l, monotone (fun x => Array.anyM.go (f x) l) by apply this
+  intro l
+  induction l with
+  | nil => apply monotone_const
+  | cons _ _ ih =>
     apply monotone_bind
     · apply monotone_apply
       apply hmono
@@ -562,18 +492,6 @@ theorem monotone_anyM_loop
       split
       · apply monotone_const
       · apply ih
-
-@[partial_fixpoint_monotone]
-theorem monotone_anyM
-    {m : Type → Type v} [Monad m] [∀ α, PartialOrder (m α)] [MonoBind m] {α : Type u}
-    (f : γ → α → m Bool) (xs : Array α) (start stop : Nat) (hmono : monotone f) :
-    monotone (fun x => xs.anyM (f x) start stop) := by
-  unfold Array.anyM
-  split
-  · apply monotone_anyM_loop
-    apply hmono
-  · apply monotone_anyM_loop
-    apply hmono
 
 @[partial_fixpoint_monotone]
 theorem monotone_allM

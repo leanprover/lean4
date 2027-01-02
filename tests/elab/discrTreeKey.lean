@@ -156,7 +156,7 @@ info: List.instDecidableMemOfLawfulBEq.{u} {α : Type u} [BEq α] [LawfulBEq α]
 #discr_tree_key List.instDecidableMemOfLawfulBEq
 
 /--
-info: List.instForIn'InferInstanceMembershipOfMonad.{u_1, u_2, u_3} {m : Type u_1 → Type u_2} {α : Type u_3} [Monad m] :
+info: List.instForIn'InferInstanceMembershipOfMonad.{u, u_1, u_2} {α : Type u} {m : Type u_1 → Type u_2} [Monad m] :
   ForIn' m (List α) α inferInstance
 -/
 #guard_msgs in

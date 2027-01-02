@@ -41,17 +41,18 @@ def main : IO Unit := do
   IO.println (Nat.gcd (a * 2^1000) (b * 6^500) == 3^500 * 2^500)
   IO.println (toString (fact 1000)).length
   -- Newton division: exact multiples, remainder `b - 1`, and divisors `2^k - 1` and `2^k`
-  let c := 5^60000
-  IO.println (digest ((a * c) / c))
-  IO.println (digest ((a * c + c - 1) / c))
-  IO.println (digest ((a * c + c - 1) % c))
-  IO.println (digest (b / (2^30000 - 1)))
-  IO.println (digest (b % (2^30000 - 1)))
-  IO.println (digest (b / 2^40000))
-  IO.println (digest ((a * a) / (a + 1)))
-  IO.println (digest ((a * a) % (a + 1)))
+  let c := 5^170000
+  let d := 3^250000
+  IO.println (digest ((d * c) / c))
+  IO.println (digest ((d * c + c - 1) / c))
+  IO.println (digest ((d * c + c - 1) % c))
+  IO.println (digest ((b * b) / (2^400000 - 1)))
+  IO.println (digest ((b * b) % (2^400000 - 1)))
+  IO.println (digest ((b * b) / 2^400000))
+  IO.println (digest ((d * d) / (d + 1)))
+  IO.println (digest ((d * d) % (d + 1)))
   -- quotient just above the threshold
-  IO.println (digest ((c * 2^24600 + 3) / c))
+  IO.println (digest ((c * 2^393300 + 3) / c))
   -- printing and parsing by divide and conquer
   let s := toString a
   IO.println s!"{s.length} {s.toNat! == a}"

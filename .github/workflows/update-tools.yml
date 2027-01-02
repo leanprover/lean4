@@ -42,7 +42,7 @@ jobs:
             echo "::notice::A tool update PR is already open: $url. Close it to regenerate it."
             echo "exists=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         if: steps.open-pr.outputs.exists != 'true'
         with:
           token: ${{ env.GH_TOKEN }}

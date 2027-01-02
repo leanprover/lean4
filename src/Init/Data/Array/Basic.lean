@@ -1520,9 +1520,63 @@ Examples:
   * `#[] ++ #[4, 5] = #[4, 5]`.
   * `#[1, 2, 3] ++ #[] = #[1, 2, 3]`.
 -/
+-- This is the reference implementation, chosen so that the kernel can evaluate `++` on concrete
+-- arrays in linear time. Matching on the right operand first keeps `xs ++ #[] = xs` and
+-- `xs ++ #[a] = xs.push a` true by `rfl`.
+-- Compiled code uses `Array.appendImpl` instead, via the `@[csimp]` lemma `append_eq_appendImpl`.
 @[expose]
-protected def append (as : Array α) (bs : Array α) : Array α :=
+protected noncomputable def append (as : Array α) (bs : Array α) : Array α :=
+  match bs with
+  | ⟨[]⟩ => as
+  | ⟨[b]⟩ => as.push b
+  | ⟨b :: bs⟩ => ⟨as.toList ++ b :: bs⟩
+
+/--
+Appends two arrays by pushing the elements of the second array onto the first.
+
+This is the implementation of `Array.append` (and hence of `++`) used in compiled code. The
+original array is modified in place if there are no other references to it.
+-/
+protected def appendImpl (as : Array α) (bs : Array α) : Array α :=
   bs.foldl (init := as) fun xs v => xs.push v
+
+private theorem appendImpl_loop (bs : Array α) (i : Nat) :
+    ∀ (j : Nat) (acc : Array α), bs.size ≤ i + j →
+      (foldlM.loop (m := Id) (fun xs v => pure (xs.push v)) bs bs.size (Nat.le_refl _) i j acc).run =
+        ⟨acc.toList ++ bs.toList.drop j⟩ := by
+  induction i with
+  | zero =>
+    intro j acc h
+    rw [foldlM.loop, dite_eq_right (fun hlt => Nat.not_le_of_gt (by rw [Nat.zero_add]; exact hlt) h),
+      List.drop_eq_nil_of_le (by rw [Nat.zero_add] at h; exact h), List.append_nil]
+    rfl
+  | succ i ih =>
+    intro j acc h
+    exact if hlt : j < bs.size then by
+      rw [foldlM.loop, dite_eq_left hlt]
+      refine (ih (j + 1) (acc.push bs[j]) (by rw [Nat.succ_add] at h; exact h)).trans ?_
+      rw [← List.getElem_cons_drop hlt]
+      simp only [push, List.concat_eq_append, List.append_assoc]
+      rfl
+    else by
+      rw [foldlM.loop, dite_eq_right hlt, List.drop_eq_nil_of_le (Nat.le_of_not_gt hlt),
+        List.append_nil]
+      rfl
+
+private theorem appendImpl_eq (as bs : Array α) : as.appendImpl bs = ⟨as.toList ++ bs.toList⟩ := by
+  unfold Array.appendImpl foldl foldlM
+  rw [dite_eq_left (Nat.le_refl _)]
+  exact appendImpl_loop bs (bs.size - 0) 0 as (Nat.le_refl _)
+
+private theorem append_eq_appendImpl' (as bs : Array α) : as.append bs = as.appendImpl bs := by
+  rw [appendImpl_eq]
+  match bs with
+  | ⟨[]⟩ => exact Array.ext' (List.append_nil _).symm
+  | ⟨[_]⟩ => exact Array.ext' List.concat_eq_append
+  | ⟨_ :: _ :: _⟩ => rfl
+
+@[csimp] theorem append_eq_appendImpl : @Array.append = @Array.appendImpl :=
+  funext fun _ => funext fun as => funext fun bs => append_eq_appendImpl' as bs
 
 instance : Append (Array α) := ⟨Array.append⟩
 

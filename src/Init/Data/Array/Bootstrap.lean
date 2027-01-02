@@ -89,9 +89,11 @@ theorem foldrM_eq_reverse_foldlM_toList [Monad m] {f : α → β → m β} {init
 
 @[simp, grind =] theorem toList_append {xs ys : Array α} :
     (xs ++ ys).toList = xs.toList ++ ys.toList := by
-  rw [← append_eq_append]; unfold Array.append
-  rw [← foldl_toList]
-  induction ys.toList generalizing xs <;> simp [*]
+  rw [← append_eq_append]
+  rcases ys with ⟨_ | ⟨y, _ | ⟨z, ys⟩⟩⟩
+  · simp [Array.append]
+  · simp [Array.append]
+  · rfl
 
 @[simp] theorem toList_empty : (#[] : Array α).toList = [] := rfl
 

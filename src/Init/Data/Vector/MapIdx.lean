@@ -358,18 +358,29 @@ theorem toArray_mapFinIdxM [Monad m] [LawfulMonad m] {xs : Vector α n}
     {f : (i : Nat) → α → (h : i < n) → m β} :
     toArray <$> xs.mapFinIdxM f = xs.toArray.mapFinIdxM
       (fun i x h => f i x (size_toArray xs ▸ h)) := by
-  let rec go (i j : Nat) (inv : i + j = n) (bs : Vector β (n - i)) :
+  let rec go (i j : Nat) (inv : i + j = n) (bs : Vector β (n - i)) (l : List α)
+      (hl : l = xs.toArray.toList.drop j) (hp : j + l.length = xs.toArray.size) :
       toArray <$> mapFinIdxM.map xs f i j inv bs
-      = Array.mapFinIdxM.map xs.toArray (fun i x h => f i x (size_toArray xs ▸ h))
-        i j (size_toArray _ ▸ inv) bs.toArray := by
-    match i with
-    | 0 => simp [mapFinIdxM.map, map_pure, Array.mapFinIdxM.map, Nat.sub_zero]
-    | k + 1 =>
-      simp only [mapFinIdxM.map, map_bind, Array.mapFinIdxM.map, getElem_toArray]
-      conv => lhs; arg 2; intro; rw [go]
-      rfl
-  simp only [mapFinIdxM, Array.mapFinIdxM, size_toArray]
-  exact go _ _ _ _
+      = Array.mapFinIdxM.go xs.toArray (fun i x h => f i x (size_toArray xs ▸ h))
+        l j hp bs.toArray.toList.reverse := by
+    match i, l with
+    | 0, [] => simp [mapFinIdxM.map, map_pure, Array.mapFinIdxM.go]
+    | 0, _ :: _ => simp at hp; omega
+    | k + 1, [] => simp at hp; omega
+    | k + 1, a :: l =>
+      have hj : j < n := by omega
+      have hl' := hl
+      rw [← List.getElem_cons_drop (by simpa using hj)] at hl'
+      simp only [List.cons.injEq] at hl'
+      obtain ⟨rfl, rfl⟩ := hl'
+      simp only [mapFinIdxM.map, map_bind, Array.mapFinIdxM.go]
+      congr; funext b
+      rw [go k (j + 1) _ _ _ rfl (by have := hp; simp only [List.length_cons] at this; omega)]
+      congr 1
+      show (bs.toArray.toList.concat b).reverse = _
+      simp [List.concat_eq_append]
+  simp only [mapFinIdxM, Array.mapFinIdxM]
+  exact go _ _ _ _ _ (List.drop_zero ..).symm _
 
 theorem toArray_mapIdxM [Monad m] [LawfulMonad m] {xs : Vector α n}
     {f : Nat → α → m β} :

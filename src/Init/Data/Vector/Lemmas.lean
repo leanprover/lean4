@@ -352,17 +352,20 @@ set_option linter.indexVariables false in
   rfl
 
 private theorem toArray_mapM_go [Monad m] [LawfulMonad m] {f : α → m β} {xs : Vector α n} {i} (h) {acc} :
-    toArray <$> mapM.go f xs i h acc = Array.mapM.map f xs.toArray i acc.toArray := by
+    toArray <$> mapM.go f xs i h acc =
+      Array.mapM.go f (xs.toArray.toList.drop i) acc.toArray.toList.reverse := by
   unfold mapM.go
-  unfold Array.mapM.map
-  simp only [xs.size_toArray, getElem_toArray]
   split
-  · simp only [map_bind]
+  · rename_i h'
+    rw [← List.getElem_cons_drop (by simpa using h')]
+    simp only [map_bind, Array.mapM.go, Array.getElem_toList, getElem_toArray]
     congr
     funext b
     rw [toArray_mapM_go]
-    rfl
-  · simp
+    congr 1
+    rw [show (acc.push b).toArray = acc.toArray.push b from rfl, Array.toList_push]; simp
+  · rw [List.drop_of_length_le (by simp; omega)]
+    simp [Array.mapM.go]
 
 @[simp, grind =] theorem toArray_mapM [Monad m] [LawfulMonad m] {f : α → m β} {xs : Vector α n} :
     toArray <$> xs.mapM f = xs.toArray.mapM f := by

@@ -703,6 +703,9 @@ def runBuildWorkerRequest (args : Array String) (setup? : Option ModuleSetup := 
       IO.eprintln s!"{e}"
       return 1
 
+@[extern "lean_build_worker_template"]
+opaque buildWorkerTemplate (dir : @& String) : IO String
+
 @[extern "lean_build_worker_reset_threads"]
 opaque buildWorkerResetThreads : BaseIO Unit
 
@@ -791,6 +794,11 @@ partial def buildWorkerMain (opts : ShellOptions) : IO UInt32 := do
     | IO.eprintln "build worker: `--build-worker` needs the path of the request pipe"
       return 1
   unsafe enableSharedProcess
+  -- `--build-worker=template:<dir>` forks a worker for each pipe
+  -- that a client asks for; the call returns in each worker
+  let sock ← if sock.startsWith "template:" then
+      buildWorkerTemplate (sock.drop "template:".length).copy
+    else pure sock
   let context ← buildWorkerContext
   let listenFd ← buildWorkerListen sock
   -- every request starts from the global state the worker has now

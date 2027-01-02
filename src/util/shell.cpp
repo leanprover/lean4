@@ -385,6 +385,39 @@ static pid_t spawn_lean(std::string const & arg, std::string const & log) {
     _exit(127);
 }
 
+/* Asks the template of the session to
+   fork a worker for `sock`, starting the template first if it does not run. */
+static bool fork_build_worker(std::string const & sock) {
+    std::string dir = sock.substr(0, sock.find_last_of('/'));
+    std::string req = dir + "/template.req";
+    int fd = open(req.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) {
+        // one client starts the template; the others wait here
+        int lock_fd = open((dir + "/template.lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        if (lock_fd < 0 || flock(lock_fd, LOCK_EX) != 0) return false;
+        fd = open(req.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0) {
+            pid_t pid = spawn_lean("--build-worker=template:" + dir, dir + "/template.log");
+            for (unsigned i = 0; pid > 0 && i < 48000 && fd < 0; i++) {
+                usleep(2500);
+                fd = open(req.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+                int status;
+                if (fd < 0 && waitpid(pid, &status, WNOHANG) == pid) break;
+            }
+        }
+        close(lock_fd);
+    }
+    if (fd < 0) return false;
+    // one `write` of less than `PIPE_BUF` bytes does not mix with those of other clients
+    std::string msg;
+    uint32_t len = static_cast<uint32_t>(sock.size());
+    msg.append(reinterpret_cast<char const *>(&len), sizeof(len));
+    msg.append(sock);
+    bool ok = msg.size() < 4096 && write(fd, msg.data(), msg.size()) == static_cast<ssize_t>(msg.size());
+    close(fd);
+    return ok;
+}
+
 /* Connects to the worker at `sock`, starting it first if it does not run. */
 static int connect_or_spawn_build_worker(std::string const & sock) {
     int fd = open_request_pipe(sock);
@@ -396,8 +429,17 @@ static int connect_or_spawn_build_worker(std::string const & sock) {
     fd = open_request_pipe(sock);
     if (fd < 0) {
         unlink(sock.c_str());
-        pid_t pid = spawn_lean("--build-worker=" + sock, sock + ".log");
-        bool started = pid > 0;
+        // workers are forked from the template of the session; `LEAN_BUILD_WORKER_FORK=0` starts
+        // each one as a process of its own
+        char const * fork_env = getenv("LEAN_BUILD_WORKER_FORK");
+        pid_t pid = -1;
+        bool started;
+        if (!fork_env || strcmp(fork_env, "0") != 0) {
+            started = fork_build_worker(sock);
+        } else {
+            pid = spawn_lean("--build-worker=" + sock, sock + ".log");
+            started = pid > 0;
+        }
         if (started) {
             // wait until the worker reads requests, which takes as long as its initialization
             for (unsigned i = 0; i < 48000 && fd < 0; i++) {
@@ -430,6 +472,7 @@ static bool build_session_failure(std::string const & sock, char const * what, i
             fputs(lines[i].c_str(), stderr);
     };
     show_log(sock + ".log", "the worker's log");
+    show_log(sock.substr(0, sock.find_last_of('/')) + "/template.log", "the log of the worker template");
     rc = 1;
     return true;
 }

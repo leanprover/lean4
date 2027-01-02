@@ -215,6 +215,90 @@ static std::string g_worker_context;
 
 extern "C" void lean_finalize_task_manager();
 extern "C" void lean_init_task_manager();
+extern "C" void lean_uv_after_fork();
+
+/* buildWorkerTemplate (dir : @& String) : IO String
+
+   Makes this process the template of the build session in `dir`: it
+   has run the builtin initialization and now stops its threads and forks one child for each
+   request it reads from the pipe `<dir>/template.req`. The function returns in each child, with
+   the path of the request pipe that the child serves as a worker; it never returns in the
+   template. The memory that the initialization filled is not written afterwards, so the workers
+   share it, where each worker that starts as a process of its own has a copy. The template exits
+   when the session lock is released. */
+extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg odir) {
+    std::string dir(lean_string_cstr(odir));
+    signal(SIGPIPE, SIG_IGN);
+    // the template does not wait for its children
+    signal(SIGCHLD, SIG_IGN);
+    int alive_fd = open((dir + "/template.alive").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (alive_fd < 0 || flock(alive_fd, LOCK_EX | LOCK_NB) != 0)
+        return io_result_mk_error("build worker template: another template serves this session");
+    std::string req = dir + "/template.req";
+    unlink(req.c_str());
+    int fd = mkfifo(req.c_str(), 0600) == 0 ? open(req.c_str(), O_RDWR | O_CLOEXEC) : -1;
+    if (fd < 0)
+        return io_result_mk_error((sstream() << "build worker template: cannot create the pipe '" << req << "': " << strerror(errno)).str());
+    int lock_fd = open((dir + "/session.lock").c_str(), O_RDONLY | O_CLOEXEC);
+    // a process may only fork while it has one thread
+    lean_finalize_task_manager();
+    {
+        /* The shell runs on a thread with a large stack, and the initial thread of the process
+           only waits for it; it holds no lock, so it does not count. A helper thread of the event
+           loop's shutdown may take a moment to end. */
+        unsigned others = 1;
+        for (unsigned tries = 0; tries < 400 && others != 0; tries++) {
+            if (tries > 0) usleep(5000);
+            others = 0;
+            if (DIR * d = opendir("/proc/self/task")) {
+                while (struct dirent * e = readdir(d)) {
+                    int tid = atoi(e->d_name);
+                    if (tid > 0 && tid != getpid() && tid != static_cast<int>(syscall(SYS_gettid))) others++;
+                }
+                closedir(d);
+            }
+        }
+        if (others != 0) {
+            // the clients report this line with their own error
+            fprintf(stderr, "build worker template: %u other threads are left after stopping the task manager; cannot fork\n", others);
+            unlink(req.c_str());
+            _exit(1);
+        }
+    }
+    while (true) {
+        struct pollfd pfd = { fd, POLLIN, 0 };
+        int r = poll(&pfd, 1, 500);
+        if (r == 0 || (r < 0 && errno == EINTR)) {
+            // The build tool holds the session lock exclusively; if it is free, the session is over.
+            if (lock_fd < 0 || flock(lock_fd, LOCK_SH | LOCK_NB) == 0) {
+                unlink(req.c_str());
+                _exit(0);
+            }
+            continue;
+        }
+        if (r < 0) _exit(1);
+        // a request is the path of a worker's pipe, written in one piece
+        uint32_t len;
+        std::string sock;
+        if (!read_u32(fd, len) || len > 4000) continue;
+        sock.resize(len);
+        if (!read_all(fd, &sock[0], len)) continue;
+        pid_t pid = fork();
+        if (pid != 0) continue;
+        // the worker
+        setsid();
+        close(fd);
+        close(alive_fd);
+        if (lock_fd >= 0) close(lock_fd);
+        int log_fd = open((sock + ".log").c_str(), O_CREAT | O_WRONLY | O_APPEND, 0600);
+        if (log_fd >= 0) { dup2(log_fd, 1); dup2(log_fd, 2); close(log_fd); }
+        signal(SIGCHLD, SIG_DFL);
+        lean_uv_after_fork();
+        lean_init_task_manager();
+        return lean_io_result_mk_ok(lean_mk_string_from_bytes(sock.data(), sock.size()));
+    }
+}
+
 /* buildWorkerResetThreads : BaseIO Unit
 
    Ends the threads of the task manager and of the event loop and lets them start again
@@ -519,6 +603,7 @@ extern "C" LEAN_EXPORT obj_res lean_build_worker_send(uint32_t fd, uint32_t stat
 }
 #else
 namespace lean {
+extern "C" LEAN_EXPORT obj_res lean_build_worker_template(b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_listen(b_obj_arg) { return io_result_mk_error("build worker: unsupported platform"); }
 extern "C" LEAN_EXPORT uint8_t lean_build_worker_retire() { return 0; }
 extern "C" LEAN_EXPORT obj_res lean_build_worker_context() { return lean_mk_string(""); }

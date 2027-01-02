@@ -303,7 +303,7 @@ jobs:
         name: Upload Lake Cache
         # Caching on cancellation created some mysterious issues perhaps related to improper build
         # shutdown. Also, since this needs access to secrets, it cannot be run on forks.
-        if: matrix.lake-cache && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: matrix.lake-cache && !matrix.bolt && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         # only reads stage1/, so it can overlap with installing and testing
         background: true
         run: |
@@ -311,6 +311,21 @@ jobs:
           cd src
           time ../build/stage0/bin/lake build -o ../build/lake-mappings.jsonl
           # `--force-overwrite`: no-overwrite (`If-None-Match`) uploads currently hang against the bucket
+          time ../build/stage0/bin/lake cache put ../build/lake-mappings.jsonl --repo=${{ github.repository }} --force-overwrite
+        env:
+          LAKE_CACHE_KEY: ${{ secrets.LAKE_CACHE_KEY }}
+          LAKE_CACHE_ARTIFACT_ENDPOINT: ${{ vars.LAKE_CACHE_ENDPOINT }}/a1
+          LAKE_CACHE_REVISION_ENDPOINT: ${{ vars.LAKE_CACHE_ENDPOINT }}/r1
+        timeout-minutes: 20 # prevent excessive hanging from network issues
+      # BOLT rewrites `libleanshared` in stage1/ in place, so the upload must finish before it and
+      # cannot run in the background. A `wait` step takes no `if`, so it cannot do this for BOLT
+      # builds only. `Verify Lake Cache` does not run after this variant.
+      - name: Upload Lake Cache before BOLT
+        if: matrix.lake-cache && matrix.bolt && !cancelled()
+        run: |
+          curl --version
+          cd src
+          time ../build/stage0/bin/lake build -o ../build/lake-mappings.jsonl
           time ../build/stage0/bin/lake cache put ../build/lake-mappings.jsonl --repo=${{ github.repository }} --force-overwrite
         env:
           LAKE_CACHE_KEY: ${{ secrets.LAKE_CACHE_KEY }}

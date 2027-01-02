@@ -230,6 +230,8 @@ jobs:
               bolt=true
             fi
           fi
+          # TEMPORARY, to test the BOLT build with the Lake cache on this PR; remove before merge
+          bolt=true
           if ! diff src/stdlib_flags.h stage0/src/stdlib_flags.h; then
             target_stage=2
           fi
@@ -328,10 +330,9 @@ jobs:
                 "lto": large && optimized,
                 // We are not warning-free yet on all platforms, start with Linux
                 // A stamped build would reject the `.olean`s the cache holds from other commits, so
-                // it neither enables the cache for the build nor transfers it. Neither does a BOLT
-                // build, which rewrites `libleanshared` while the cache upload still reads `stage1/`.
-                "CMAKE_OPTIONS": "-DLEAN_EXTRA_CXX_FLAGS=-Werror" + (optimized ? "" : " -DUSE_LAKE_CACHE=ON"),
-                "lake-cache": !optimized,
+                // it neither enables the cache for the build nor transfers it.
+                "CMAKE_OPTIONS": "-DLEAN_EXTRA_CXX_FLAGS=-Werror" + (stamped ? "" : " -DUSE_LAKE_CACHE=ON"),
+                "lake-cache": !stamped,
                 // Round-trips the uploaded cache; `merge-ci` and above only, since it is serial
                 "verify-lake-cache": level >= 1,
               },

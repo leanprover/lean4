@@ -346,11 +346,13 @@ expr type_checker::infer_type_core(expr const & e, bool infer_only) {
     check_system("type checker", /* do_check_interrupted */ true);
 
     auto & cache = m_st->m_infer_type[infer_only];
-    if (auto type = cache.find(e))
+    // Inferring the type of `e` can skip most of `e`, so a full comparison can cost much more than
+    // a miss. Checking `e` visits every subterm that is not in the cache.
+    if (auto type = cache.find(e, /* budgeted */ infer_only))
         return *type;
     if (infer_only) {
         // Checking also infers the type. Inference alone does not validate the term.
-        if (auto type = m_st->m_infer_type[false].find(e))
+        if (auto type = m_st->m_infer_type[false].find(e, /* budgeted */ true))
             return *type;
     }
 

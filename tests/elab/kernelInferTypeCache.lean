@@ -75,6 +75,93 @@ run_meta do
     let .error (.letTypeMismatch ..) := Kernel.check env {} bad
       | throwError "accepted a proof of the wrong equality"
 
+private opaque f : Nat → Nat → Nat
+private opaque h : (Nat → Nat) → Nat → Nat
+
+private def checkCost (e : Expr) : MetaM Nat := do
+  let start ← IO.getNumHeartbeats
+  discard <| ofExceptKernelException (Kernel.check (← getEnv) {} e)
+  return (← IO.getNumHeartbeats) - start
+
+/-- `h (fun x => f 0 body) (h (fun x => f 1 body) …)` with `n` functions. -/
+private def copies (n : Nat) (body : Expr) : Expr := Id.run do
+  let mut e := mkRawNatLit 0
+  for i in [:n] do
+    let fn := mkLambda `x .default (mkConst ``Nat) (mkApp2 (mkConst ``f) (mkRawNatLit i) body)
+    e := mkApp2 (mkConst ``h) fn e
+  return e
+
+/-- `f x (f x (… body))` with `n` calls of `f`, where `x` is bound variable 0. -/
+private def chain (n : Nat) (body : Expr) : Expr :=
+  Nat.iterate (mkApp2 (mkConst ``f) (mkBVar 0)) n body
+
+run_meta do
+  -- Opening each binder gives a fresh copy of the same body. Only the larger body exceeds the
+  -- comparison budget. Its copies must still share one check.
+  let small ← checkCost (copies 100 (chain 256 (mkBVar 0)))
+  let large ← checkCost (copies 100 (chain 2048 (mkBVar 0)))
+  unless large ≤ 16 * small do
+    throwError "checking copies used {large} heartbeats after {small}"
+
+run_meta do
+  -- Each level of `body` opens the previous level twice with a new variable, so checking it
+  -- takes exponential time without structural comparisons. The kernel reaches `body` below a
+  -- chain that exceeds the comparison budget.
+  let cost (depth : Nat) := do
+    let nat := mkConst ``Nat
+    let mut body := mkApp2 (mkConst ``f) (mkBVar 0) (mkBVar 1)
+    for _ in [:depth] do
+      let opened (i : Nat) :=
+        let fn := mkLambda `x .default nat (mkApp2 (mkConst ``f) (mkRawNatLit i) body)
+        mkApp2 (mkConst ``h) fn (mkBVar 1)
+      body := mkApp2 (mkConst ``f) (opened 0) (opened 1)
+    checkCost (mkLambda `y .default nat (copies 2 (chain 1700 body)))
+  let small ← cost 8
+  let large ← cost 16
+  unless large ≤ 4 * small do
+    throwError "doubling the depth used {large} heartbeats after {small}"
+
+private def ignoreNat (α : Type) (_ : Nat) : Type := α
+
+run_meta do
+  -- The type of `c x` is large, so inferring it again for each copy is expensive. The copies
+  -- must share it even though the enclosing term exceeds the comparison budget.
+  let nat := mkConst ``Nat
+  let cost (depth : Nat) := do
+    let mut leaves := (Array.range (2 ^ depth)).map fun i =>
+      mkApp2 (mkConst ``f) (mkBVar 0) (mkRawNatLit i)
+    for _ in [:depth] do
+      leaves := (Array.range (leaves.size / 2)).map fun i =>
+        mkApp2 (mkConst ``f) leaves[2 * i]! leaves[2 * i + 1]!
+    let type := mkForall `x .default nat (mkApp2 (mkConst ``ignoreNat) nat leaves[0]!)
+    withLocalDeclD `c type fun c => do
+      let big := mkApp2 (mkConst ``f) (chain 400 (mkRawNatLit 0)) (chain 400 (mkRawNatLit 1))
+      let e := copies 100 (mkApp2 (mkConst ``f) (mkApp c (mkBVar 0)) big)
+      let start ← IO.getNumHeartbeats
+      discard <| ofExceptKernelException (Kernel.check (← getEnv) (← getLCtx) e)
+      return (← IO.getNumHeartbeats) - start
+  let small ← cost 2
+  let large ← cost 12
+  unless large ≤ 4 * small do
+    throwError "enlarging the type used {large} heartbeats after {small}"
+
+run_meta do
+  -- The kernel looks up two copies of a large term, first one copy and then the other. Only the
+  -- first lookup of the second copy compares the copies.
+  let mut terms := #[]
+  for i in [:2] do
+    terms := terms.push ((chain 2048 (mkRawNatLit 0)).instantiate1 (mkRawNatLit (7 + i / 2)))
+  let cost (n : Nat) := do
+    let mut e := mkRawNatLit 0
+    for i in [:n] do
+      let copy := terms[if i + 1 == n then 0 else 1]!
+      e := mkApp2 (mkConst ``f) (mkApp2 (mkConst ``f) (mkRawNatLit i) copy) e
+    checkCost e
+  let small ← cost 10
+  let large ← cost 160
+  unless large ≤ 4 * small do
+    throwError "repeating a copy used {large} heartbeats after {small}"
+
 private def constNat (_ : Nat) : Type := Nat
 
 run_meta do

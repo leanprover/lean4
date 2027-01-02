@@ -332,6 +332,63 @@ def ConfigWithKey.toInferType (c : ConfigWithKey) : ConfigWithKey :=
                            zetaDelta := true, proj := .yesWithDelta, etaStruct := .all }
       key := k' }
 
+private abbrev implicitConfigMask : UInt64 :=
+  configTransparencyMask |||
+  (1 <<< configIotaShift) |||
+  (1 <<< configBetaShift) |||
+  (1 <<< configZetaShift) |||
+  (1 <<< configZetaDeltaShift) |||
+  configProjMask |||
+  (1 <<< configZetaHaveShift)
+
+private abbrev implicitConfigBits : UInt64 :=
+  (1 <<< configIotaShift) |||
+  (1 <<< configBetaShift) |||
+  (1 <<< configZetaShift) |||
+  (1 <<< configZetaDeltaShift) |||
+  (ProjReductionKind.yesWithDelta.toUInt64 <<< configProjShift) |||
+  (1 <<< configZetaHaveShift)
+
+example : implicitConfigMask = 0x38f007 := rfl
+example : implicitConfigBits = 0x30f000 := rfl
+
+/-- Computes the `Config.toKey` produced by `withImplicitConfig` directly from `k`. -/
+@[inline] def implicitConfigKey (k : UInt64) : UInt64 :=
+  let t := k &&& configTransparencyMask
+  let t := if t <= TransparencyMode.default.toUInt64 then t else TransparencyMode.implicit.toUInt64
+  (k &&& ~~~implicitConfigMask) ||| implicitConfigBits ||| t
+
+/-- Computes the `Config.toKey` produced by `withExactInstancesConfig` directly from `k`. -/
+@[inline] def exactInstancesConfigKey (k : UInt64) : UInt64 :=
+  (k &&& ~~~implicitConfigMask) ||| (implicitConfigBits ||| TransparencyMode.instances.toUInt64)
+
+def ConfigWithKey.toImplicit (c : ConfigWithKey) : ConfigWithKey :=
+  let k' := implicitConfigKey c.key
+  if k' == c.key then
+    c
+  else
+    let cfg := c.config
+    let transparency := if cfg.transparency.lt .implicit then .implicit else cfg.transparency
+    { config := { cfg with transparency, beta := true, iota := true, zeta := true, zetaHave := true,
+                           zetaDelta := true, proj := .yesWithDelta }
+      key := k' }
+
+def ConfigWithKey.toExactInstances (c : ConfigWithKey) : ConfigWithKey :=
+  let k' := exactInstancesConfigKey c.key
+  if k' == c.key then
+    c
+  else
+    let cfg := c.config
+    { config := { cfg with transparency := .instances, beta := true, iota := true, zeta := true,
+                           zetaHave := true, zetaDelta := true, proj := .yesWithDelta }
+      key := k' }
+
+@[inline] def ConfigWithKey.withProjYesWithDeltaI (c : ConfigWithKey) : ConfigWithKey :=
+  { config := { c.config with proj := .yesWithDeltaI }
+    key :=
+      have : ProjReductionKind.yesWithDeltaI.toUInt64 = 0x3 := rfl
+      c.key ||| configProjMask }
+
 /--
 Function parameter information cache.
 -/

@@ -40,17 +40,12 @@ public def runTacHoles (holes : Array TacHole) : TermElabM Unit := do
     pushInfoTree (.hole h.mvarId)
     withRef byTac <| Term.runTactic h.mvarId byTac .term
 
-/-- The parser for the body of the raw term `stx` (a `Parser.Term.rawTerm`), as a `MetaM` function
-of `prep` (see `parse`). The caller runs the `?(tac)` holes (`runTacHoles`). -/
-public def rawStxParser (stx : Syntax) : TermElabM ((Expr → MetaM Expr) → MetaM Result) := do
+/-- Parse the body of the raw term `stx` (a `Parser.Term.rawTerm`), with `prep` as in `parse`.
+The caller runs the `?(tac)` holes (`runTacHoles`). -/
+public def parseRawStx (stx : Syntax) (prep : Expr → MetaM Expr := pure) : MetaM Result := do
   let body := stx[1]
   let some pos := body.getPos? | throwError "raw term without position"
-  let check := raw.check.get (← getOptions)
-  return fun prep => parse body.getAtomVal pos.byteIdx (prep := prep) (check := check)
-
-/-- Parse the body of the raw term `stx` (a `Parser.Term.rawTerm`). -/
-public def parseRawStx (stx : Syntax) : TermElabM Result := do
-  (← rawStxParser stx) pure
+  parse body.getAtomVal pos (prep := prep) (check := raw.check.get (← getOptions))
 
 @[builtin_term_elab Parser.Term.rawTerm] def elabRawTerm : TermElab := fun stx _ => do
   let r ← parseRawStx stx
@@ -75,7 +70,7 @@ def toRawTermText (oldEnv : Environment) (e : Expr) : MetaM String := do
     let g ← Tactic.getMainGoal
     let oldEnv ← getEnv
     Tactic.evalTactic stx[1]
-    let e ← instantiateMVars (mkMVar g)
+    let e ← instantiateMVars (.mvar g)
     let tac := if e.hasExprMVar then "refine" else "exact"
     Tactic.TryThis.addSuggestion stx[0] (tac ++ " " ++ (← toRawTermText oldEnv e))
       (origSpan? := stx)

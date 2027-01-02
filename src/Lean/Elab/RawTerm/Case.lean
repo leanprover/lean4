@@ -10,6 +10,7 @@ prelude
 public import Lean.Meta.Basic
 public import Lean.Elab.RawTerm.Subst
 import Init.While
+import Init.Data.Range.Polymorphic.Iterators
 import Lean.Meta.Constructions.SparseCasesOn
 
 /-!
@@ -36,12 +37,12 @@ def motiveBinders (ind : InductiveVal) (us : List Level) (params : Array Expr) :
   t ← instantiateRevMemo t params
   let ni := ind.numIndices
   let mut bs := #[]
-  for _ in [0:ni] do
+  for _ in 0...ni do
     let .forallE n dom body _ := t | return none
     bs := bs.push (n, dom)
     t := body
   let majorTy := mkAppN (.const ind.name us)
-    ((← params.mapM (liftMemo · ni)) ++ (Array.range ni).reverse.map mkBVar)
+    ((← params.mapM (liftMemo · ni)) ++ (Array.range ni).reverse.map Expr.bvar)
   return some (bs.push (`x, majorTy))
 
 /-- The domains of the `n` `∀`s that follow the leading `headArgs.size` ones of `ty`, instantiated
@@ -54,7 +55,7 @@ def minorDomains (ty : Expr) (headArgs : Array Expr) (n : Nat) :
     let .forallE _ _ body _ := b | return none
     b := body
   let mut doms := #[]
-  for j in [0:n] do
+  for j in 0...n do
     let .forallE _ dom body _ := b | return none
     -- `dom` is under the `j` previous binders, which it does not mention
     doms := doms.push (← instantiateRevMemo (dom.lowerLooseBVars j j) headArgs)
@@ -138,7 +139,7 @@ def caseView? (e : Expr) : MetaM (Option CaseView) := do
       (go ind us params headArgs casesInfo lvls motive sparseTy? ctors.size).run' {}
     | return none
   let mut body := motive
-  if tys.motiveHasComputedTypes then for _ in [0:ni + 1] do body := body.bindingBody!
+  if tys.motiveHasComputedTypes then for _ in 0...(ni + 1) do body := body.bindingBody!
   for minor in minors, ctor in ctors do
     let ctorVal ← getConstInfoCtor ctor
     unless ← fieldsMatch minor tys.minorTys[ctorVal.cidx]! ctorVal.numFields do return none
@@ -176,7 +177,7 @@ where
   fieldsMatch (minor ty : Expr) (n : Nat) : MetaM Bool := do
     let mut m := minor
     let mut t := ty
-    for _ in [0:n] do
+    for _ in 0...n do
       let .lam _ mdom mbody _ := m | return false
       let .forallE _ dom body _ := t | return false
       unless mdom == dom do return false

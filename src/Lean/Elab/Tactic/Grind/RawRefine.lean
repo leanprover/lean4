@@ -26,13 +26,12 @@ open Meta RawTerm
 public def refineRawTerm (e : Syntax) : GrindTacticM Unit := do
   let goal ← getMainGoal
   -- The goal's local context already satisfies the `SymM` invariants.
-  let parse ← rawStxParser e
   let transparency ← getTransparency
   -- parse within `SymM`, so that `prep` updates its state; but with the transparency of term
   -- elaboration rather than `grind`'s, as for `raw⟦ … ⟧` as a term (e.g. for `?[]`)
   let r ← liftSymM <| controlAt MetaM fun runInBase =>
     withTransparency transparency <| goal.mvarId.withContext <|
-      parse fun e => runInBase (Sym.preprocessExpr e)
+      parseRawStx e (prep := fun e => runInBase (Sym.preprocessExpr e))
   -- before the type check, which may need what they solve (e.g. an instance)
   runTacHoles r.tacHoles
   unless ← isDefEq (← inferType r.expr) (← goal.mvarId.getType) do

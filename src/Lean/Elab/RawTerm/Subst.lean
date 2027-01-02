@@ -8,6 +8,7 @@ module
 
 prelude
 public import Lean.Expr
+public import Lean.Meta.Sym.ExprPtr
 import Init.While
 
 /-!
@@ -17,7 +18,7 @@ Substitution on terms with heavy sharing, for the raw term parser and delaborato
 variable it replaces, so substituting an open value into a term that uses it many times copies it
 many times. Here, a value is lifted at most once per binder offset, and lifting is memoized across
 calls in a `LiftCache`, so that lifted copies of terms that share subterms share them as well.
-Caches are keyed by pointer: callers keep the inputs alive while the cache is in use.
+Caches are keyed by pointer, with `Sym.ExprPtr` keeping the keys alive.
 -/
 
 public section
@@ -30,8 +31,7 @@ private unsafe def exprPtrImpl (e : Expr) : USize := ptrAddrUnsafe e
 
 /-- A call of `liftMemo`. -/
 structure LiftKey where
-  /-- the input, by pointer -/
-  ptr : USize
+  input : Meta.Sym.ExprPtr
   cutoff : Nat
   amount : Nat
   deriving BEq, Hashable
@@ -39,8 +39,6 @@ structure LiftKey where
 /-- Memoized results of `liftMemo`. -/
 structure LiftCache where
   map : Std.HashMap LiftKey Expr := {}
-  /-- the inputs of the entries in `map`, so that their addresses are not reused -/
-  keep : Array Expr := #[]
 
 /-- `e.liftLooseBVars s d`, memoized in the cache. -/
 partial def liftMemo (e : Expr) (d : Nat) (s : Nat := 0) : StateM LiftCache Expr :=
@@ -48,10 +46,10 @@ partial def liftMemo (e : Expr) (d : Nat) (s : Nat := 0) : StateM LiftCache Expr
 where
   go (e : Expr) (s : Nat) : StateM LiftCache Expr := do
     if e.looseBVarRange ≤ s then return e
-    let key : LiftKey := { ptr := exprPtr e, cutoff := s, amount := d }
+    let key : LiftKey := { input := ⟨e⟩, cutoff := s, amount := d }
     if let some r := (← get).map[key]? then return r
     let r ← match e with
-      | .bvar i => pure (mkBVar (i + d))
+      | .bvar i => pure (.bvar (i + d))
       | .app f a => do pure (e.updateApp! (← go f s) (← go a s))
       | .lam _ t b _ => do pure (e.updateLambdaE! (← go t s) (← go b (s + 1)))
       | .forallE _ t b _ => do pure (e.updateForallE! (← go t s) (← go b (s + 1)))
@@ -59,7 +57,7 @@ where
       | .mdata _ b => do pure (e.updateMData! (← go b s))
       | .proj _ _ b => do pure (e.updateProj! (← go b s))
       | _ => pure e
-    modify fun c => { map := c.map.insert key r, keep := c.keep.push e }
+    modify fun c => { map := c.map.insert key r }
     return r
 
 mutual
@@ -72,14 +70,14 @@ partial def instantiateRevMemo (b : Expr) (subst : Array Expr) (betaHead := fals
     StateM LiftCache Expr :=
   return (← (go b 0).run {}).1
 where
-  go (e : Expr) (off : Nat) : StateT (Std.HashMap (USize × Nat) Expr) (StateM LiftCache) Expr := do
+  go (e : Expr) (off : Nat) : StateT (Std.HashMap (Meta.Sym.ExprPtr × Nat) Expr) (StateM LiftCache) Expr := do
     if e.looseBVarRange ≤ off then return e
-    let key := (exprPtr e, off)
+    let key : Meta.Sym.ExprPtr × Nat := (⟨e⟩, off)
     if let some r := (← get)[key]? then return r
     let n := subst.size
     let r ← match e with
       | .bvar i =>
-        if i - off < n then liftMemo subst[n - 1 - (i - off)]! off else pure (mkBVar (i - n))
+        if i - off < n then liftMemo subst[n - 1 - (i - off)]! off else pure (.bvar (i - n))
       | .app f a => do
         let mut r? := none
         if betaHead then
@@ -122,8 +120,8 @@ end
 partial def stripMData (e : Expr) : Expr :=
   (go e).run' {}
 where
-  go (e : Expr) : StateM (Std.HashMap USize Expr) Expr := do
-    if let some r := (← get)[exprPtr e]? then return r
+  go (e : Expr) : StateM (Std.HashMap Meta.Sym.ExprPtr Expr) Expr := do
+    if let some r := (← get)[(⟨e⟩ : Meta.Sym.ExprPtr)]? then return r
     let r ← match e with
       | .mdata _ b => go b
       | .app f a => do pure (e.updateApp! (← go f) (← go a))
@@ -132,7 +130,7 @@ where
       | .letE _ t v b _ => do pure (e.updateLetE! (← go t) (← go v) (← go b))
       | .proj _ _ b => do pure (e.updateProj! (← go b))
       | _ => pure e
-    modify (·.insert (exprPtr e) r)
+    modify (·.insert ⟨e⟩ r)
     return r
 
 end Lean.Elab.RawTerm

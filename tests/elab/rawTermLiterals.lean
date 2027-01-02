@@ -1,5 +1,5 @@
 import Lean
-/-! Tests string and byte array literals in raw terms: escapes, printing, and malformed literals. -/
+/-! Tests natural number, string and byte array literals in raw terms: escapes, printing, and malformed literals. -/
 
 open Lean Meta Elab
 
@@ -94,3 +94,14 @@ example : String := raw⟦ "a\uD800" ⟧
 /-- error: invalid escape sequence: `\u` must be followed by four hexadecimal digits -/
 #guard_msgs in
 example : String := raw⟦ "a\u{41}" ⟧
+
+/-! ## Natural number literals -/
+
+-- short numerals, and long ones that the lexer converts with `String.toNat?`
+#eval show MetaM Unit from do
+  for n in [0, 7, 9999999999999999999, 10000000000000000000, 18446744073709551615,
+      18446744073709551616, 10 ^ 63, 10 ^ 64, 10 ^ 100 + 1, 3 ^ 10000] do
+    let r ← RawTerm.parse (toString n)
+    unless r.expr == .lit (.natVal n) do throwError "unexpected: {r.expr} for {n}"
+
+example : raw⟦ 18446744073709551616 ⟧ = 2 ^ 64 := rfl

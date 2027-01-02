@@ -129,6 +129,14 @@ def BinderInfo.isStrictImplicit : BinderInfo → Bool
   | BinderInfo.strictImplicit => true
   | _                         => false
 
+/-- The opening bracket of a binder with this binder info, e.g. `{` for `{α : Type u}`. -/
+def BinderInfo.leftBracket : BinderInfo → Char
+  | .default => '(' | .implicit => '{' | .strictImplicit => '⦃' | .instImplicit => '['
+
+/-- The closing bracket of a binder with this binder info, e.g. `}` for `{α : Type u}`. -/
+def BinderInfo.rightBracket : BinderInfo → Char
+  | .default => ')' | .implicit => '}' | .strictImplicit => '⦄' | .instImplicit => ']'
+
 /-- Expression metadata. Used with the `Expr.mdata` constructor. -/
 abbrev MData := KVMap
 abbrev MData.empty : MData := {}

@@ -1906,10 +1906,13 @@ public def setupServerModule
 Computes the arguments required to evaluate the Lean file with `lean`,
 building its imports and other dependencies. Used by `lake lean`.
 
+The module setup is written to `setupFile` and passed to `lean` via `--setup`.
+The caller is responsible for removing `setupFile` once `lean` has finished.
+
 Due to its exclusive use as a top-level build, it does not construct a proper trace state.
 -/
 public def prepareLeanCommand
-  (leanFile : FilePath) (moreArgs : Array String := #[])
+  (leanFile setupFile : FilePath) (moreArgs : Array String := #[])
 : FetchM (Job IO.Process.SpawnArgs) :=
   withRegisterJob s!"prepare lean {leanFile}" do
   let some path ← resolvePath? leanFile
@@ -1928,10 +1931,9 @@ public def prepareLeanCommand
 where
   mkArgs leanFile setup cfgArgs := do
     let args := cfgArgs.push leanFile.toString
-    let (h, setupFile) ← IO.FS.createTempFile
     let contents := (toJson setup).compress
     logVerbose s!"module setup: {contents}"
-    h.putStr contents
+    IO.FS.writeFile setupFile contents
     let args := args ++ #["--setup", setupFile.toString]
     return args
   mkSpawnArgs leanFile setup cfgArgs := do

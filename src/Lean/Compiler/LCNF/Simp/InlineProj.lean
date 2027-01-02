@@ -56,7 +56,7 @@ where
     | .proj _ i s => visit s (i :: projs)
     | .fvar .. | .lit .. | .erased => failure
     | .const declName us args =>
-      if let some (.ctorInfo ctorVal) := (← getEnv).find? declName then
+      if let some (.ctorInfo ctorVal) := findConstInfo? (← getEnv) declName then
         let i :: projs := projs | unreachable!
         let arg := args[ctorVal.numParams + i]!
         let fvarId ← match arg with
@@ -84,7 +84,7 @@ where
   pruneCtor? (env : Environment) (decl : CodeDecl .pure) (i : Nat) : Option (LetDecl .pure) := do
     let .let ctor := decl | none
     let .const declName us args := ctor.value | none
-    let some (.ctorInfo ctorVal) := env.find? declName | none
+    let some (.ctorInfo ctorVal) := findConstInfo? env declName | none
     let args := args.mapIdx fun j arg => if j == ctorVal.numParams + i then arg else .erased
     return { ctor with value := .const declName us args }
 

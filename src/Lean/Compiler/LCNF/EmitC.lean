@@ -1069,8 +1069,8 @@ where
       | .ctorAlt info .. => some info
       | .default .. => none
     let some info := info? | return none
-    let some (.ctorInfo ctor) := (← getEnv).find? info.name | return none
-    let some (.inductInfo ind) := (← getEnv).find? ctor.induct | return none
+    let some (.ctorInfo ctor) := findConstInfo? (← getEnv) info.name | return none
+    let some (.inductInfo ind) := findConstInfo? (← getEnv) ctor.induct | return none
     return some ind.numCtors
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do

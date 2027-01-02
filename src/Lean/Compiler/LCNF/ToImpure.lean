@@ -138,7 +138,7 @@ def getResultLayoutForType? (type : Expr) : CoreM (Option ResultLayout) := do
   let some name := type.getAppFn.constName? | return none
   let env ← getEnv
   unless IR.UnboxResult.hasUnboxAttr env name do return none
-  let some (.inductInfo ind) := env.find? name | return none
+  let some (.inductInfo ind) := findConstInfo? env name | return none
   let ctors := ind.ctors.toArray
   if ctors.size < 2 || ctors.size > 256 then return none
   -- Computed fields override the constructors and eliminator with a different runtime layout.
@@ -184,7 +184,7 @@ partial def lowerLet (decl : LetDecl .pure) (k : Code .pure) : ToImpureM (Code .
     else
       match (← normFVar fvarId) with
       | .fvar fvarId =>
-        let some (.inductInfo { ctors := [ctorName], .. }) := (← Lean.getEnv).find? typeName
+        let some (.inductInfo { ctors := [ctorName], .. }) := findConstInfo? (← Lean.getEnv) typeName
           | panic! "projection of non-structure type"
         let ⟨ctorInfo, fields⟩ ← getCtorLayout ctorName
         let spills ← lowerSpillObjs fvarId fields[i]!.spillDepth
@@ -204,7 +204,7 @@ partial def lowerLet (decl : LetDecl .pure) (k : Code .pure) : ToImpureM (Code .
       return (← mkApplication name decl.params.size irArgs)
 
     let env ← Lean.getEnv
-    match env.find? name with
+    match findConstInfo? env name with
     | some (.ctorInfo ctorVal) =>
       if let some info ← hasTrivialImpureStructure? ctorVal.induct then
         let arg := args[info.numParams + info.fieldIdx]!

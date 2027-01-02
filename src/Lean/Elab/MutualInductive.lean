@@ -12,6 +12,7 @@ public import Lean.Meta.MkIffOfInductiveProp
 public import Lean.Elab.Coinductive
 public import Lean.Elab.Deriving.Basic
 import Lean.Elab.ComputedFields
+import Lean.OriginalConstKind
 import Lean.Meta.Constructions.CtorIdx
 import Lean.Meta.Constructions.CtorElim
 import Lean.Meta.IndPredBelow
@@ -1217,7 +1218,8 @@ private def addAuxRecs (indTypes : List InductiveType) : TermElabM Unit := do
       let auxRecName := indType.name ++ `rec |>.appendIndexAfter i
       let env ← getEnv
       let some const := env.toKernelEnv.find? auxRecName | break
-      let res ← env.addConstAsync auxRecName .recursor
+      let exportedKind? := if isAbstractInductive env indType.name then none else some .recursor
+      let res ← env.addConstAsync auxRecName .recursor exportedKind?
       res.commitConst res.asyncEnv (info? := const)
       res.commitCheckEnv res.asyncEnv
       setEnv res.mainEnv
@@ -1407,7 +1409,8 @@ private def addTermInfoViews (views : Array InductiveView) : TermElabM Unit := -
     for view in views do
       do Term.addTermInfo' view.declId (← mkConstWithLevelParams view.declName) (isBinder := true)
       for ctor in view.ctors do
-        if (ctor.declId.getPos? (canonicalOnly := true)).isSome then do
+        if (ctor.declId.getPos? (canonicalOnly := true)).isSome then
+          withoutExporting (when := isPrivateName ctor.declName) do
           Term.addTermInfo' ctor.declId (← mkConstWithLevelParams ctor.declName) (isBinder := true)
           enableRealizationsForConst ctor.declName
 
@@ -1627,10 +1630,11 @@ private def elabInductiveViews (vars : Array Expr) (elabs : Array InductiveElabS
   Term.withDeclName view0.declName do withRef ref do
   withExporting (isExporting := !isPrivateName view0.declName) do
     let res ← mkInductiveDecl vars elabs
+    withoutExporting (when := isAbstractInductive (← getEnv) view0.declName) do
     -- Must happen *before* `sizeOf` etc are compiled below
     Lean.compileDecls (elabs.map (·.view.declName))
     -- This might be too coarse, consider reconsidering on construction-by-construction basis
-    withoutExporting (when := view0.ctors.any (isPrivateName ·.declName)) do
+    withoutExporting (when := elabs.any (·.view.ctors.any (isPrivateName ·.declName))) do
       mkAuxConstructions (elabs.map (·.view.declName))
       IndPredBelow.mkBelow view0.declName
       unless view0.isClass do
@@ -1650,6 +1654,7 @@ private def elabFlatInductiveViews (vars : Array Expr) (elabs : Array InductiveE
   withExporting (isExporting := !isPrivateName view0.declName) do
     withElaboratedHeaders vars elabs <| mkInductiveDeclCore (fun context =>
      mkFlatInductive context.views context.indFVars context.levelParams context.numVars context.numParams context.indTypes)
+    withoutExporting (when := isAbstractInductive (← getEnv) view0.declName) do
     Lean.compileDecls (elabs.map (·.view.declName))
     -- This might be too coarse, consider reconsidering on construction-by-construction basis
     withoutExporting (when := view0.ctors.any (isPrivateName ·.declName)) do
@@ -1704,7 +1709,9 @@ private def applyComputedFields (indViews : Array InductiveView) : CommandElabM 
         |>.set `elaboratingComputedFields true}) <|
     elabCommand <| ← `(mutual $computedFieldDefs* end)
 
+  let isAbstract := indViews.any (isAbstractInductive (← getEnv) ·.declName)
   liftTermElabM do Term.withDeclName indViews[0]!.declName do
+    withoutExporting (when := isAbstract) do
     ComputedFields.setComputedFields computedFields
 
 private def applyDerivingHandlers (views : Array InductiveView) : CommandElabM Unit := do
@@ -1723,7 +1730,10 @@ private def applyDerivingHandlers (views : Array InductiveView) : CommandElabM U
 private def elabInductiveViewsFinalize (views : Array InductiveView) (res : FinalizeContext) :
     CommandElabM Unit := do
   applyComputedFields views -- NOTE: any generated code before this line is invalid
+  let isAbstract := views.any (isAbstractInductive (← getEnv) ·.declName)
   liftTermElabM <| withMCtx res.mctx <| withLCtx res.lctx res.localInsts do
+  -- Projections etc. are defined in terms of the private constructor, so export only their types
+  withoutExporting (when := isAbstract) do
     let finalizers ← res.elabs.mapM fun elab' => elab'.prefinalize res.levelParams res.params res.replaceIndFVars
     for view in views do withRef view.declId <|
       Term.applyAttributesAt view.declName view.modifiers.attrs .afterTypeChecking
@@ -1744,6 +1754,7 @@ private def elabInductiveViewsPostprocessing (views : Array InductiveView) :
       for ctor in view.ctors do
         withRef ctor.declId do
           if let some doc := ctor.modifiers.docString? then
+            withoutExporting (when := isPrivateName ctor.declName) do
             addDocString ctor.declName ctor.binders doc
 
     for view in views do withRef view.declId <|

@@ -1,0 +1,10 @@
+name = "private_ctor"
+defaultTargets = ["PrivateCtor", "private_ctor"]
+
+[[lean_lib]]
+name = "PrivateCtor"
+leanOptions = { Elab.inServer = true }
+
+[[lean_exe]]
+name = "private_ctor"
+root = "Main"

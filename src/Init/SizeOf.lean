@@ -8,6 +8,7 @@ module
 prelude
 public import Init.Notation
 import Init.Tactics
+import all Init.Prelude  -- for deriving `SizeOf Macro.State`
 
 public section
 set_option linter.missingDocs true -- keep it documented

@@ -565,7 +565,8 @@ private def reduceFieldProjs (e : Expr) (zetaDelta := true) : StructElabM Expr :
   let postVisit (e : Expr) : StructElabM TransformStep := do
     if let Expr.const projName .. := e.getAppFn then
       if let some projInfo ← getProjectionFnInfo? projName then
-        let ConstantInfo.ctorInfo cval := (← getEnv).find? projInfo.ctorName | unreachable!
+        -- The constructor may be private to another module
+        let some (.ctorInfo cval) := (← getEnv).find? projInfo.ctorName | return .continue
         if let some info ← findParentFieldInfo? cval.induct then
           let args := e.getAppArgs
           if let some major := args[projInfo.numParams]? then
@@ -666,7 +667,9 @@ private partial def withStructField (view : StructView) (sourceStructNames : Lis
        its default value is overridden, otherwise the `declName` is irrelevant, except to ensure a declaration is not already declared. -/
     let mut declName := view.declName ++ fieldName
     if inSubobject?.isNone then
-      declName ← applyVisibility (← toModifiers fieldInfo) declName
+      -- The current scope may be private because of the constructor, which must not affect the field
+      declName ← withExporting (isExporting := !isPrivateName view.declName) do
+        applyVisibility (← toModifiers fieldInfo) declName
       -- Create a link to the parent field's docstring
       addInheritedDocString declName fieldInfo.projFn
       addDeclarationRangesFromSyntax declName (← getRef)
@@ -709,7 +712,12 @@ private partial def withStructFields (view : StructView) (sourceStructNames : Li
   let fields := getStructureFields env structName
   let parentInfos := getStructureParentInfo env structName
 
-  let ctorVal := getStructureCtor env structName
+  let some ctorVal := getStructureCtor? env structName
+    | let msg := m!"Cannot extend structure `{.ofConstName structName}`: its constructor is private"
+      if getStructureCtor? (env.setExporting false) structName |>.isSome then
+        throwError msg ++ .hint' m!"A structure can extend `{.ofConstName structName}` here if its own constructor is private as well"
+      else
+        throwError msg
   let ctor := mkAppN (mkConst ctorVal.name us) params
   let (fieldMVars, _, _) ← forallMetaTelescope (← inferType ctor)
   assert! fieldMVars.size == fields.size
@@ -901,7 +909,11 @@ where
         throwError m!"Field `{toParentName}` has already been declared"
           ++ .hint' "The `toParent : P` syntax can be used to adjust the name for the parent projection"
       else
+        -- The constructor of the parent may be private, which is fine if ours is private as well
+        let wasExporting := (← getEnv).isExporting
+        withoutExporting (when := isPrivateName view.ctor.declName) do
         withParent view parentView.projRef rawToParentName toParentName parentType fun parentFieldInfo => do
+          withExporting (isExporting := wasExporting) do
           addParentInfo {
             ref := parentView.projRef
             addTermInfo := parentView.name?.isSome

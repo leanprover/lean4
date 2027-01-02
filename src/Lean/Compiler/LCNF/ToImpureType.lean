@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Compiler.LCNF.Irrelevant
 import Lean.Compiler.LCNF.MonoTypes
+import Lean.OriginalConstKind
 import Lean.Runtime
 import Init.Data.Format.Macro
 
@@ -33,11 +34,11 @@ constructor's field types, which can reference constants from non-transitively (
 modules.
 -/
 builtin_initialize impureTypeExt : MapDeclarationExtension Expr ←
-  mkMapDeclarationExtension (asyncMode := .sync)
+  mkConstInfoExtension
 
 builtin_initialize impureTrivialStructureInfoExt :
     MapDeclarationExtension (Option TrivialStructureInfo) ←
-  mkMapDeclarationExtension (asyncMode := .sync)
+  mkConstInfoExtension
 
 /--
 The idea of this function is the same as in `ToMono`, however the notion of "irrelevancy" has
@@ -162,7 +163,7 @@ inductive type `name`.
 -/
 public def nameToImpureType (name : Name) : CoreM Expr := do
   if let some type := builtinImpureType? name then return type
-  let some (.inductInfo _) := (← getEnv).find? name | return ImpureType.tobject
+  let some (.inductInfo _) := findConstInfo? (← getEnv) name | return ImpureType.tobject
   let some type := impureTypeExt.find? (← getEnv) name
     | throwError "`{name}` was not compiled; `compileDecls` must run on inductive types first"
   return type
@@ -241,7 +242,7 @@ public structure CtorLayout where
   deriving Inhabited
 
 builtin_initialize ctorLayoutExt : MapDeclarationExtension CtorLayout ←
-  mkMapDeclarationExtension (asyncMode := .sync)
+  mkConstInfoExtension
 
 /-- Eagerly computes and persists the layout of constructor `ctorName`; see `compileDecls`. -/
 public def setCtorLayout (ctorName : Name) : CoreM Unit := do
@@ -352,6 +353,14 @@ Eagerly computes and persists all cross-module compiler caches for the inductive
 -/
 public def compileInductives (typeNames : Array Name) : CoreM Unit := do
   let inductiveNames ← typeNames.filterM fun n => return (← getEnv).find? n matches some (.inductInfo _)
+  for typeName in inductiveNames do
+    if isAbstractInductive (← getEnv) typeName then
+      let info@(.inductInfo iv) ← getConstInfo typeName | unreachable!
+      for ctorName in iv.ctors do
+        let type ← getOtherDeclBaseType ctorName (iv.levelParams.map mkLevelParam)
+        let .ctorInfo cv ← getConstInfo ctorName | unreachable!
+        setAbstractInductiveInfo (.ctorInfo { cv with type })
+      setAbstractInductiveInfo info
   -- The readers are strict, so we fill in dependency phases across the whole (possibly mutual)
   -- block: each phase only reads caches filled by an earlier phase or an imported module.
   for typeName in inductiveNames do

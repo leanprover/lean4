@@ -26,7 +26,9 @@ def _root_.Lean.MVarId.constructorCore (mvarId : MVarId) (cfg : ApplyConfig := {
     mvarId.checkNotAssigned `constructor
     let target ← mvarId.getType'
     matchConstInduct target.getAppFn
-      (fun _ => throwTacticEx `constructor mvarId "target is not an inductive datatype")
+      (fun _ => do
+        let msg := (← inaccessibleInductiveMsg? target).getD "target is not an inductive datatype"
+        throwTacticEx `constructor mvarId msg)
       fun ival us => do
         let mut matching := #[]
         for ctor in ival.ctors do
@@ -51,7 +53,10 @@ def _root_.Lean.MVarId.existsIntro (mvarId : MVarId) (w : Expr) : MetaM MVarId :
     mvarId.checkNotAssigned `exists
     let target ← mvarId.getType'
     matchConstStructure target.getAppFn
-      (fun _ => throwTacticEx `exists mvarId "target is not an inductive datatype with one constructor")
+      (fun _ => do
+        let msg := (← inaccessibleInductiveMsg? target).getD
+          "target is not an inductive datatype with one constructor"
+        throwTacticEx `exists mvarId msg)
       fun _ us cval => do
         if cval.numFields < 2 then
           throwTacticEx `exists mvarId "constructor must have at least two fields"

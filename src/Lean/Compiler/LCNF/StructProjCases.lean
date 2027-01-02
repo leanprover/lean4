@@ -15,15 +15,14 @@ namespace Lean.Compiler.LCNF
 namespace StructProjCases
 
 def findStructCtorInfo? (typeName : Name) : CoreM (Option ConstructorVal) := do
-  let .inductInfo info ← getConstInfo typeName | return none
+  let .inductInfo info ← getConstInfoForCodegen typeName | return none
   let [ctorName] := info.ctors | return none
-  let some (.ctorInfo ctorInfo) := (← getEnv).find? ctorName | return none
+  let some (.ctorInfo ctorInfo) := findConstInfo? (← getEnv) ctorName | return none
   return ctorInfo
 
-def mkFieldParamsForCtorType (ctorType : Expr) (numParams : Nat) (numFields : Nat) :
+def mkFieldParamsForCtor (ctorName : Name) (numParams : Nat) (numFields : Nat) :
     CompilerM (Array (Param .pure)) := do
-  let mut type ← Meta.MetaM.run' <| toLCNFType ctorType
-  type ← toMonoType type
+  let mut type ← getOtherDeclMonoType ctorName
   for _ in *...numParams do
     match type with
     | .forallE _ _ body _ =>
@@ -65,7 +64,7 @@ partial def visitCode (code : Code .pure) : M (Code .pure) := do
         visitCode k
       else
         let some ctorInfo ← findStructCtorInfo? typeName | panic! "expected struct constructor"
-        let mut params ← mkFieldParamsForCtorType ctorInfo.type ctorInfo.numParams ctorInfo.numFields
+        let mut params ← mkFieldParamsForCtor ctorInfo.name ctorInfo.numParams ctorInfo.numFields
         -- The constructor type alone loses the type argument of a polymorphic field.
         if params[i]!.type.isAny && !decl.type.isAny && !decl.type.isErased then
           params := params.set! i (← params[i]!.update decl.type)

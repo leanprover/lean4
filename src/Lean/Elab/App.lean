@@ -1948,9 +1948,11 @@ private def elabAppLValsAux (namedArgs : Array NamedArg) (args : Array Arg) (exp
       let projFn ← withRef lval.getRef <| withoutCheckDeprecated <| mkConst info.projFn levels
       checkDeprecatedField lval.getRef info.projFn
       let projFn ← addProjTermInfo lval.getRef projFn
-      let baseStructInfo ← getConstInfoInduct baseStructName
+      -- The structure itself may be an axiom in the current scope
+      let some projInfo ← getProjectionFnInfo? info.projFn
+        | throwError "Internal error: `{.ofConstName info.projFn}` is not a projection function"
       let namedArg : NamedArg :=
-        { name := `self, val := Arg.expr f, numImplicitParams := baseStructInfo.numParams }
+        { name := `self, val := Arg.expr f, numImplicitParams := projInfo.numParams }
       if lvals.isEmpty then
         let namedArgs ← addNamedArg namedArgs namedArg
         elabAppArgs projFn namedArgs args expectedType? explicit ellipsis

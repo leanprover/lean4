@@ -12,6 +12,7 @@ public import Lean.Meta.InferType
 public import Lean.Meta.Constructions.CtorIdx
 import Lean.Meta.CompletionName
 import Lean.Meta.NatTable
+import Lean.OriginalConstKind
 import Lean.Elab.App
 
 namespace Lean
@@ -220,8 +221,8 @@ public def mkCtorElim (indName : Name) : MetaM Unit := do
   if (← isPropFormerType indVal.type) then return
   unless (← isLargeEliminating indName) do return
 
-  -- Expose if indName is not private
-  withExporting (isExporting := ! isPrivateName indName) do
+  -- Expose if `indName` and its constructors are not private
+  withExporting (isExporting := !isPrivateName indName && !isAbstractInductive (← getEnv) indName) do
     mkCtorElimType indName
     mkIndCtorElim indName
     mkConstructorElim indName

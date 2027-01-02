@@ -441,7 +441,7 @@ private def getSizeOfSpecRhs? (indInfo : InductiveVal) (sizeOfFns : Array Name)
   return (← reduceRecMatcher? recApp).map (·.headBeta)
 
 private def mkSizeOfSpecTheorem (indInfo : InductiveVal) (sizeOfFns : Array Name) (recMap : NameMap Name) (ctorName : Name) : MetaM Unit := do
-  withExporting (isExporting := !isPrivateName ctorName) do
+  withExporting (isExporting := !isPrivateName ctorName && !isAbstractInductive (← getEnv) indInfo.name) do
   let ctorInfo ← getConstInfoCtor ctorName
   let us := ctorInfo.levelParams.map mkLevelParam
   let simpAttr ← ofExcept <| getAttributeImpl (← getEnv) `simp
@@ -517,7 +517,8 @@ register_builtin_option genSizeOfSpec : Bool := {
 def mkSizeOfInstances (typeName : Name) : MetaM Unit := do
   prependError m!"failed to generate `SizeOf` instance for `{.ofConstName typeName}`:" do
     let indInfo ← withoutExporting <| getConstInfoInduct typeName
-    withExporting (isExporting := !isPrivateName typeName && !indInfo.ctors.any isPrivateName) do
+    withExporting (isExporting := !isPrivateName typeName && !isAbstractInductive (← getEnv) typeName
+      && !indInfo.ctors.any isPrivateName) do
     if (← getEnv).contains ``SizeOf && genSizeOf.get (← getOptions) && !(← isInductivePredicate typeName)
        && (← isLargeEliminating typeName) then
       withTraceNode `Meta.sizeOf (fun _ => return m!"{typeName}") do

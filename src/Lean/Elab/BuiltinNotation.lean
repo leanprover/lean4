@@ -12,6 +12,7 @@ public import Lean.Elab.Binders
 public import Lean.IdentifierSuggestion
 meta import Lean.Parser.Do
 import Lean.Compiler.BorrowedAnnotation
+import Lean.OriginalConstKind
 
 public section
 
@@ -53,7 +54,11 @@ open Meta
       let expectedType ← whnf expectedType
       if expectedType.getAppFn.isMVar then throwExpTypeUnknown
       matchConstInduct expectedType.getAppFn
-        (fun _ => throwError m!"Invalid `⟨...⟩` notation: The expected type{inlineExpr expectedType}is not an inductive type"
+        (fun _ => do
+          if let some declName := expectedType.getAppFn.constName? then
+            if isAbstractInductive (← getEnv) declName then
+              throwError "Invalid `⟨...⟩` notation: Constructor for `{.ofConstName declName}` is marked as private"
+          throwError m!"Invalid `⟨...⟩` notation: The expected type{inlineExpr expectedType}is not an inductive type"
                     ++ usageNote)
         (fun ival _ => do
           match ival.ctors with

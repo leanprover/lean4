@@ -871,13 +871,28 @@ private opaque addDeclWithoutChecking (env : Environment) (decl : @& Declaration
   Except Kernel.Exception Environment
 
 /--
-Adds given declaration to the environment, type checking it unless `doCheck` is false.
+Returns true if `decl` declares an inductive type that is private or has a private constructor.
+
+The public scope sees the public types and constructors of such a declaration as axioms, and neither
+the private ones nor the recursors: these mention the private constructors, and the public scope
+must not refer to constants it does not contain.
+-/
+def _root_.Lean.Declaration.isAbstractInductive : Declaration → Bool
+  | .inductDecl _ _ types _ =>
+    types.any fun t => isPrivateName t.name || t.ctors.any (isPrivateName ·.name)
+  | _ => false
+
+/--
+Adds given declaration to the environment, type checking it unless `doCheck` is false. If
+`exportAbstract` is true, all inductive types are exported in full; see
+`Declaration.isAbstractInductive`.
 
 This is a plumbing function for the implementation of `Lean.addDecl`, most users should use it
 instead.
 -/
 def addDeclCore (env : Environment) (maxHeartbeats : USize) (maxRecDepth : USize)
-    (decl : @& Declaration) (cancelTk? : @& Option IO.CancelToken) (doCheck := true) :
+    (decl : @& Declaration) (cancelTk? : @& Option IO.CancelToken) (doCheck := true)
+    (exportAbstract := false) :
     Except Kernel.Exception Environment := do
   if let some ctx := env.asyncCtx? then
     if let some n := decl.getTopLevelNames.find? (!ctx.mayContain ·) then
@@ -891,6 +906,7 @@ def addDeclCore (env : Environment) (maxHeartbeats : USize) (maxRecDepth : USize
   -- Let the elaborator know about the new constants. This uses the same constant for both
   -- visibility scopes but the caller can still customize the public one on the main elaboration
   -- branch by use of `addConstAsync` as is the case for `Lean.addDecl`.
+  let isAbstract := env.header.isModule && !exportAbstract && decl.isAbstractInductive
   for n in decl.getNames do
     env := env.registerConstAdded n
     let some info := env.checked.get.find? n | unreachable!
@@ -899,10 +915,16 @@ def addDeclCore (env : Environment) (maxHeartbeats : USize) (maxRecDepth : USize
       exts? := none
       aconstsImpl := .pure <| .mk (α := AsyncConsts) default
     } }
-    -- TODO
-    if true /- !isPrivateName n-/ then
+    let exportedInfo? :=
+      if !isAbstract then
+        some info
+      else if isPrivateName n || info matches .recInfo _ then
+        none
+      else
+        some <| .axiomInfo { info.toConstantVal with isUnsafe := info.isUnsafe }
+    if let some exportedInfo := exportedInfo? then
       env := { env with asyncConstsMap.public := env.asyncConstsMap.public.add {
-        constInfo := .ofConstantInfo info
+        constInfo := .ofConstantInfo exportedInfo
         exts? := none
         aconstsImpl := .pure <| .mk (α := AsyncConsts) default
       } }

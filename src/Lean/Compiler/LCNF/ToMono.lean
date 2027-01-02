@@ -81,7 +81,7 @@ partial def LetValue.toMono (e : LetValue .pure) : ToMonoM (LetValue .pure) := d
     else if declName == ``Nat.succ then
       -- This should have been handled in Code.toMono.
       unreachable!
-    else if let some (.ctorInfo ctorInfo) := (← getEnv).find? declName then
+    else if let some (.ctorInfo ctorInfo) := findConstInfo? (← getEnv) declName then
       if let some info ← hasTrivialStructure? ctorInfo.induct then
         args[ctorInfo.numParams + info.fieldIdx]!.toLetValue.toMono
       else
@@ -362,7 +362,7 @@ partial def Code.toMono (code : Code .pure) : ToMonoM (Code .pure) := do
     else
       let resultType ← toMonoType c.resultType
       let env ← getEnv
-      let some (.inductInfo inductInfo) := env.find? c.typeName | panic! "expected inductive type"
+      let some (.inductInfo inductInfo) := findConstInfo? env c.typeName | panic! "expected inductive type"
       let casesOnName := mkCasesOnName inductInfo.name
       if (getImplementedBy? env casesOnName).isSome then
         -- TODO: Enforce that this is only used for computed fields.
@@ -372,7 +372,7 @@ partial def Code.toMono (code : Code .pure) : ToMonoM (Code .pure) := do
           | .default k => return alt.updateCode (← k.toMono)
           | .alt ctorName ps k =>
             let implCtorName := ctorName ++ `_impl
-            let some (.ctorInfo ctorInfo) := env.find? implCtorName | panic! "expected constructor"
+            let some (.ctorInfo ctorInfo) := findConstInfo? env implCtorName | panic! "expected constructor"
             let numNewFields := ctorInfo.numFields - ps.size
             let ps ← mkFieldParamsForComputedFields ctorInfo.type ctorInfo.numParams numNewFields ps
             let k ← k.toMono

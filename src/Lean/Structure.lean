@@ -161,6 +161,15 @@ def getStructureCtor (env : Environment) (constName : Name) : ConstructorVal :=
     | _ => panic! "ill-formed environment"
   | _ => panic! "structure expected"
 
+/--
+Variant of `getStructureCtor` that returns `none` if the constructor is not available, in particular
+if it is private and `constName` is an axiom in the current scope.
+-/
+def getStructureCtor? (env : Environment) (constName : Name) : Option ConstructorVal := do
+  let .inductInfo { ctors := [ctorName], .. } ← env.find? constName | none
+  let .ctorInfo val ← env.find? ctorName | none
+  return val
+
 /-- Gets the direct field names for the given structure, including subobject fields. -/
 def getStructureFields (env : Environment) (structName : Name) : Array Name :=
   (getStructureInfo env structName).fieldNames

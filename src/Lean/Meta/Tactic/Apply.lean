@@ -304,8 +304,11 @@ def nthConstructor
     MetaM (List MVarId) := do
   goal.withContext do
     goal.checkNotAssigned name
-    matchConstInduct (← goal.getType').getAppFn
-      (fun _ => throwTacticEx name goal "target is not an inductive datatype")
+    let target ← goal.getType'
+    matchConstInduct target.getAppFn
+      (fun _ => do
+        let msg := (← inaccessibleInductiveMsg? target).getD "target is not an inductive datatype"
+        throwTacticEx name goal msg)
       fun ival us => do
         if let some e := expected? then unless ival.ctors.length == e do
           throwTacticEx name goal

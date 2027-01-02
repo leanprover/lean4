@@ -84,7 +84,7 @@ public def Irrelevant.hasTrivialStructure?
     (infoExt : MapDeclarationExtension (Option TrivialStructureInfo))
     (declName : Name) : CoreM (Option TrivialStructureInfo) := do
   if isRuntimeBuiltinType declName then return none
-  let .inductInfo _ ← getConstInfo declName | return none
+  let .inductInfo _ ← getConstInfoForCodegen declName | return none
   let some info? := infoExt.find? (← getEnv) declName
     | throwError "`{declName}` was not compiled; `compileDecls` must run on inductive types first"
   return info?

@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+import Lean.Compiler.LCNF.ConstInfo
 public import Lean.Compiler.IR.Format
 public import Lean.Compiler.ExportAttr
 public import Lean.Compiler.LCNF.PublicDeclsExt
@@ -321,9 +322,13 @@ def getSorryDep (env : @& Environment) (declName : @& Name) : Option Name :=
 @[export lean_get_ir_extra_const_names]
 private def getIRExtraConstNames (env : Environment) (level : OLeanLevel) (includeDecls := false) : Array Name :=
   let env := env.setExporting (level == .exported)
-  declMapExt.getEntries env |>.toArray.map (·.name)
+  let decls := declMapExt.getEntries env |>.toArray.map (·.name)
     |>.filter fun n => (includeDecls || !env.contains n) &&
       (level == .private || Compiler.LCNF.isDeclPublic env n || isDeclMeta env n)
+  -- Private constructors may be missing from the constants that importing modules see
+  let ctors := Compiler.LCNF.getLocalAbstractInductiveNames env
+    |>.filter fun n => includeDecls || !env.contains n
+  decls ++ ctors
 
 end IR
 end Lean

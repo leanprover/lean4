@@ -317,8 +317,9 @@ def isInaccessiblePrivateName [Monad m] [MonadEnv m] [MonadOptions m] (n : Name)
     -- ... allow access through `import all`
     return !env.header.isModule || !env.header.modules[modIdx]?.any (·.importAll)
   | none =>
-    -- ... allow all accesses in the current module
-    return false
+    -- ... allow all accesses in the current module. Private declarations of other modules may be
+    -- missing from the environment.
+    return mkPrivateName env (privateToUserName n) != n
 
 /--
 Given a name `n`, return a list of possible interpretations.

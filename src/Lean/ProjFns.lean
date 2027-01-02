@@ -48,7 +48,8 @@ def getProjectionStructureName? (env : Environment) (projName : Name) : Option N
   | some projInfo =>
     match env.find? projInfo.ctorName with
     | some (ConstantInfo.ctorInfo val) => some val.induct
-    | _ => none
+    -- The constructor may be private to another module
+    | _ => some projName.getPrefix
 
 end Environment
 

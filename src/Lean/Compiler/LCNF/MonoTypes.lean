@@ -15,7 +15,7 @@ public section
 namespace Lean.Compiler.LCNF
 
 private builtin_initialize trivialStructureInfoExt : MapDeclarationExtension (Option TrivialStructureInfo) ←
-  mkMapDeclarationExtension (asyncMode := .sync)
+  mkConstInfoExtension
 
 /-- Eagerly computes and persists the trivial-structure info of `declName`; see `compileDecls`. -/
 def setHasTrivialStructure? (declName : Name) : CoreM Unit :=
@@ -94,7 +94,7 @@ that do not have code associated with them.
 Example: constructors, inductive types, foreign functions.
 -/
 builtin_initialize monoTypeExt : MapDeclarationExtension Expr ←
-  mkMapDeclarationExtension (asyncMode := .sync)
+  mkConstInfoExtension
 
 /-- Eagerly computes and persists the mono type of `declName`; see `compileDecls`. -/
 def setOtherDeclMonoType (declName : Name) : CoreM Unit := do
@@ -113,7 +113,7 @@ signature on demand and cached for the current module.
 def getOtherDeclMonoType (declName : Name) : CoreM Expr := do
   if let some type := monoTypeExt.find? (← getEnv) declName then
     return type
-  if (← getEnv).find? declName matches some (.inductInfo _) | some (.ctorInfo _) then
+  if findConstInfo? (← getEnv) declName matches some (.inductInfo _) | some (.ctorInfo _) then
     throwError "`{declName}` was not compiled; `compileDecls` must run on inductive types first"
   let type ← toMonoType (← getOtherDeclBaseType declName [])
   -- avoid `addEntry` for local-only caching

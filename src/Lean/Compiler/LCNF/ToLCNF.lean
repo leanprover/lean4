@@ -319,7 +319,7 @@ where
     match type.getAppFn with
     | .bvar .. => .false
     | .const declName _ =>
-      if let some (.inductInfo ..) := env.find? declName then
+      if findConstInfo? env declName matches some (.inductInfo ..) then
         .false
       else
         .undef
@@ -937,8 +937,24 @@ where
     else
       let .const declName us := e.getAppFn | unreachable!
       let info ← getConstInfo declName
-      let f ← Core.instantiateValueLevelParams info us
-      visit (f.beta e.getAppArgs)
+      if info.hasValue then
+        let f ← Core.instantiateValueLevelParams info us
+        visit (f.beta e.getAppArgs)
+      else
+        visitAbstractProjFn projInfo info.type e
+
+  /-- Projection function of a structure whose constructor is private to another module. -/
+  visitAbstractProjFn (projInfo : ProjectionFunctionInfo) (projType : Expr) (e : Expr) : M (Arg .pure) :=
+    let arity := projInfo.numParams + 1
+    etaIfUnderApplied e arity do
+      let .forallE _ selfType _ _ := projType.getForallBodyMaxDepth projInfo.numParams | unreachable!
+      let .const typeName _ := selfType.getAppFn | unreachable!
+      let args := e.getAppArgs
+      match (← withoutExpectedType do visit args[projInfo.numParams]!) with
+      | .erased | .type .. => return .erased
+      | .fvar fvarId =>
+        let result ← letValueToArg <| .proj typeName projInfo.i fvarId
+        withoutExpectedType do mkOverApplication result args arity
 
   visitApp (e : Expr) : M (Arg .pure) := do
     if let some e ← constantReplacer e then

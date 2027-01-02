@@ -698,7 +698,8 @@ private def reduceFieldProjs (e : Expr) : StructInstM Expr := do
   let postVisit (e : Expr) : StructInstM TransformStep := do
     if let Expr.const projName .. := e.getAppFn then
       if let some projInfo ← getProjectionFnInfo? projName then
-        let ConstantInfo.ctorInfo cval := (← getEnv).find? projInfo.ctorName | unreachable!
+        -- The constructor may be private to another module
+        let some (.ctorInfo cval) := (← getEnv).find? projInfo.ctorName | return .continue
         if (← get).structNameSet.contains cval.induct then
           let args := e.getAppArgs
           if let some major := args[projInfo.numParams]? then
@@ -1002,7 +1003,7 @@ where
     let type ← whnf (← inferType e)
     let .const _ us := type.getAppFn | return .done e
     let params := type.getAppArgs
-    let ctor := getStructureCtor (← getEnv) parentName
+    let some ctor := getStructureCtor? (← getEnv) parentName | return .done e
     unless params.size == ctor.numParams do return .done e
     let flatCtorName := mkFlatCtorOfStructCtorName ctor.name
     let cinfo ← getConstInfo flatCtorName
@@ -1275,9 +1276,10 @@ Main elaborator for structure instances.
 private def elabStructInstView (s : StructInstView) (structName : Name) (structType? : Option Expr) :
     TermElabM Expr := withRef s.ref do
   let env ← getEnv
-  let ctorVal := getStructureCtor env structName
+  let throwPrivate {α} : TermElabM α := throwError "invalid \{...} notation, constructor for `{.ofConstName structName}` is marked as private"
+  let some ctorVal := getStructureCtor? env structName | throwPrivate
   if (← isInaccessiblePrivateName ctorVal.name) then
-    throwError "invalid \{...} notation, constructor for `{.ofConstName structName}` is marked as private"
+    throwPrivate
   let { ctorFn, ctorFnType, structType, levels, params } ← mkCtorHeader ctorVal structType?
   -- With sources or `..`, any field may be omitted. Patterns only read fields.
   let allOptional := !s.sources.explicit.isEmpty || s.sources.implicit.isSome || (← read).inPattern

@@ -184,7 +184,11 @@ mutual
     else if structType.isAny then
       return anyExpr
     else
-      matchConstStructure structType.getAppFn failed fun structVal structLvls ctorVal =>
+      let env ← getEnv
+      let .const declName structLvls := structType.getAppFn | failed ()
+      let some (.inductInfo structVal@{ ctors := [ctorName], .. }) := findConstInfo? env declName | failed ()
+      let some (.ctorInfo ctorVal) := findConstInfo? env ctorName | failed ()
+      do
         let structTypeArgs := structType.getAppArgs
         if structVal.numParams + structVal.numIndices != structTypeArgs.size then
           failed ()

@@ -15,7 +15,7 @@ trace: [Compiler.result] size: 12
         let one := 1;
         let n.3 := Nat.sub x.1 one;
         dec x.1;
-        let _x.4 := 42.370000;
+        let _x.4 := 42.37;
         let _x.5 := Float.add x.2 _x.4;
         let _x.6 := loop n.3 _x.5;
         return _x.6

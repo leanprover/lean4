@@ -261,14 +261,14 @@ namespace FArr
 /--
 trace: [Compiler.extractClosed] size: 19
     def FArr.arrayTable._closed_0 : FloatArray :=
-      let _x.1 := 8.000000;
-      let _x.2 := 7.000000;
-      let _x.3 := 6.000000;
-      let _x.4 := 5.000000;
-      let _x.5 := 4.000000;
-      let _x.6 := 3.000000;
-      let _x.7 := 2.000000;
-      let _x.8 := 1.000000;
+      let _x.1 := 8.0;
+      let _x.2 := 7.0;
+      let _x.3 := 6.0;
+      let _x.4 := 5.0;
+      let _x.5 := 4.0;
+      let _x.6 := 3.0;
+      let _x.7 := 2.0;
+      let _x.8 := 1.0;
       let _x.9 := 8;
       let _x.10 := Array.mkEmpty ◾ _x.9;
       let _x.11 := Array.push ◾ _x.10 _x.8;
@@ -296,29 +296,29 @@ def myid (x : α) := x
 /--
 trace: [Compiler.extractClosed] size: 2
     def FArr.nonTrivialArrayTable._closed_0 : lcAny :=
-      let _x.1 := 2.000000;
+      let _x.1 := 2.0;
       let _x.2 := FArr.myid._redArg _x.1;
       return _x.2
 [Compiler.extractClosed] size: 2
     def FArr.nonTrivialArrayTable._closed_1 : lcAny :=
-      let _x.1 := 5.000000;
+      let _x.1 := 5.0;
       let _x.2 := FArr.myid._redArg _x.1;
       return _x.2
 [Compiler.extractClosed] size: 2
     def FArr.nonTrivialArrayTable._closed_2 : lcAny :=
-      let _x.1 := 7.000000;
+      let _x.1 := 7.0;
       let _x.2 := FArr.myid._redArg _x.1;
       return _x.2
 [Compiler.extractClosed] size: 19
     def FArr.nonTrivialArrayTable._closed_3 : FloatArray :=
-      let _x.1 := 8.000000;
+      let _x.1 := 8.0;
       let _x.2 := FArr.nonTrivialArrayTable._closed_2;
-      let _x.3 := 6.000000;
+      let _x.3 := 6.0;
       let _x.4 := FArr.nonTrivialArrayTable._closed_1;
-      let _x.5 := 4.000000;
-      let _x.6 := 3.000000;
+      let _x.5 := 4.0;
+      let _x.6 := 3.0;
       let _x.7 := FArr.nonTrivialArrayTable._closed_0;
-      let _x.8 := 1.000000;
+      let _x.8 := 1.0;
       let _x.9 := 8;
       let _x.10 := Array.mkEmpty ◾ _x.9;
       let _x.11 := Array.push ◾ _x.10 _x.8;
@@ -343,10 +343,10 @@ def nonTrivialArrayTable : FloatArray := ⟨#[1,myid 2,3,4,myid 5,6,myid 7,8]⟩
 /--
 trace: [Compiler.extractClosed] size: 11
     def FArr.dualArrayTable._closed_0 : FloatArray :=
-      let _x.1 := 4.000000;
-      let _x.2 := 3.000000;
-      let _x.3 := 2.000000;
-      let _x.4 := 1.000000;
+      let _x.1 := 4.0;
+      let _x.2 := 3.0;
+      let _x.3 := 2.0;
+      let _x.4 := 1.0;
       let _x.5 := 4;
       let _x.6 := Array.mkEmpty ◾ _x.5;
       let _x.7 := Array.push ◾ _x.6 _x.4;
@@ -357,10 +357,10 @@ trace: [Compiler.extractClosed] size: 11
       return _x.11
 [Compiler.extractClosed] size: 11
     def FArr.dualArrayTable._closed_1 : FloatArray :=
-      let _x.1 := 7.000000;
-      let _x.2 := 6.000000;
-      let _x.3 := 5.000000;
-      let _x.4 := 4.000000;
+      let _x.1 := 7.0;
+      let _x.2 := 6.0;
+      let _x.3 := 5.0;
+      let _x.4 := 4.0;
       let _x.5 := 4;
       let _x.6 := Array.mkEmpty ◾ _x.5;
       let _x.7 := Array.push ◾ _x.6 _x.4;

@@ -81,7 +81,7 @@ inductive NatOp where
 
 inductive PrimOp where
   | nat (op : NatOp)
-  | eqRec (skipCheck : Bool)
+  | eqRec
   | quotMk
   | quotLift
   | quotRecCheck
@@ -99,7 +99,8 @@ inductive Code where
   | closure (arity : Nat) (body : Code)
   | app (fn : Code) (args : Array Code)
   | call (declIdx : Nat) (args : Array Code)
-  | ctor (name : Name) (tag : Nat) (lazyMask : Nat) (fields : Array Code)
+  | ctor (name : Name) (tag : Nat) (fields : Array Code)
+  | pprod (fst : Code) (snd : Code)
   | proj (induct : Name) (idx : Nat) (struct : Code)
   | cases (induct : Name) (scrut : Code) (branches : Array (Name × Nat × Code))
   | delay (body : Code)
@@ -130,10 +131,10 @@ namespace Code
 mutual
 def size : Code → Nat
   | .val _ | .erased | .stuck _ | .var _ => 1
-  | .letE v b => 1 + size v + size b
+  | .letE v b | .pprod v b => 1 + size v + size b
   | .closure _ b | .delay b | .proj _ _ b => 1 + size b
   | .app f as => 1 + size f + listSize as.toList
-  | .call _ as | .ctor _ _ _ as | .type _ as | .array _ as | .list as | .prim _ as =>
+  | .call _ as | .ctor _ _ as | .type _ as | .array _ as | .list as | .prim _ as =>
     1 + listSize as.toList
   | .cases _ s bs => 1 + size s + branchListSize bs.toList
 

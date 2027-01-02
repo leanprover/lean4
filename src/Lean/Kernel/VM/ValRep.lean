@@ -3370,58 +3370,69 @@ theorem codeValid_letE {env : Decls} {maxBytes : Nat} {cache : Cache}
         subst henv hmb
         exact ⟨W₂, hw₁.trans hw₂, hh₂, of_reducesTo (ReducesTo.letE htVal htBody1) hv₂⟩
 
+theorem heapOk_push_uneval {env : Decls} {maxBytes : Nat} {cache : Cache}
+    {code : Code} {termEnv : List Spec.Term} {t : Spec.Term}
+    (hclosed : ∀ x ∈ termEnv, Spec.Term.Closed x)
+    (hCode : CodeValid env maxBytes cache code termEnv t)
+    {cfg : Run.Config} (henv : cfg.env = env) (hmb : cfg.maxBytes = maxBytes)
+    (hstd : Compare.checkStdInit env = true) (hce : CacheExt cache cfg.cache)
+    {k : Nat} (hall : AllDeclsOk cfg k)
+    {W : Array Spec.Term} {valEnv : Array Value} {heap : Array ThunkCell}
+    (henvRep : EnvRep cfg k W valEnv termEnv)
+    (hh : HeapOk cfg k W heap) :
+    WorldExt W (W.push t) ∧
+      HeapOk cfg k (W.push t) (heap.push (.uneval code valEnv)) ∧
+      ValRep cfg k (W.push t) (.thunk heap.size) t := by
+  obtain ⟨htc, hrun⟩ := hCode hclosed
+  unfold HeapOk at hh
+  obtain ⟨hsz, hwc, hcells⟩ := hh
+  let hw' : WorldExt W (W.push t) := WorldExt.push W t
+  refine ⟨hw', ?_, ?_⟩
+  · unfold HeapOk
+    refine ⟨by simp [hsz], fun i hi => ?_, fun addr ha hwa => ?_⟩
+    · by_cases hlt : i < W.size
+      · rw [Array.getElem_push_lt hlt]; exact hwc i hlt
+      · have heq : i = W.size := by simp at hi; omega
+        subst heq; simp [Array.getElem_push_eq, htc]
+    · by_cases hlt : addr < heap.size
+      · have hlt_w : addr < W.size := by omega
+        simp only [Array.getElem_push_lt hlt, Array.getElem_push_lt hlt_w]
+        have hcell := hcells addr hlt hlt_w
+        cases hc_eq : heap[addr] with
+        | uneval _ _ =>
+          rw [hc_eq] at hcell; dsimp only at hcell ⊢
+          intro j hj W'' hw''; exact hcell j hj W'' (hw'.trans hw'')
+        | blackhole => trivial
+        | val _ =>
+          rw [hc_eq] at hcell; dsimp only at hcell ⊢
+          exact mono_world hw' hcell
+      · have heq : addr = heap.size := by simp at ha; omega
+        subst heq
+        rw [Array.getElem_push_eq]
+        simp only [hsz, Array.getElem_push_eq]
+        intro j hj W'' hw'' depth₂ s₂ hs₂ r₂ hh₂ hev₂
+        have henv_j : EnvRep cfg j W'' valEnv termEnv :=
+          (henvRep.mono_steps (Nat.le_of_lt hj)).mono_world (hw'.trans hw'')
+        have hall_j : AllDeclsOk cfg j := hall.mono (Nat.le_of_lt hj)
+        exact hrun cfg henv hmb hstd hce j hall_j W'' valEnv henv_j depth₂ s₂ hs₂ r₂ hh₂ hev₂
+  · unfold ValRep
+    refine ⟨t, ?_, ?_⟩
+    · simp [hsz]
+    · subst henv hmb; exact ReducesTo.refl htc
+
 theorem codeValid_delay {env : Decls} {maxBytes : Nat} {cache : Cache}
     {body : Code} {termEnv : List Spec.Term} {t : Spec.Term}
     (hBody : CodeValid env maxBytes cache body termEnv t) :
     CodeValid env maxBytes cache (.delay body) termEnv t := by
   intro hclosed
-  obtain ⟨htc, hrun⟩ := hBody hclosed
+  obtain ⟨htc, _⟩ := hBody hclosed
   refine ⟨htc, fun cfg henv hmb hstd hce k hall W valEnv henvRep _ s hs r hh hev => ?_⟩
   unfold Run.eval at hev
   simp only [Option.some.injEq] at hev
   subst hev
-  have hh_s := heapOk_mono_steps hs hh
-  have henv_s := henvRep.mono_steps hs
-  unfold HeapOk at hh_s
-  obtain ⟨hsz, hwc, hcells⟩ := hh_s
-  let W' := W.push t
-  have hw' : WorldExt W W' := WorldExt.push W t
-  refine ⟨W', hw', ?_, ?_⟩
-  · unfold HeapOk
-    refine ⟨by simp [W', hsz], fun i hi => ?_, fun addr ha hwa => ?_⟩
-    · by_cases hlt : i < W.size
-      · rw [Array.getElem_push_lt hlt]; exact hwc i hlt
-      · have heq : i = W.size := by simp [W'] at hi; omega
-        subst heq; simp [W', Array.getElem_push_eq, htc]
-    · by_cases hlt : addr < s.heap.size
-      · have hlt_w : addr < W.size := by omega
-        simp only [Array.getElem_push_lt hlt, W', Array.getElem_push_lt hlt_w]
-        have hcell := hcells addr hlt hlt_w
-        cases hc_eq : s.heap[addr] with
-        | uneval _ _ =>
-          rw [hc_eq] at hcell
-          dsimp only at hcell ⊢
-          intro j hj W'' hw''
-          exact hcell j hj W'' (hw'.trans hw'')
-        | blackhole => trivial
-        | val _ =>
-          rw [hc_eq] at hcell
-          dsimp only at hcell ⊢
-          exact mono_world hw' hcell
-      · have heq : addr = s.heap.size := by simp at ha; omega
-        subst heq
-        rw [Array.getElem_push_eq]
-        simp only [W', hsz, Array.getElem_push_eq]
-        intro j hj W'' hw'' depth₂ s₂ hs₂ r₂ hh₂ hev₂
-        have henv_j : EnvRep cfg j W'' valEnv termEnv :=
-          (henv_s.mono_steps (Nat.le_of_lt hj)).mono_world (hw'.trans hw'')
-        have hall_j : AllDeclsOk cfg j := hall.mono (Nat.le_trans (Nat.le_of_lt hj) hs)
-        exact hrun cfg henv hmb hstd hce j hall_j W'' valEnv henv_j depth₂ s₂ hs₂ r₂ hh₂ hev₂
-  · unfold ValRep
-    have hw_eq : s.heap.size = W.size := hsz
-    refine ⟨t, ?_, ?_⟩
-    · simp [W', hw_eq]
-    · subst henv hmb; exact ReducesTo.refl htc
+  obtain ⟨hw', hh', hv'⟩ := heapOk_push_uneval hclosed hBody henv hmb hstd hce
+    (hall.mono hs) (henvRep.mono_steps hs) (heapOk_mono_steps hs hh)
+  exact ⟨W.push t, hw', hh', hv'⟩
 
 theorem closedAt_of_subst {d : Nat} {t x : Spec.Term}
     (h : Spec.Term.ClosedAt d (Spec.subst t x d)) :
@@ -4073,131 +4084,8 @@ theorem codeValid_bind {env : Decls} {maxBytes : Nat} {cache : Cache}
             (valEnv.push r₁.val) henv₁ (depth' + 1) r₁.state (Nat.le_refl _) r₂ hh₁ hev₂
         exact ⟨W₂, hw₁.trans hw₂, hh₂, hv₂⟩
 
-theorem evalCtorFields_sound {cfg : Run.Config}
-    (hStd : Compare.checkStdInit cfg.env = true)
-    {cache : Cache} (hce : CacheExt cache cfg.cache)
-    {termEnv : List Spec.Term} (hclosed : ∀ x ∈ termEnv, Spec.Term.Closed x)
-    {lazyMask : Nat} {cs : Array Code} {fieldTerms : List Spec.Term}
-    (hlen : fieldTerms.length = cs.size)
-    (hcs : ∀ (j : Nat) (hj : j < cs.size),
-      CodeValid cfg.env cfg.maxBytes cache cs[j] termEnv (fieldTerms[j]'(by omega))) :
-    ∀ (i : Nat) (_hi : i ≤ cs.size)
-      {depth : Nat} {W : Array Spec.Term}
-      {acc : Array Value} {accTerms : List Spec.Term} {valEnv : Array Value}
-      {s s' : State} {res : Array Value} {hle : s'.steps ≤ s.steps},
-      AllDeclsOk cfg s.steps →
-      EnvRep cfg s.steps W valEnv termEnv →
-      EnvRep cfg s.steps W acc accTerms →
-      HeapOk cfg s.steps W s.heap →
-      Run.evalCtorFields cfg depth lazyMask cs i acc valEnv s = some ⟨(res, s'), hle⟩ →
-      ∃ W', WorldExt W W' ∧
-        HeapOk cfg s'.steps W' s'.heap ∧
-        EnvRep cfg s'.steps W' res (accTerms ++ fieldTerms.drop i) := by
-  intro i
-  induction hrem : cs.size - i using Nat.strongRecOn generalizing i with
-  | ind rem ih =>
-    intro hi depth W acc accTerms valEnv s s' res hle hall henvRep hacc hh hevc
-    unfold Run.evalCtorFields at hevc
-    by_cases hlt : i < cs.size
-    · simp only [hlt, dite_true] at hevc
-      have hdrop_eq : fieldTerms.drop i = (fieldTerms[i]'(by omega)) :: fieldTerms.drop (i + 1) :=
-        List.drop_eq_getElem_cons (by omega)
-      obtain ⟨ht_i, hrun_i⟩ := hcs i hlt hclosed
-      by_cases hlazy : ((lazyMask >>> i) &&& 1 == 1) = true
-      · simp only [hlazy, ite_true] at hevc
-        let t_i := fieldTerms[i]'(by omega)
-        let W₁ := W.push t_i
-        have hw₁ : WorldExt W W₁ := WorldExt.push W t_i
-        let s₁ : State := { s with heap := s.heap.push (.uneval cs[i] valEnv) }
-        have hh₁ : HeapOk cfg s₁.steps W₁ s₁.heap := by
-          unfold HeapOk at hh ⊢
-          obtain ⟨hsz, hwc, hcells⟩ := hh
-          refine ⟨by simp [s₁, W₁, hsz], fun idx hidx => ?_, fun addr ha hwa => ?_⟩
-          · by_cases hlt_w : idx < W.size
-            · rw [Array.getElem_push_lt hlt_w]; exact hwc idx hlt_w
-            · have heq : idx = W.size := by simp [W₁] at hidx; omega
-              subst heq; simp [W₁, Array.getElem_push_eq, t_i, ht_i]
-          · by_cases hlt_h : addr < s.heap.size
-            · have hlt_w : addr < W.size := by omega
-              simp only [s₁, Array.getElem_push_lt hlt_h, W₁, Array.getElem_push_lt hlt_w]
-              have hcell := hcells addr hlt_h hlt_w
-              cases hc_eq : s.heap[addr] with
-              | uneval _ _ =>
-                rw [hc_eq] at hcell; dsimp only at hcell ⊢
-                intro j hj W'' hw''; exact hcell j hj W'' (hw₁.trans hw'')
-              | blackhole => trivial
-              | val _ => rw [hc_eq] at hcell; dsimp only at hcell ⊢; exact mono_world hw₁ hcell
-            · have heq : addr = s.heap.size := by simp [s₁] at ha; omega
-              subst heq
-              dsimp only [s₁]
-              rw [Array.getElem_push_eq]
-              simp only [W₁, hsz, Array.getElem_push_eq]
-              intro j hj W'' hw'' depth₂ s₂ hs₂ r₂ hh₂ hev₂
-              have henv_j : EnvRep cfg j W'' valEnv termEnv :=
-                (henvRep.mono_steps (Nat.le_of_lt hj)).mono_world (hw₁.trans hw'')
-              exact hrun_i cfg rfl rfl hStd hce j (hall.mono (Nat.le_of_lt hj)) W'' valEnv
-                henv_j depth₂ s₂ hs₂ r₂ hh₂ hev₂
-        have hthk_i : ValRep cfg s₁.steps W₁ (.thunk s.heap.size) t_i := by
-          have hsz_eq : s.heap.size = W.size := by unfold HeapOk at hh; exact hh.1
-          unfold ValRep
-          exact ⟨t_i, by simp [W₁, hsz_eq], ReducesTo.refl ht_i⟩
-        cases hrec : Run.evalCtorFields cfg depth lazyMask cs (i + 1)
-            (acc.push (.thunk s.heap.size)) valEnv s₁ with
-        | none => simp [s₁, hrec] at hevc
-        | some rrec =>
-          simp only [s₁, hrec, Option.some.injEq] at hevc
-          have hres_eq : rrec.1.1 = res := congrArg (·.1.1) hevc
-          have hs'_eq : rrec.1.2 = s' := congrArg (·.1.2) hevc
-          rcases rrec with ⟨⟨res₀, s₀⟩, hle₀⟩
-          dsimp at hres_eq hs'_eq; subst hres_eq hs'_eq
-          have hacc₁ : EnvRep cfg s₁.steps W₁ (acc.push (.thunk s.heap.size)) (accTerms ++ [t_i]) :=
-            (hacc.mono_world hw₁).push hthk_i
-          obtain ⟨W₂, hw₂, hh₂, hres_rep⟩ :=
-            ih (cs.size - (i + 1)) (by omega) (i + 1) rfl (by omega) (s := s₁)
-              hall (henvRep.mono_world hw₁) hacc₁ hh₁ hrec
-          rw [List.append_assoc, List.singleton_append, ← hdrop_eq] at hres_rep
-          exact ⟨W₂, hw₁.trans hw₂, hh₂, hres_rep⟩
-      · simp only [hlazy, Bool.false_eq_true, ite_false] at hevc
-        cases hev₁ : Run.eval cfg depth cs[i] valEnv s with
-        | none => simp [hev₁] at hevc
-        | some r₁ =>
-          simp only [hev₁] at hevc
-          obtain ⟨W₁, hw₁, hh₁, hv₁⟩ :=
-            hrun_i cfg rfl rfl hStd hce s.steps hall W valEnv henvRep depth s (Nat.le_refl _) r₁ hh hev₁
-          cases hforce : Run.force cfg depth r₁.val r₁.state with
-          | none => simp [hforce] at hevc
-          | some r₂ =>
-            simp only [hforce] at hevc
-            obtain ⟨W₂, hw₂, hh₂, hv₂, _⟩ := force_sound rfl hv₁ hh₁ hforce
-            cases hrec : Run.evalCtorFields cfg depth lazyMask cs (i + 1)
-                (acc.push r₂.val) valEnv r₂.state with
-            | none => simp [hrec] at hevc
-            | some rrec =>
-              simp only [hrec, Option.some.injEq] at hevc
-              have hres_eq : rrec.1.1 = res := congrArg (·.1.1) hevc
-              have hs'_eq : rrec.1.2 = s' := congrArg (·.1.2) hevc
-              rcases rrec with ⟨⟨res₀, s₀⟩, hle₀⟩
-              dsimp at hres_eq hs'_eq; subst hres_eq hs'_eq
-              have hr₂_s : r₂.state.steps ≤ s.steps := Nat.le_trans r₂.le r₁.le
-              have hw₀₂ : WorldExt W W₂ := hw₁.trans hw₂
-              have hacc₂ : EnvRep cfg r₂.state.steps W₂ (acc.push r₂.val)
-                  (accTerms ++ [fieldTerms[i]'(by omega)]) :=
-                ((hacc.mono_steps hr₂_s).mono_world hw₀₂).push hv₂
-              obtain ⟨W₃, hw₃, hh₃, hres_rep⟩ :=
-                ih (cs.size - (i + 1)) (by omega) (i + 1) rfl (by omega)
-                  (hall.mono hr₂_s) ((henvRep.mono_steps hr₂_s).mono_world hw₀₂) hacc₂ hh₂ hrec
-              rw [List.append_assoc, List.singleton_append, ← hdrop_eq] at hres_rep
-              exact ⟨W₃, hw₀₂.trans hw₃, hh₃, hres_rep⟩
-    · simp only [hlt, dite_false, Option.some.injEq] at hevc
-      have hres_eq : acc = res := congrArg (·.1.1) hevc
-      have hs'_eq : s = s' := congrArg (·.1.2) hevc
-      subst hres_eq hs'_eq
-      have hdrop_nil : fieldTerms.drop i = [] := List.drop_eq_nil_of_le (by omega)
-      rw [hdrop_nil, List.append_nil]
-      exact ⟨W, WorldExt.refl W, hh, hacc⟩
-
 theorem codeValid_ctor {env : Decls} {maxBytes : Nat} {cache : Cache}
-    {ctorName : Name} {numLevels tag lazyMask : Nat} {ci : ConstructorVal}
+    {ctorName : Name} {numLevels tag : Nat} {ci : ConstructorVal}
     {fields : Array Code} {termEnv paramTerms fieldTerms : List Spec.Term}
     (hCtor : env.find? ctorName = some (.ctorInfo ci))
     (hNotPrim : ∀ fuel, Spec.primitive? env maxBytes fuel ctorName numLevels = none)
@@ -4210,7 +4098,7 @@ theorem codeValid_ctor {env : Decls} {maxBytes : Nat} {cache : Cache}
     (hParamsClosed : (∀ x ∈ termEnv, Spec.Term.Closed x) → ∀ x ∈ paramTerms, Spec.Term.Closed x)
     (hFields : ∀ (j : Nat) (hj : j < fields.size),
       CodeValid env maxBytes cache fields[j] termEnv (fieldTerms[j]'(by omega))) :
-    CodeValid env maxBytes cache (.ctor ctorName tag lazyMask fields) termEnv
+    CodeValid env maxBytes cache (.ctor ctorName tag fields) termEnv
       (Spec.Term.appList (.const ctorName numLevels) (paramTerms ++ fieldTerms)) := by
   intro hclosed
   have hclosedF : ∀ x ∈ fieldTerms, Spec.Term.Closed x := by
@@ -4232,16 +4120,16 @@ theorem codeValid_ctor {env : Decls} {maxBytes : Nat} {cache : Cache}
   | zero => simp at hev
   | succ depth' =>
     simp only at hev
-    cases hevc : Run.evalCtorFields cfg depth' lazyMask fields 0 #[] valEnv s with
-    | none => simp [hevc] at hev
+    cases heva : Run.evalArgs cfg depth' true fields 0 #[] valEnv s with
+    | none => simp [heva] at hev
     | some rf =>
       rcases rf with ⟨⟨fvals, s₁⟩, hle₁⟩
-      rw [Array.mkEmpty_eq, hevc] at hev
+      rw [Array.mkEmpty_eq, heva] at hev
       dsimp only at hev
       obtain ⟨W₁, hw₁, hh₁, hfrep⟩ :=
-        evalCtorFields_sound hstd hce hclosed hCodeLen hFields 0 (Nat.zero_le _)
+        evalArgs_sound hstd hce hclosed hCodeLen hFields 0 (Nat.zero_le _)
           (accTerms := []) (hall.mono hs) (henvRep.mono_steps hs)
-          EnvRep.nil (heapOk_mono_steps hs hh) hevc
+          EnvRep.nil (heapOk_mono_steps hs hh) heva
       change EnvRep _ _ _ _ fieldTerms at hfrep
       cases hpack : Run.packCtor cfg.maxBytes ctorName tag fvals with
       | none => simp [hpack] at hev
@@ -4268,6 +4156,66 @@ theorem codeValid_ctor {env : Decls} {maxBytes : Nat} {cache : Cache}
           simpa [hnz, hns] using hevalCtor
         exact ⟨W₁, hw₁, hh₁, packCtor_sound hstd htGoal hevalPack hfrep hpack⟩
 
+theorem codeValid_pprod {env : Decls} {maxBytes : Nat} {cache : Cache}
+    {numLevels : Nat} {ci : ConstructorVal}
+    {cFst cSnd : Code} {termEnv paramTerms fieldTerms : List Spec.Term}
+    (hCtor : env.find? ``PProd.mk = some (.ctorInfo ci))
+    (hNotPrim : ∀ fuel, Spec.primitive? env maxBytes fuel ``PProd.mk numLevels = none)
+    (hLvl : (ConstantInfo.ctorInfo ci).levelParams.length = numLevels)
+    (hParamsLen : paramTerms.length = ci.numParams)
+    (hFieldsLen : fieldTerms.length = ci.numFields)
+    (hTwo : fieldTerms.length = 2)
+    (hParamsClosed : (∀ x ∈ termEnv, Spec.Term.Closed x) → ∀ x ∈ paramTerms, Spec.Term.Closed x)
+    (hFst : CodeValid env maxBytes cache cFst termEnv (fieldTerms[0]'(by omega)))
+    (hSnd : CodeValid env maxBytes cache cSnd termEnv (fieldTerms[1]'(by omega))) :
+    CodeValid env maxBytes cache (.pprod cFst cSnd) termEnv
+      (Spec.Term.appList (.const ``PProd.mk numLevels) (paramTerms ++ fieldTerms)) := by
+  match fieldTerms, hTwo with
+  | [tFst, tSnd], _ =>
+    intro hclosed
+    obtain ⟨htFst, _⟩ := hFst hclosed
+    obtain ⟨htSnd, _⟩ := hSnd hclosed
+    have hclosedAll : ∀ x ∈ paramTerms ++ [tFst, tSnd], Spec.Term.Closed x := by
+      intro x hx
+      rcases List.mem_append.mp hx with h1 | h2
+      · exact hParamsClosed hclosed x h1
+      · simp at h2; rcases h2 with rfl | rfl <;> assumption
+    have htGoal : Spec.Term.Closed
+        (Spec.Term.appList (.const ``PProd.mk numLevels) (paramTerms ++ [tFst, tSnd])) :=
+      Spec.Term.Closed.appList trivial hclosedAll
+    refine ⟨htGoal, fun cfg henv hmb hstd hce k hall W valEnv henvRep _ s hs r hh hev => ?_⟩
+    subst henv hmb
+    unfold Run.eval at hev
+    simp only [Option.some.injEq] at hev
+    subst hev
+    have hall_s := hall.mono hs
+    have henv_s := henvRep.mono_steps hs
+    have hh_s := heapOk_mono_steps hs hh
+    obtain ⟨hw₁, hh₁, hv₁⟩ := heapOk_push_uneval hclosed hFst rfl rfl hstd hce hall_s henv_s hh_s
+    obtain ⟨hw₂, hh₂, hv₂⟩ := heapOk_push_uneval hclosed hSnd rfl rfl hstd hce hall_s
+      (henv_s.mono_world hw₁) hh₁
+    have hv₁' : ValRep cfg s.steps ((W.push tFst).push tSnd) (.thunk s.heap.size) tFst :=
+      mono_world hw₂ hv₁
+    have hv₂' : ValRep cfg s.steps ((W.push tFst).push tSnd) (.thunk (s.heap.size + 1)) tSnd := by
+      simpa using hv₂
+    have hevalCtor : EvalTo cfg.env cfg.maxBytes
+        (Spec.Term.appList (.const ``PProd.mk numLevels) (paramTerms ++ [tFst, tSnd]))
+        (.ctor ``PProd.mk [tFst, tSnd]) := by
+      refine ⟨1 + (paramTerms ++ [tFst, tSnd]).length, ?_⟩
+      rw [eval_appList, List.append_nil]
+      have hdrop : (paramTerms ++ [tFst, tSnd]).drop ci.numParams = [tFst, tSnd] := by
+        rw [← hParamsLen]; exact List.drop_left
+      simp [Spec.eval, Spec.step, Spec.constant, hNotPrim 0, hCtor, hLvl, hParamsLen,
+        ← hFieldsLen, hdrop, guard, pure, bind, Option.bind]
+    refine ⟨(W.push tFst).push tSnd, hw₁.trans hw₂, hh₂, ?_⟩
+    unfold ValRep
+    refine ⟨htGoal, [tFst, tSnd], hevalCtor, rfl, fun i hi _ => ?_⟩
+    cases i with
+    | zero => exact hv₁'
+    | succ j =>
+      have hj0 : j = 0 := by simp at hi; omega
+      subst hj0; exact hv₂'
+
 theorem codeValid_thmEta {env : Decls} {maxBytes : Nat} {cache : Cache}
     {thmName : Name} {numLevels : Nat} {ti : TheoremVal} {ci : ConstructorVal}
     {termEnv argTerms : List Spec.Term}
@@ -4279,7 +4227,7 @@ theorem codeValid_thmEta {env : Decls} {maxBytes : Nat} {cache : Cache}
     (hProofCtor : Spec.proofConstructor? env ti.type argTerms.length = some ci)
     (hArgsClosed : (∀ x ∈ termEnv, Spec.Term.Closed x) → ∀ x ∈ argTerms, Spec.Term.Closed x) :
     CodeValid env maxBytes cache
-      (.ctor ci.name 0 0 (Array.replicate ci.numFields (.stuck `thmField)))
+      (.ctor ci.name 0 (Array.replicate ci.numFields (.stuck `thmField)))
       termEnv (Spec.Term.appList (.const thmName numLevels) argTerms) := by
   intro hclosed
   have htGoal : Spec.Term.Closed (Spec.Term.appList (.const thmName numLevels) argTerms) :=
@@ -4299,17 +4247,17 @@ theorem codeValid_thmEta {env : Decls} {maxBytes : Nat} {cache : Cache}
   | zero => simp at hev
   | succ depth' =>
     simp only at hev
-    cases hevc : Run.evalCtorFields cfg depth' 0
+    cases heva : Run.evalArgs cfg depth' true
         (Array.replicate ci.numFields (.stuck `thmField)) 0 #[] valEnv s with
-    | none => simp [hevc] at hev
+    | none => simp [heva] at hev
     | some rf =>
       rcases rf with ⟨⟨fvals, s₁⟩, hle₁⟩
-      rw [Array.mkEmpty_eq, hevc] at hev
+      rw [Array.mkEmpty_eq, heva] at hev
       dsimp only at hev
       obtain ⟨W₁, hw₁, hh₁, hfrep⟩ :=
-        evalCtorFields_sound hstd hce hclosed (by simp [fieldTerms]) hFields 0 (Nat.zero_le _)
+        evalArgs_sound hstd hce hclosed (by simp [fieldTerms]) hFields 0 (Nat.zero_le _)
           (accTerms := []) (hall.mono hs) (henvRep.mono_steps hs)
-          EnvRep.nil (heapOk_mono_steps hs hh) hevc
+          EnvRep.nil (heapOk_mono_steps hs hh) heva
       change EnvRep _ _ _ _ fieldTerms at hfrep
       cases hpack : Run.packCtor cfg.maxBytes ci.name 0 fvals with
       | none => simp [hpack] at hev
@@ -4873,16 +4821,47 @@ theorem codeValid_quotRecCheck {env : Decls} {maxBytes : Nat} {cache : Cache}
           subst hev
           exact ⟨W₂, hw₁.trans hw₂, hh₂, of_stuck htGoal⟩
 
+theorem reducesTo_eqRec_skip {env : Decls} {maxBytes : Nat}
+    {tTy tX tM tRefl tY tPf : Spec.Term} {extraTerms : List Spec.Term}
+    (hHasEq : Spec.hasEqRec env = true)
+    (hSkip : (tPf.isAppOfArity ``Eq.refl 2 || tTy.isProp env 0) = true)
+    (hClosedAll : ∀ x ∈ [tTy, tX, tM, tRefl, tY, tPf] ++ extraTerms, Spec.Term.Closed x) :
+    ReducesTo env maxBytes
+      (Spec.Term.appList (.const ``Eq.rec 2) ([tTy, tX, tM, tRefl, tY, tPf] ++ extraTerms))
+      (Spec.Term.appList tRefl extraTerms) := by
+  let allTerms := [tTy, tX, tM, tRefl, tY, tPf] ++ extraTerms
+  have hcRefl : Spec.Term.Closed tRefl := hClosedAll tRefl (by simp)
+  have hcExtra : ∀ x ∈ extraTerms, Spec.Term.Closed x :=
+    fun x hx => hClosedAll x (List.mem_append_right _ hx)
+  refine ⟨Spec.Term.Closed.appList trivial hClosedAll,
+    Spec.Term.Closed.appList hcRefl hcExtra,
+    fun fuel outExtra svOut hevOut => ?_⟩
+  have hevOut' := eval_of_eval_appList (F := fuel) hevOut (Nat.le_refl fuel)
+  refine ⟨(fuel + 1) + allTerms.length, ?_⟩
+  rw [eval_appList]
+  have hall_app : allTerms ++ outExtra =
+      tTy :: tX :: tM :: tRefl :: tY :: tPf :: (extraTerms ++ outExtra) := by
+    simp [allTerms]
+  rw [hall_app]
+  have hguard : (tPf.isAppOfArity ``Eq.refl 2 || tTy.isProp env 0 ||
+      (tPf.isAppOfArity ``Quot.liftIndepPr1 6 && Spec.hasQuotTransport env &&
+        Spec.isQuot (Spec.eval env maxBytes fuel) tY) ||
+      Spec.sameData env (Spec.eval env maxBytes fuel) fuel [tX] [tY]) = true := by
+    rcases Bool.or_eq_true_iff.mp hSkip with h1 | h2
+    · simp [h1]
+    · simp [h2]
+  simp [Spec.eval, Spec.step, Spec.constant, Spec.primitive?, hHasEq,
+    Spec.eqRec, hguard, guard, pure, bind, Option.bind, hevOut']
+
 theorem codeValid_eqRec {env : Decls} {maxBytes : Nat} {cache : Cache}
-    {skipCheck : Bool} {args : Array Code} {termEnv extraTerms : List Spec.Term}
+    {args : Array Code} {termEnv extraTerms : List Spec.Term}
     {tTy tX tM tRefl tY tPf : Spec.Term}
     (hHasEq : Spec.hasEqRec env = true)
-    (hSkip : skipCheck = true → (tPf.isAppOfArity ``Eq.refl 2 || tTy.isProp env 0) = true)
     (hLen : ([tTy, tX, tM, tRefl, tY, tPf] ++ extraTerms).length = args.size)
     (hArgs : ∀ (i : Nat) (hi : i < args.size),
       CodeValid env maxBytes cache args[i] termEnv
         (([tTy, tX, tM, tRefl, tY, tPf] ++ extraTerms)[i]'(by omega))) :
-    CodeValid env maxBytes cache (.prim (.eqRec skipCheck) args) termEnv
+    CodeValid env maxBytes cache (.prim .eqRec args) termEnv
       (Spec.Term.appList (.const ``Eq.rec 2) ([tTy, tX, tM, tRefl, tY, tPf] ++ extraTerms)) := by
   intro hclosed
   let allTerms := [tTy, tX, tM, tRefl, tY, tPf] ++ extraTerms
@@ -4920,248 +4899,210 @@ theorem codeValid_eqRec {env : Decls} {maxBytes : Nat} {cache : Cache}
         simpa [allTerms] using hvrep.2 4 (by omega) (by simp [allTerms])
       have hExtra_rep : EnvRep cfg s₁.steps W₁ (vals.extract 6 vals.size) extraTerms := by
         simpa [allTerms] using EnvRep.extract_tail hvrep 6
-      cases skipCheck with
-      | true =>
-        simp only [ite_true] at hev
-        have hok := hSkip rfl
-        cases hfa : (if (vals.extract 6 vals.size).isEmpty then
-            Run.force cfg (depth' + 1) (vals[3]'(by omega)) s₁
-          else Run.apply cfg (depth' + 1) (vals[3]'(by omega))
-            (vals.extract 6 vals.size) s₁) with
-        | none =>
-          by_cases hemp : (vals.extract 6 vals.size).isEmpty = true <;> simp [hemp] at hfa hev <;> simp [hfa] at hev
-        | some r₃ =>
-          have hr_eq : some (r₃.widen hle₁) = some r := by
-            by_cases hemp : (vals.extract 6 vals.size).isEmpty = true <;> simp [hemp] at hfa hev <;> simpa [hfa] using hev
-          simp only [Option.some.injEq] at hr_eq
-          subst hr_eq
-          obtain ⟨W₂, hw₂, hh₂, hv₂⟩ := forceOrApply_sound hRefl_rep hExtra_rep hh₁ hfa
-          have hr_eqRec : ReducesTo cfg.env cfg.maxBytes
-              (Spec.Term.appList (.const ``Eq.rec 2) allTerms)
-              (Spec.Term.appList tRefl extraTerms) := by
-            refine ⟨htGoal, Spec.Term.Closed.appList hRefl_rep.closed hExtra_rep.closed_terms,
-              fun fuel outExtra svOut hevOut => ?_⟩
-            have hevOut' := eval_of_eval_appList hevOut (Nat.le_refl fuel)
-            refine ⟨(fuel + 1) + allTerms.length, ?_⟩
-            rw [eval_appList]
-            have hall_app : allTerms ++ outExtra =
-                tTy :: tX :: tM :: tRefl :: tY :: tPf :: (extraTerms ++ outExtra) := by
-              simp [allTerms]
-            rw [hall_app]
-            have hguard : (tPf.isAppOfArity ``Eq.refl 2 || tTy.isProp cfg.env 0 ||
-                (tPf.isAppOfArity ``Quot.liftIndepPr1 6 && Spec.hasQuotTransport cfg.env &&
-                  Spec.isQuot (Spec.eval cfg.env cfg.maxBytes fuel) tY) ||
-                Spec.sameData cfg.env (Spec.eval cfg.env cfg.maxBytes fuel) fuel [tX] [tY]) = true := by
-              simp [hok]
-            simp [Spec.eval, Spec.step, Spec.constant, Spec.primitive?, hHasEq,
-              Spec.eqRec, hguard, guard, pure, bind, Option.bind, hevOut']
-          exact ⟨W₂, hw₁.trans hw₂, hh₂, of_reducesTo hr_eqRec hv₂⟩
-      | false =>
-        simp only [Bool.false_eq_true, ite_false] at hev
-        have cmp_valOk : ∀ {k₀ : Nat} {W₀ : Array Spec.Term} {a b : Value}
-            {more : List (Value × Value)},
-            (∃ t, ValRep cfg k₀ W₀ a t) →
-            (∃ t, ValRep cfg k₀ W₀ b t) →
-            Compare.compareHead cfg.env a b = some more →
-            ∀ p ∈ more, (∃ t, ValRep cfg k₀ W₀ p.1 t) ∧ (∃ t, ValRep cfg k₀ W₀ p.2 t) := by
-          intro k₀ W₀ a b more ⟨ta, ha⟩ ⟨tb, hb⟩ hcmp p hp
-          have zip_mem : ∀ {l₁ l₂ : List Value} {q : Value × Value},
-              q ∈ l₁.zip l₂ → q.1 ∈ l₁ ∧ q.2 ∈ l₂ := by
-            intro l₁
-            induction l₁ with
-            | nil => intro _ _ h; simp at h
-            | cons x xs ihz =>
-              intro l₂ q h
-              cases l₂ with
-              | nil => simp at h
-              | cons y ys =>
-                rcases List.mem_cons.mp h with rfl | htl
-                · exact ⟨List.mem_cons_self, List.mem_cons_self⟩
-                · obtain ⟨h1, h2⟩ := ihz htl
-                  exact ⟨List.mem_cons_of_mem x h1, List.mem_cons_of_mem y h2⟩
-          cases a <;> cases b <;>
-            (unfold ValRep at ha hb; simp only [Compare.compareHead] at hcmp)
-          all_goals try contradiction
-          case nat.nat => split at hcmp <;> simp at hcmp; subst hcmp; simp at hp
-          case int.int => split at hcmp <;> simp at hcmp; subst hcmp; simp at hp
-          case word.word => split at hcmp <;> simp at hcmp; subst hcmp; simp at hp
-          case quot.quot q₁ q₂ =>
-            simp at hcmp; subst hcmp
-            rcases List.mem_singleton.mp hp with rfl
-            obtain ⟨_, t₁, _, h₁⟩ := ha; obtain ⟨_, t₂, _, h₂⟩ := hb
-            exact ⟨⟨t₁, h₁⟩, ⟨t₂, h₂⟩⟩
-          case type.type _ as₁ _ as₂ =>
-            split at hcmp <;> simp at hcmp
-            next =>
-              subst hcmp
-              obtain ⟨hm₁, hm₂⟩ := zip_mem hp
-              obtain ⟨i₁, hi₁, heq₁⟩ := List.getElem_of_mem hm₁
-              obtain ⟨i₂, hi₂, heq₂⟩ := List.getElem_of_mem hm₂
-              obtain ⟨_, ts₁, _, hl₁, hfs₁⟩ := ha
-              obtain ⟨_, ts₂, _, hl₂, hfs₂⟩ := hb
-              have hlt₁ : i₁ < as₁.size := by simpa using hi₁
-              have hlt₂ : i₂ < as₂.size := by simpa using hi₂
-              rw [← heq₁, ← heq₂]
-              simp only [Array.getElem_toList]
-              exact ⟨⟨_, hfs₁ i₁ hlt₁ (by omega)⟩, ⟨_, hfs₂ i₂ hlt₂ (by omega)⟩⟩
-          case ctor.ctor _ _ fs₁ _ _ fs₂ =>
-            split at hcmp <;> simp at hcmp
-            next =>
-              subst hcmp
-              obtain ⟨hm₁, hm₂⟩ := zip_mem hp
-              have hm₁' : p.1 ∈ fs₁.toList := mem_of_mem_take (by simpa using hm₁)
-              have hm₂' : p.2 ∈ fs₂.toList := mem_of_mem_take (by simpa using hm₂)
-              obtain ⟨i₁, hi₁, heq₁⟩ := List.getElem_of_mem hm₁'
-              obtain ⟨i₂, hi₂, heq₂⟩ := List.getElem_of_mem hm₂'
-              obtain ⟨_, ts₁, _, hl₁, hfs₁⟩ := ha
-              obtain ⟨_, ts₂, _, hl₂, hfs₂⟩ := hb
-              have hlt₁ : i₁ < fs₁.size := by simpa using hi₁
-              have hlt₂ : i₂ < fs₂.size := by simpa using hi₂
-              rw [← heq₁, ← heq₂]
-              simp only [Array.getElem_toList]
-              exact ⟨⟨_, hfs₁ i₁ hlt₁ (by omega)⟩, ⟨_, hfs₂ i₂ hlt₂ (by omega)⟩⟩
-          case array.array _ xs₁ _ xs₂ =>
-            split at hcmp <;> simp at hcmp
-            next =>
-              subst hcmp
-              obtain ⟨hm₁, hm₂⟩ := zip_mem hp
-              obtain ⟨i₁, hi₁, heq₁⟩ := List.getElem_of_mem hm₁
-              obtain ⟨i₂, hi₂, heq₂⟩ := List.getElem_of_mem hm₂
-              obtain ⟨_, _, _, el₁, _, _, hl₁, hel₁⟩ := ha
-              obtain ⟨_, _, _, el₂, _, _, hl₂, hel₂⟩ := hb
-              rw [← heq₁, ← heq₂]
-              exact ⟨⟨_, hel₁ i₁ hi₁ (by omega)⟩, ⟨_, hel₂ i₂ hi₂ (by omega)⟩⟩
-        have sd_heapOk : ∀ (n : Nat) {W₀ : Array Spec.Term} {ps : List (Value × Value)}
-            {st st' : State} {ok₀ : Bool} {hle₀ : st'.steps ≤ st.steps},
-            st.steps = n →
-            (∀ p ∈ ps, (∃ t, ValRep cfg st.steps W₀ p.1 t) ∧ (∃ t, ValRep cfg st.steps W₀ p.2 t)) →
-            HeapOk cfg st.steps W₀ st.heap →
-            Run.sameData cfg depth' ps st = some ⟨(ok₀, st'), hle₀⟩ →
-            ∃ W', WorldExt W₀ W' ∧ HeapOk cfg st'.steps W' st'.heap := by
-          intro n
-          induction n using Nat.strongRecOn with
-          | ind n ih =>
-            intro W₀ ps st st' ok₀ hle₀ hsn hps hhp hsd₀
-            cases ps with
-            | nil =>
-              unfold Run.sameData at hsd₀
-              have hst : st = st' := congrArg (·.1.2) (Option.some.inj hsd₀)
-              subst hst
-              exact ⟨W₀, WorldExt.refl W₀, hhp⟩
-            | cons pq rest =>
-              rcases pq with ⟨px, py⟩
-              unfold Run.sameData at hsd₀
-              cases htick : Run.tick? st with
-              | none => simp [htick] at hsd₀
-              | some st₁_sub =>
-                rcases st₁_sub with ⟨st₁, hlt⟩
-                simp only [htick] at hsd₀
-                have hhp₁ : HeapOk cfg st₁.steps W₀ st₁.heap := by
-                  rw [tick?_heap htick]; exact heapOk_mono_steps (Nat.le_of_lt hlt) hhp
-                obtain ⟨⟨tx₀, hpx₀⟩, ⟨ty₀, hpy₀⟩⟩ := hps (px, py) List.mem_cons_self
-                cases hfx : Run.force cfg depth' px st₁ with
-                | none => simp [hfx] at hsd₀
-                | some rx =>
-                  simp only [hfx] at hsd₀
-                  obtain ⟨Wa, hwa, hha, hvxa, _⟩ :=
-                    force_sound rfl (mono_steps (Nat.le_of_lt hlt) hpx₀) hhp₁ hfx
-                  cases hfy : Run.force cfg depth' py rx.state with
-                  | none => simp [hfy] at hsd₀
-                  | some ry =>
-                    simp only [hfy] at hsd₀
-                    obtain ⟨Wb, hwb, hhb, hvyb, _⟩ :=
-                      force_sound rfl
-                        (mono_world hwa (mono_steps (Nat.le_trans rx.le (Nat.le_of_lt hlt)) hpy₀))
-                        hha hfy
-                    have hwab : WorldExt W₀ Wb := hwa.trans hwb
-                    have hry_lt : ry.state.steps < st.steps :=
-                      Nat.lt_of_le_of_lt ry.le (Nat.lt_of_le_of_lt rx.le hlt)
-                    cases hcmp : Compare.compareHead cfg.env rx.val ry.val with
-                    | none =>
-                      simp only [hcmp, Option.some.injEq] at hsd₀
-                      have hst : ry.state = st' := congrArg (·.1.2) hsd₀
-                      subst hst
-                      exact ⟨Wb, hwab, hhb⟩
-                    | some more =>
-                      simp only [hcmp] at hsd₀
-                      cases hrec : Run.sameData cfg depth' (more ++ rest) ry.state with
-                      | none => simp [hrec] at hsd₀
-                      | some rrec =>
-                        simp only [hrec, Option.some.injEq] at hsd₀
-                        have hok_eq : rrec.1.1 = ok₀ := congrArg (·.1.1) hsd₀
-                        have hst_eq : rrec.1.2 = st' := congrArg (·.1.2) hsd₀
-                        rcases rrec with ⟨⟨ok_r, st_r⟩, hle_r⟩
-                        dsimp at hok_eq hst_eq; subst hok_eq hst_eq
-                        have hmore_ok := cmp_valOk
-                          ⟨tx₀, mono_world hwb (mono_steps ry.le hvxa)⟩
-                          ⟨ty₀, hvyb⟩ hcmp
-                        have hall_ps : ∀ p ∈ more ++ rest,
-                            (∃ t, ValRep cfg ry.state.steps Wb p.1 t) ∧
-                            (∃ t, ValRep cfg ry.state.steps Wb p.2 t) := by
-                          intro p hp
-                          rcases List.mem_append.mp hp with hm | hr
-                          · exact hmore_ok p hm
-                          · obtain ⟨⟨t1, h1⟩, ⟨t2, h2⟩⟩ := hps p (List.mem_cons_of_mem _ hr)
-                            exact ⟨⟨t1, mono_world hwab (mono_steps (Nat.le_of_lt hry_lt) h1)⟩,
-                                   ⟨t2, mono_world hwab (mono_steps (Nat.le_of_lt hry_lt) h2)⟩⟩
-                        obtain ⟨Wc, hwc, hhc⟩ :=
-                          ih ry.state.steps (hsn ▸ hry_lt) rfl hall_ps hhb hrec
-                        exact ⟨Wc, hwab.trans hwc, hhc⟩
-        cases hsd : Run.sameData cfg depth' [(vals[1]'(by omega), vals[4]'(by omega))] s₁ with
-        | none => simp [hsd] at hev
-        | some rsd =>
-          rcases rsd with ⟨⟨ok, s₂⟩, hle₂⟩
-          simp only [hsd] at hev
-          cases ok with
-          | false =>
-            simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at hev
-            subst hev
-            obtain ⟨W₂, hw₂, hh₂⟩ := sd_heapOk s₁.steps rfl
-              (fun p hp => by
-                rcases List.mem_singleton.mp hp with rfl
-                exact ⟨⟨tX, hX_rep⟩, ⟨tY, hY_rep⟩⟩)
+      have cmp_valOk : ∀ {k₀ : Nat} {W₀ : Array Spec.Term} {a b : Value}
+          {more : List (Value × Value)},
+          (∃ t, ValRep cfg k₀ W₀ a t) →
+          (∃ t, ValRep cfg k₀ W₀ b t) →
+          Compare.compareHead cfg.env a b = some more →
+          ∀ p ∈ more, (∃ t, ValRep cfg k₀ W₀ p.1 t) ∧ (∃ t, ValRep cfg k₀ W₀ p.2 t) := by
+        intro k₀ W₀ a b more ⟨ta, ha⟩ ⟨tb, hb⟩ hcmp p hp
+        have zip_mem : ∀ {l₁ l₂ : List Value} {q : Value × Value},
+            q ∈ l₁.zip l₂ → q.1 ∈ l₁ ∧ q.2 ∈ l₂ := by
+          intro l₁
+          induction l₁ with
+          | nil => intro _ _ h; simp at h
+          | cons x xs ihz =>
+            intro l₂ q h
+            cases l₂ with
+            | nil => simp at h
+            | cons y ys =>
+              rcases List.mem_cons.mp h with rfl | htl
+              · exact ⟨List.mem_cons_self, List.mem_cons_self⟩
+              · obtain ⟨h1, h2⟩ := ihz htl
+                exact ⟨List.mem_cons_of_mem x h1, List.mem_cons_of_mem y h2⟩
+        cases a <;> cases b <;>
+          (unfold ValRep at ha hb; simp only [Compare.compareHead] at hcmp)
+        all_goals try contradiction
+        case nat.nat => split at hcmp <;> simp at hcmp; subst hcmp; simp at hp
+        case int.int => split at hcmp <;> simp at hcmp; subst hcmp; simp at hp
+        case word.word => split at hcmp <;> simp at hcmp; subst hcmp; simp at hp
+        case quot.quot q₁ q₂ =>
+          simp at hcmp; subst hcmp
+          rcases List.mem_singleton.mp hp with rfl
+          obtain ⟨_, t₁, _, h₁⟩ := ha; obtain ⟨_, t₂, _, h₂⟩ := hb
+          exact ⟨⟨t₁, h₁⟩, ⟨t₂, h₂⟩⟩
+        case type.type _ as₁ _ as₂ =>
+          split at hcmp <;> simp at hcmp
+          next =>
+            subst hcmp
+            obtain ⟨hm₁, hm₂⟩ := zip_mem hp
+            obtain ⟨i₁, hi₁, heq₁⟩ := List.getElem_of_mem hm₁
+            obtain ⟨i₂, hi₂, heq₂⟩ := List.getElem_of_mem hm₂
+            obtain ⟨_, ts₁, _, hl₁, hfs₁⟩ := ha
+            obtain ⟨_, ts₂, _, hl₂, hfs₂⟩ := hb
+            have hlt₁ : i₁ < as₁.size := by simpa using hi₁
+            have hlt₂ : i₂ < as₂.size := by simpa using hi₂
+            rw [← heq₁, ← heq₂]
+            simp only [Array.getElem_toList]
+            exact ⟨⟨_, hfs₁ i₁ hlt₁ (by omega)⟩, ⟨_, hfs₂ i₂ hlt₂ (by omega)⟩⟩
+        case ctor.ctor _ _ fs₁ _ _ fs₂ =>
+          split at hcmp <;> simp at hcmp
+          next =>
+            subst hcmp
+            obtain ⟨hm₁, hm₂⟩ := zip_mem hp
+            have hm₁' : p.1 ∈ fs₁.toList := mem_of_mem_take (by simpa using hm₁)
+            have hm₂' : p.2 ∈ fs₂.toList := mem_of_mem_take (by simpa using hm₂)
+            obtain ⟨i₁, hi₁, heq₁⟩ := List.getElem_of_mem hm₁'
+            obtain ⟨i₂, hi₂, heq₂⟩ := List.getElem_of_mem hm₂'
+            obtain ⟨_, ts₁, _, hl₁, hfs₁⟩ := ha
+            obtain ⟨_, ts₂, _, hl₂, hfs₂⟩ := hb
+            have hlt₁ : i₁ < fs₁.size := by simpa using hi₁
+            have hlt₂ : i₂ < fs₂.size := by simpa using hi₂
+            rw [← heq₁, ← heq₂]
+            simp only [Array.getElem_toList]
+            exact ⟨⟨_, hfs₁ i₁ hlt₁ (by omega)⟩, ⟨_, hfs₂ i₂ hlt₂ (by omega)⟩⟩
+        case array.array _ xs₁ _ xs₂ =>
+          split at hcmp <;> simp at hcmp
+          next =>
+            subst hcmp
+            obtain ⟨hm₁, hm₂⟩ := zip_mem hp
+            obtain ⟨i₁, hi₁, heq₁⟩ := List.getElem_of_mem hm₁
+            obtain ⟨i₂, hi₂, heq₂⟩ := List.getElem_of_mem hm₂
+            obtain ⟨_, _, _, el₁, _, _, hl₁, hel₁⟩ := ha
+            obtain ⟨_, _, _, el₂, _, _, hl₂, hel₂⟩ := hb
+            rw [← heq₁, ← heq₂]
+            exact ⟨⟨_, hel₁ i₁ hi₁ (by omega)⟩, ⟨_, hel₂ i₂ hi₂ (by omega)⟩⟩
+      have sd_heapOk : ∀ (n : Nat) {W₀ : Array Spec.Term} {ps : List (Value × Value)}
+          {st st' : State} {ok₀ : Bool} {hle₀ : st'.steps ≤ st.steps},
+          st.steps = n →
+          (∀ p ∈ ps, (∃ t, ValRep cfg st.steps W₀ p.1 t) ∧ (∃ t, ValRep cfg st.steps W₀ p.2 t)) →
+          HeapOk cfg st.steps W₀ st.heap →
+          Run.sameData cfg depth' ps st = some ⟨(ok₀, st'), hle₀⟩ →
+          ∃ W', WorldExt W₀ W' ∧ HeapOk cfg st'.steps W' st'.heap := by
+        intro n
+        induction n using Nat.strongRecOn with
+        | ind n ih =>
+          intro W₀ ps st st' ok₀ hle₀ hsn hps hhp hsd₀
+          cases ps with
+          | nil =>
+            unfold Run.sameData at hsd₀
+            have hst : st = st' := congrArg (·.1.2) (Option.some.inj hsd₀)
+            subst hst
+            exact ⟨W₀, WorldExt.refl W₀, hhp⟩
+          | cons pq rest =>
+            rcases pq with ⟨px, py⟩
+            unfold Run.sameData at hsd₀
+            cases htick : Run.tick? st with
+            | none => simp [htick] at hsd₀
+            | some st₁_sub =>
+              rcases st₁_sub with ⟨st₁, hlt⟩
+              simp only [htick] at hsd₀
+              have hhp₁ : HeapOk cfg st₁.steps W₀ st₁.heap := by
+                rw [tick?_heap htick]; exact heapOk_mono_steps (Nat.le_of_lt hlt) hhp
+              obtain ⟨⟨tx₀, hpx₀⟩, ⟨ty₀, hpy₀⟩⟩ := hps (px, py) List.mem_cons_self
+              cases hfx : Run.force cfg depth' px st₁ with
+              | none => simp [hfx] at hsd₀
+              | some rx =>
+                simp only [hfx] at hsd₀
+                obtain ⟨Wa, hwa, hha, hvxa, _⟩ :=
+                  force_sound rfl (mono_steps (Nat.le_of_lt hlt) hpx₀) hhp₁ hfx
+                cases hfy : Run.force cfg depth' py rx.state with
+                | none => simp [hfy] at hsd₀
+                | some ry =>
+                  simp only [hfy] at hsd₀
+                  obtain ⟨Wb, hwb, hhb, hvyb, _⟩ :=
+                    force_sound rfl
+                      (mono_world hwa (mono_steps (Nat.le_trans rx.le (Nat.le_of_lt hlt)) hpy₀))
+                      hha hfy
+                  have hwab : WorldExt W₀ Wb := hwa.trans hwb
+                  have hry_lt : ry.state.steps < st.steps :=
+                    Nat.lt_of_le_of_lt ry.le (Nat.lt_of_le_of_lt rx.le hlt)
+                  cases hcmp : Compare.compareHead cfg.env rx.val ry.val with
+                  | none =>
+                    simp only [hcmp, Option.some.injEq] at hsd₀
+                    have hst : ry.state = st' := congrArg (·.1.2) hsd₀
+                    subst hst
+                    exact ⟨Wb, hwab, hhb⟩
+                  | some more =>
+                    simp only [hcmp] at hsd₀
+                    cases hrec : Run.sameData cfg depth' (more ++ rest) ry.state with
+                    | none => simp [hrec] at hsd₀
+                    | some rrec =>
+                      simp only [hrec, Option.some.injEq] at hsd₀
+                      have hok_eq : rrec.1.1 = ok₀ := congrArg (·.1.1) hsd₀
+                      have hst_eq : rrec.1.2 = st' := congrArg (·.1.2) hsd₀
+                      rcases rrec with ⟨⟨ok_r, st_r⟩, hle_r⟩
+                      dsimp at hok_eq hst_eq; subst hok_eq hst_eq
+                      have hmore_ok := cmp_valOk
+                        ⟨tx₀, mono_world hwb (mono_steps ry.le hvxa)⟩
+                        ⟨ty₀, hvyb⟩ hcmp
+                      have hall_ps : ∀ p ∈ more ++ rest,
+                          (∃ t, ValRep cfg ry.state.steps Wb p.1 t) ∧
+                          (∃ t, ValRep cfg ry.state.steps Wb p.2 t) := by
+                        intro p hp
+                        rcases List.mem_append.mp hp with hm | hr
+                        · exact hmore_ok p hm
+                        · obtain ⟨⟨t1, h1⟩, ⟨t2, h2⟩⟩ := hps p (List.mem_cons_of_mem _ hr)
+                          exact ⟨⟨t1, mono_world hwab (mono_steps (Nat.le_of_lt hry_lt) h1)⟩,
+                                 ⟨t2, mono_world hwab (mono_steps (Nat.le_of_lt hry_lt) h2)⟩⟩
+                      obtain ⟨Wc, hwc, hhc⟩ :=
+                        ih ry.state.steps (hsn ▸ hry_lt) rfl hall_ps hhb hrec
+                      exact ⟨Wc, hwab.trans hwc, hhc⟩
+      cases hsd : Run.sameData cfg depth' [(vals[1]'(by omega), vals[4]'(by omega))] s₁ with
+      | none => simp [hsd] at hev
+      | some rsd =>
+        rcases rsd with ⟨⟨ok, s₂⟩, hle₂⟩
+        simp only [hsd] at hev
+        cases ok with
+        | false =>
+          simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at hev
+          subst hev
+          obtain ⟨W₂, hw₂, hh₂⟩ := sd_heapOk s₁.steps rfl
+            (fun p hp => by
+              rcases List.mem_singleton.mp hp with rfl
+              exact ⟨⟨tX, hX_rep⟩, ⟨tY, hY_rep⟩⟩)
+            hh₁ hsd
+          exact ⟨W₂, hw₁.trans hw₂, hh₂, of_stuck htGoal⟩
+        | true =>
+          simp only [ite_true] at hev
+          obtain ⟨W₂, hw₂, hh₂, fSD, hfSD⟩ :=
+            sameData_sound_fuel hstd (termA := [tX]) (termB := [tY]) rfl rfl
+              (fun i hi => by
+                have h0 : i = 0 := by simp at hi; omega
+                subst h0; exact ⟨hX_rep, hY_rep⟩)
               hh₁ hsd
-            exact ⟨W₂, hw₁.trans hw₂, hh₂, of_stuck htGoal⟩
-          | true =>
-            simp only [ite_true] at hev
-            obtain ⟨W₂, hw₂, hh₂, fSD, hfSD⟩ :=
-              sameData_sound_fuel hstd (termA := [tX]) (termB := [tY]) rfl rfl
-                (fun i hi => by
-                  have h0 : i = 0 := by simp at hi; omega
-                  subst h0; exact ⟨hX_rep, hY_rep⟩)
-                hh₁ hsd
-            have hRefl₂ := mono_world hw₂ (mono_steps hle₂ hRefl_rep)
-            have hEx₂ := (hExtra_rep.mono_steps hle₂).mono_world hw₂
-            cases hfa : (if (vals.extract 6 vals.size).isEmpty then
-                Run.force cfg (depth' + 1) (vals[3]'(by omega)) s₂
-              else Run.apply cfg (depth' + 1) (vals[3]'(by omega))
-                (vals.extract 6 vals.size) s₂) with
-            | none =>
-              by_cases hemp : (vals.extract 6 vals.size).isEmpty = true <;> simp [hemp] at hfa hev <;> simp [hfa] at hev
-            | some r₃ =>
-              have hr_eq : some (r₃.widen (Nat.le_trans hle₂ hle₁)) = some r := by
-                by_cases hemp : (vals.extract 6 vals.size).isEmpty = true <;> simp [hemp] at hfa hev <;> simpa [hfa] using hev
-              simp only [Option.some.injEq] at hr_eq
-              subst hr_eq
-              obtain ⟨W₃, hw₃, hh₃, hv₃⟩ := forceOrApply_sound hRefl₂ hEx₂ hh₂ hfa
-              have hr_eqRec : ReducesTo cfg.env cfg.maxBytes
-                  (Spec.Term.appList (.const ``Eq.rec 2) allTerms)
-                  (Spec.Term.appList tRefl extraTerms) := by
-                refine ⟨htGoal, Spec.Term.Closed.appList hRefl_rep.closed hEx₂.closed_terms,
-                  fun fuel outExtra svOut hevOut => ?_⟩
-                let F := max fuel fSD
-                refine ⟨(F + 1) + allTerms.length, ?_⟩
-                rw [eval_appList]
-                have hfSD' := sameData_mono_fuel (f₂ := F) (c₂ := F)
-                  (Nat.le_max_right fuel fSD) (Nat.le_max_right fuel fSD) hfSD
-                have hevOut' := eval_of_eval_appList (F := F) hevOut (Nat.le_max_left fuel fSD)
-                have hall_app : allTerms ++ outExtra =
-                    tTy :: tX :: tM :: tRefl :: tY :: tPf :: (extraTerms ++ outExtra) := by
-                  simp [allTerms]
-                rw [hall_app]
-                simp [Spec.eval, Spec.step, Spec.constant, Spec.primitive?, hHasEq,
-                  Spec.eqRec, hfSD', guard, pure, bind, Option.bind, hevOut']
-              exact ⟨W₃, (hw₁.trans hw₂).trans hw₃, hh₃, of_reducesTo hr_eqRec hv₃⟩
+          have hRefl₂ := mono_world hw₂ (mono_steps hle₂ hRefl_rep)
+          have hEx₂ := (hExtra_rep.mono_steps hle₂).mono_world hw₂
+          cases hfa : (if (vals.extract 6 vals.size).isEmpty then
+              Run.force cfg (depth' + 1) (vals[3]'(by omega)) s₂
+            else Run.apply cfg (depth' + 1) (vals[3]'(by omega))
+              (vals.extract 6 vals.size) s₂) with
+          | none =>
+            by_cases hemp : (vals.extract 6 vals.size).isEmpty = true <;> simp [hemp] at hfa hev <;> simp [hfa] at hev
+          | some r₃ =>
+            have hr_eq : some (r₃.widen (Nat.le_trans hle₂ hle₁)) = some r := by
+              by_cases hemp : (vals.extract 6 vals.size).isEmpty = true <;> simp [hemp] at hfa hev <;> simpa [hfa] using hev
+            simp only [Option.some.injEq] at hr_eq
+            subst hr_eq
+            obtain ⟨W₃, hw₃, hh₃, hv₃⟩ := forceOrApply_sound hRefl₂ hEx₂ hh₂ hfa
+            have hr_eqRec : ReducesTo cfg.env cfg.maxBytes
+                (Spec.Term.appList (.const ``Eq.rec 2) allTerms)
+                (Spec.Term.appList tRefl extraTerms) := by
+              refine ⟨htGoal, Spec.Term.Closed.appList hRefl_rep.closed hEx₂.closed_terms,
+                fun fuel outExtra svOut hevOut => ?_⟩
+              let F := max fuel fSD
+              refine ⟨(F + 1) + allTerms.length, ?_⟩
+              rw [eval_appList]
+              have hfSD' := sameData_mono_fuel (f₂ := F) (c₂ := F)
+                (Nat.le_max_right fuel fSD) (Nat.le_max_right fuel fSD) hfSD
+              have hevOut' := eval_of_eval_appList (F := F) hevOut (Nat.le_max_left fuel fSD)
+              have hall_app : allTerms ++ outExtra =
+                  tTy :: tX :: tM :: tRefl :: tY :: tPf :: (extraTerms ++ outExtra) := by
+                simp [allTerms]
+              rw [hall_app]
+              simp [Spec.eval, Spec.step, Spec.constant, Spec.primitive?, hHasEq,
+                Spec.eqRec, hfSD', guard, pure, bind, Option.bind, hevOut']
+            exact ⟨W₃, (hw₁.trans hw₂).trans hw₃, hh₃, of_reducesTo hr_eqRec hv₃⟩
 
 /-! ## Top-level `Run.execute` soundness -/
 

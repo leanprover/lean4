@@ -122,13 +122,13 @@ run_meta do
   let rPap := Run.execute (.kernel env) c0 progPap
   assertEq "partial application" rPap.answer .true
 
-  -- 4. Memoized thunk in `State.heap` & lazy `PProd.mk` fields (`lazyMask = 3`).
+  -- 4. Memoized thunk in `State.heap` & lazy `Code.pprod` fields.
   -- Field 0 of `PProd.mk` computes `7 + 8` (consumes ticks via closure call); field 1 is `.stuck`.
   -- Reading `.1` twice forces field 0 once, memoizes it, and never forces field 1!
   let compute15 : Code :=
     .app (.closure 1 (.prim (.nat .add) #[.var 0, .val (.nat 8)])) #[.val (.nat 7)]
   let lazyPair : Code :=
-    .ctor ``PProd.mk 0 3 #[compute15, .app (.closure 1 (.stuck `boom)) #[.val (.nat 0)]]
+    .pprod compute15 (.app (.closure 1 (.stuck `boom)) #[.val (.nat 0)])
   let useTwice : Code :=
     .letE lazyPair
       (.prim (.nat .beq) #[
@@ -141,11 +141,11 @@ run_meta do
 
   -- 5. Dead `.stuck` inside strict tuple `(true, stuck).1` propagates without failing.
   let deadTuple : Code :=
-    .proj ``Prod 0 (.ctor ``Prod.mk 0 0 #[.val trueVal, .stuck `deadProof])
+    .proj ``Prod 0 (.ctor ``Prod.mk 0 #[.val trueVal, .stuck `deadProof])
   assertEq "dead stuck field ignored" (Run.execute (.kernel env) c0 deadTuple).answer .true
   -- Demanding `.stuck` directly yields `.undef` with the recorded reason.
   let liveStuck : Code :=
-    .proj ``Prod 1 (.ctor ``Prod.mk 0 0 #[.val trueVal, .stuck `demandedProof])
+    .proj ``Prod 1 (.ctor ``Prod.mk 0 #[.val trueVal, .stuck `demandedProof])
   let rStuck := Run.execute (.kernel env) c0 liveStuck
   assertEq "demanded stuck -> undef" rStuck.answer .undef
   assertEq "demanded stuck reason" rStuck.reason `demandedProof
@@ -153,9 +153,9 @@ run_meta do
   -- 6. Scalar & Array/Vector packing, unpacking, and `Eq.rec` (`Compare`).
   -- Build `UInt8` via `Fin.mk` -> `BitVec.ofFin` -> `UInt8.ofBitVec`, project back, and compare via `Eq.rec`.
   let mkU8 (n : Nat) : Code :=
-    .ctor ``UInt8.ofBitVec 0 0 #[
-      .ctor ``BitVec.ofFin 0 0 #[
-        .ctor ``Fin.mk 0 0 #[.val (.nat n), .erased]]]
+    .ctor ``UInt8.ofBitVec 0 #[
+      .ctor ``BitVec.ofFin 0 #[
+        .ctor ``Fin.mk 0 #[.val (.nat n), .erased]]]
   -- Unpack `UInt8` via `.cases` and `.proj` down to `Nat`.
   let projU8 : Code :=
     .prim (.nat .beq) #[
@@ -165,42 +165,42 @@ run_meta do
 
   -- `Eq.rec` comparing two `Fin.mk 42 .erased` values succeeds (trailing proof field skipped).
   let eqRecFinOk : Code :=
-    .prim (.eqRec false) #[
+    .prim .eqRec #[
       .erased,
-      .ctor ``Fin.mk 0 0 #[.val (.nat 42), .erased],
+      .ctor ``Fin.mk 0 #[.val (.nat 42), .erased],
       .erased,
       .val trueVal,
-      .ctor ``Fin.mk 0 0 #[.val (.nat 42), .erased],
+      .ctor ``Fin.mk 0 #[.val (.nat 42), .erased],
       .erased]
   assertEq "Eq.rec on Fin skips proof field" (Run.execute (.kernel env) c0 eqRecFinOk).answer .true
 
   -- `Eq.rec` comparing distinct `Fin.mk 42` vs `Fin.mk 43` returns `.undef` (never a bogus Bool).
   let eqRecFinBad : Code :=
-    .prim (.eqRec false) #[
+    .prim .eqRec #[
       .erased,
-      .ctor ``Fin.mk 0 0 #[.val (.nat 42), .erased],
+      .ctor ``Fin.mk 0 #[.val (.nat 42), .erased],
       .erased,
       .val trueVal,
-      .ctor ``Fin.mk 0 0 #[.val (.nat 43), .erased],
+      .ctor ``Fin.mk 0 #[.val (.nat 43), .erased],
       .erased]
   assertEq "Eq.rec mismatch -> undef" (Run.execute (.kernel env) c0 eqRecFinBad).answer .undef
 
   -- `Eq.rec` on `Prod Bool Prop` with `.erased` in polymorphic data field returns `.undef` safely.
   let eqRecErasedData : Code :=
-    .prim (.eqRec false) #[
+    .prim .eqRec #[
       .erased,
-      .ctor ``Prod.mk 0 0 #[.val trueVal, .erased],
+      .ctor ``Prod.mk 0 #[.val trueVal, .erased],
       .erased,
       .val trueVal,
-      .ctor ``Prod.mk 0 0 #[.val trueVal, .erased],
+      .ctor ``Prod.mk 0 #[.val trueVal, .erased],
       .erased]
   assertEq "Eq.rec erased data field -> undef" (Run.execute (.kernel env) c0 eqRecErasedData).answer .undef
 
   -- `Code.array` + `Array.casesOn` unpack to `List` + `Vector.mk` zero-copy pack.
   let vecCode : Code :=
-    .ctor ``Vector.mk 0 0 #[.array false #[.val (.nat 10), .val (.nat 20)], .erased]
+    .ctor ``Vector.mk 0 #[.array false #[.val (.nat 10), .val (.nat 20)], .erased]
   let vecEq : Code :=
-    .prim (.eqRec false) #[.erased, vecCode, .erased, .val trueVal, vecCode, .erased]
+    .prim .eqRec #[.erased, vecCode, .erased, .val trueVal, vecCode, .erased]
   assertEq "Code.array + Vector.mk + Eq.rec" (Run.execute (.kernel env) c0 vecEq).answer .true
 
   -- 7. Tail-call depth decoupling: 5,000 tail-recursive iterations succeed with `maxDepth := 32`.
@@ -225,10 +225,10 @@ run_meta do
             (``Nat.zero, 0, .prim (.nat .beq) #[.var 3, .val (.nat 5050)]),
             (``Nat.succ, 1, -- var 4 = n'
               .app (.var 1) #[
-                .ctor ``Prod.mk 0 0 #[.var 4, .prim (.nat .add) #[.var 3, .var 2]],
+                .ctor ``Prod.mk 0 #[.var 4, .prim (.nat .add) #[.var 3, .var 2]],
                 .erased])])))
   let fixCall : Code :=
-    .prim .natFix #[measureFn, stepFn, .ctor ``Prod.mk 0 0 #[.val (.nat 100), .val (.nat 0)]]
+    .prim .natFix #[measureFn, stepFn, .ctor ``Prod.mk 0 #[.val (.nat 100), .val (.nat 0)]]
   let rFix := Run.execute (.kernel env) c0 fixCall (fuel := 5000) (maxDepth := 32)
   assertEq "WellFounded.Nat.fix 100 steps in maxDepth=32" rFix.answer .true
   let _ := falseVal

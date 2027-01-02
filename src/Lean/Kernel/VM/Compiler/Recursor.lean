@@ -354,9 +354,6 @@ def compileRecExprStep {env : Decls} {maxBytes : Nat} {c₀ : Cache} {pending : 
     | some .erased =>
       ⟨.erased, fun _ _ _ _ _ _ hrel =>
         ValRep.codeValid_erased (fun _ => readTerms_closed (.bvar i) hrel)⟩
-    | some (.stuck r) =>
-      ⟨.stuck r, fun _ _ _ _ _ _ hrel =>
-        ValRep.codeValid_stuck r (fun _ => readTerms_closed (.bvar i) hrel)⟩
     | some (.inline e' savedLex) =>
       let re := prev.compileExpr numSlots savedLex e'
       ⟨re.code, fun c hext hp termEnv bterms hlen hrel => by
@@ -525,36 +522,67 @@ def compileRecSpineStep {env : Decls} {maxBytes : Nat} {c₀ : Cache} {pending :
                     let fieldArgs := args.drop ci.numParams
                     let modes := List.replicate fieldArgs.length .normal
                     let rFields := compileRecArgsAt prev numSlots fieldArgs modes
-                    let lazyMask := if fnName == ``PProd.mk then 3 else 0
-                    ⟨.ctor fnName ci.cidx lazyMask rFields.codes,
-                      fun c hext hp termEnv _ argTerms hlen _ hargs => by
-                        have hnz1 := (Bool.and_eq_true_iff.mp hNz).1
-                        have hnz2 := (Bool.and_eq_true_iff.mp hNz).2
-                        have hNotZero : fnName ≠ ``Nat.zero := by simpa using hnz1
-                        have hNotSucc : fnName ≠ ``Nat.succ := by simpa using hnz2
-                        have hTotLen : argTerms.length = ci.numParams + ci.numFields :=
-                          hargs.length_eq.symm.trans (beq_iff_eq.mp hAr)
-                        let paramTerms := argTerms.take ci.numParams
-                        let fieldTerms := argTerms.drop ci.numParams
-                        have hsplit : argTerms = paramTerms ++ fieldTerms :=
-                          (list_take_append_drop ci.numParams argTerms).symm
-                        have hPLen : paramTerms.length = ci.numParams := by
-                          simp [paramTerms, list_length_take]; omega
-                        have hFLen : fieldTerms.length = ci.numFields := by
-                          simp [fieldTerms, list_length_drop]; omega
-                        have hCLen : fieldTerms.length = rFields.codes.size := by
-                          have hdl := (hargs.drop ci.numParams).length_eq
-                          have hfsz := rFields.sz_eq
-                          dsimp [fieldTerms, fieldArgs] at hfsz ⊢
-                          omega
-                        change CodeValid env maxBytes c (.ctor fnName ci.cidx lazyMask rFields.codes)
-                          termEnv (Spec.Term.appList (.const fnName ulen) argTerms)
-                        rw [hsplit]
-                        exact ValRep.codeValid_ctor (hInfo ▸ hFind)
-                          (not_primitive? (by simpa using hPrim)) hNotZero hNotSucc
-                          (beq_iff_eq.mp hLvl) hPLen hFLen hCLen
-                          (fun _ => (hargs.take ci.numParams).closed)
-                          (rFields.ok c hext hp termEnv fieldTerms hlen (hargs.drop ci.numParams))⟩
+                    if hPP : fnName == ``PProd.mk && rFields.codes.size == 2 then
+                      have hpp1 := beq_iff_eq.mp (Bool.and_eq_true_iff.mp hPP).1
+                      have hpp2 := beq_iff_eq.mp (Bool.and_eq_true_iff.mp hPP).2
+                      ⟨.pprod (rFields.codes[0]'(by omega)) (rFields.codes[1]'(by omega)),
+                        fun c hext hp termEnv _ argTerms hlen _ hargs => by
+                          have hTotLen : argTerms.length = ci.numParams + ci.numFields :=
+                            hargs.length_eq.symm.trans (beq_iff_eq.mp hAr)
+                          let paramTerms := argTerms.take ci.numParams
+                          let fieldTerms := argTerms.drop ci.numParams
+                          have hsplit : argTerms = paramTerms ++ fieldTerms :=
+                            (list_take_append_drop ci.numParams argTerms).symm
+                          have hPLen : paramTerms.length = ci.numParams := by
+                            simp [paramTerms, list_length_take]; omega
+                          have hFLen : fieldTerms.length = ci.numFields := by
+                            simp [fieldTerms, list_length_drop]; omega
+                          have hTwo : fieldTerms.length = 2 := by
+                            have hdl := (hargs.drop ci.numParams).length_eq
+                            have hfsz := rFields.sz_eq
+                            dsimp [fieldTerms, fieldArgs] at hfsz ⊢
+                            omega
+                          change CodeValid env maxBytes c
+                            (.pprod (rFields.codes[0]'(by omega)) (rFields.codes[1]'(by omega)))
+                            termEnv (Spec.Term.appList (.const fnName ulen) argTerms)
+                          rw [hsplit]
+                          subst hpp1
+                          exact ValRep.codeValid_pprod (hInfo ▸ hFind)
+                            (not_primitive? (by simpa using hPrim)) (beq_iff_eq.mp hLvl)
+                            hPLen hFLen hTwo
+                            (fun _ => (hargs.take ci.numParams).closed)
+                            (rFields.ok c hext hp termEnv fieldTerms hlen (hargs.drop ci.numParams) 0 (by omega))
+                            (rFields.ok c hext hp termEnv fieldTerms hlen (hargs.drop ci.numParams) 1 (by omega))⟩
+                    else
+                      ⟨.ctor fnName ci.cidx rFields.codes,
+                        fun c hext hp termEnv _ argTerms hlen _ hargs => by
+                          have hnz1 := (Bool.and_eq_true_iff.mp hNz).1
+                          have hnz2 := (Bool.and_eq_true_iff.mp hNz).2
+                          have hNotZero : fnName ≠ ``Nat.zero := by simpa using hnz1
+                          have hNotSucc : fnName ≠ ``Nat.succ := by simpa using hnz2
+                          have hTotLen : argTerms.length = ci.numParams + ci.numFields :=
+                            hargs.length_eq.symm.trans (beq_iff_eq.mp hAr)
+                          let paramTerms := argTerms.take ci.numParams
+                          let fieldTerms := argTerms.drop ci.numParams
+                          have hsplit : argTerms = paramTerms ++ fieldTerms :=
+                            (list_take_append_drop ci.numParams argTerms).symm
+                          have hPLen : paramTerms.length = ci.numParams := by
+                            simp [paramTerms, list_length_take]; omega
+                          have hFLen : fieldTerms.length = ci.numFields := by
+                            simp [fieldTerms, list_length_drop]; omega
+                          have hCLen : fieldTerms.length = rFields.codes.size := by
+                            have hdl := (hargs.drop ci.numParams).length_eq
+                            have hfsz := rFields.sz_eq
+                            dsimp [fieldTerms, fieldArgs] at hfsz ⊢
+                            omega
+                          change CodeValid env maxBytes c (.ctor fnName ci.cidx rFields.codes)
+                            termEnv (Spec.Term.appList (.const fnName ulen) argTerms)
+                          rw [hsplit]
+                          exact ValRep.codeValid_ctor (hInfo ▸ hFind)
+                            (not_primitive? (by simpa using hPrim)) hNotZero hNotSucc
+                            (beq_iff_eq.mp hLvl) hPLen hFLen hCLen
+                            (fun _ => (hargs.take ci.numParams).closed)
+                            (rFields.ok c hext hp termEnv fieldTerms hlen (hargs.drop ci.numParams))⟩
                   else
                     ⟨.stuck fnName, fun _ _ _ _ _ _ _ hfn hargs =>
                       ValRep.codeValid_stuck fnName fun _ =>

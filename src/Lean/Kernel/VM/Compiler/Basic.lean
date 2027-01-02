@@ -110,7 +110,6 @@ theorem list_getElem_drop {α : Type u} (n : Nat) (xs : List α) (i : Nat)
 inductive BindKind where
   | slot (idx : Nat)
   | erased
-  | stuck (reason : Name)
   | inline (e : Expr) (lex : List BindKind)
 
 def termAt : List Spec.Term → Nat → Spec.Term
@@ -137,8 +136,6 @@ inductive BindRel (termEnv : List Spec.Term) : BindKind → Spec.Term → Prop w
       BindRel termEnv (.slot idx) t
   | erased {t : Spec.Term} :
       BindRel termEnv .erased t
-  | stuck {r : Name} {t : Spec.Term} :
-      BindRel termEnv (.stuck r) t
   | inline {e : Expr} {savedLex : List BindKind} {savedTerms : List Spec.Term} {t : Spec.Term}
       (hsaved : LexRel termEnv savedLex savedTerms) (heq : t = readTerms e savedTerms) :
       BindRel termEnv (.inline e savedLex) t
@@ -193,7 +190,6 @@ theorem BindRel.mono_env {termEnv : List Spec.Term} (extra : List Spec.Term)
       List.getElem_append_left hlt
     BindRel.slot hlt' (heq.trans happ.symm)
   | .erased => BindRel.erased
-  | .stuck => BindRel.stuck
   | .inline hsaved heq => BindRel.inline (LexRel.mono_env extra hsaved) heq
 
 theorem LexRel.mono_env {termEnv : List Spec.Term} (extra : List Spec.Term)

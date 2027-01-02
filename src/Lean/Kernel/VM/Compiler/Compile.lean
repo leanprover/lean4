@@ -703,7 +703,7 @@ def compileExprStep {env : Decls} {maxBytes : Nat}
       mkErasedExpr cs numSlots lex (.forallE nm dom body bi)
     else
       let rDom := prev.compileExpr inlineBudget cs numSlots lex dom
-      let rCod := prev.compileExpr inlineBudget rDom.cs numSlots (.stuck `arrowDom :: lex) body
+      let rCod := prev.compileExpr inlineBudget rDom.cs numSlots (.erased :: lex) body
       { cs := rCod.cs
         ext := fun hR => (rDom.ext hR).trans (rCod.ext hR)
         code := .type none #[rDom.code, rCod.code]
@@ -714,8 +714,8 @@ def compileExprStep {env : Decls} {maxBytes : Nat}
               (Spec.read body 1 (termAt bterms)))
           rw [hDepF]
           have hDom := ValRep.codeValid_mono_cache (rCod.ext hR) (rDom.ok hR termEnv bterms hlen hrel)
-          have hrel' : LexRel termEnv (.stuck `arrowDom :: lex) (.stuck :: bterms) :=
-            LexRel.cons trivial BindRel.stuck hrel
+          have hrel' : LexRel termEnv (.erased :: lex) (.stuck :: bterms) :=
+            LexRel.cons trivial BindRel.erased hrel
           have hCod := rCod.ok hR termEnv (.stuck :: bterms) hlen hrel'
           rw [← subst_readTerms body hrel .stuck] at hCod
           exact ValRep.codeValid_type_arrow (fun _ => read_depth1_closed body hrel) hDom hCod }
@@ -741,7 +741,6 @@ def compileExprStep {env : Decls} {maxBytes : Nat}
             rw [readTerms_bvar, heq]
             exact ValRep.codeValid_var idx hlt }
     | some .erased => mkErasedExpr cs numSlots lex (.bvar i)
-    | some (.stuck r) => mkStuckExpr cs r numSlots lex (.bvar i)
     | some (.inline e' savedLex) =>
       let r := prev.compileExpr inlineBudget cs numSlots savedLex e'
       { cs := r.cs
@@ -1122,34 +1121,51 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
                 exact ValRep.codeValid_quotRecCheck hHasEq hPfOk
                   (hargs.length_eq.symm.trans ra.sz_eq.symm)
                   (ra.ok hR termEnv ([t0, t1, t2, t3, t4, t5] ++ extraTerms) hlen hargs) }
-        else
-          let skipCheck := argIsAppOfArity pfArg ``Eq.refl 2 || argIsProp env tyArg
-          let modes :=
-            (if skipCheck then [.erased, .erased, .erased, .normal, .erased, .erased]
-             else [.erased, .normal, .erased, .normal, .normal, .erased]) ++ extraModes
-          let ra := compileArgListAt prev inlineBudget cs numSlots args modes
-          { cs := ra.cs
-            ext := ra.ext
-            code := .prim (.eqRec skipCheck) ra.codes
+        else if hSkip : argIsAppOfArity pfArg ``Eq.refl 2 || argIsProp env tyArg then
+          let minArg := args[3]'(by omega)
+          let extraArgs := args.drop 6
+          let rMin := prev.compileSpine inlineBudget forceInlineBeta cs numSlots minArg.1 minArg.2 extraArgs
+          { cs := rMin.cs
+            ext := rMin.ext
+            code := rMin.code
             ok := fun hR termEnv _ argTerms hlen _ hargs => by
               have hLenAT : 6 ≤ argTerms.length := by have := hargs.length_eq; omega
               match argTerms, hLenAT with
               | t0 :: t1 :: t2 :: t3 :: t4 :: t5 :: extraTerms, _ =>
-                have hTyRel : ArgRel termEnv tyArg t0 :=
-                  hargs.getElem_rel 0 (by omega) (by simp)
-                have hPfRel : ArgRel termEnv pfArg t5 :=
-                  hargs.getElem_rel 5 (by omega) (by simp)
-                have hSkipOk : skipCheck = true →
-                    (t5.isAppOfArity ``Eq.refl 2 || t0.isProp env 0) = true := by
-                  intro hsk
-                  rcases Bool.or_eq_true_iff.mp hsk with h1 | h2
+                have hTyRel : ArgRel termEnv tyArg t0 := hargs.getElem_rel 0 (by omega) (by simp)
+                have hMinRel : ArgRel termEnv minArg t3 := hargs.getElem_rel 3 (by omega) (by simp)
+                have hPfRel : ArgRel termEnv pfArg t5 := hargs.getElem_rel 5 (by omega) (by simp)
+                have hSkipSpec : (t5.isAppOfArity ``Eq.refl 2 || t0.isProp env 0) = true := by
+                  rcases Bool.or_eq_true_iff.mp hSkip with h1 | h2
                   · simp [argIsAppOfArity_sound hPfRel h1]
                   · simp [argIsProp_sound hTyRel h2]
-                change CodeValid env maxBytes ra.cs.cache (.prim (.eqRec skipCheck) ra.codes)
+                have hRed := ValRep.reducesTo_eqRec_skip (maxBytes := maxBytes)
+                  hHasEq hSkipSpec hargs.closed
+                change CodeValid env maxBytes rMin.cs.cache rMin.code termEnv
+                  (Spec.Term.appList (.const fnName ulen)
+                    ([t0, t1, t2, t3, t4, t5] ++ extraTerms))
+                rw [hfnEq, huEq]
+                refine ValRep.codeValid_of_reducesTo (fun _ => hRed) ?_
+                obtain ⟨mTerms, hmRel, hmeq⟩ := hMinRel
+                rw [hmeq]
+                have hExtraRel : ArgsRel termEnv extraArgs extraTerms := by
+                  simpa [extraArgs] using hargs.drop 6
+                exact rMin.ok hR termEnv mTerms extraTerms hlen hmRel hExtraRel }
+        else
+          let modes := [.erased, .normal, .erased, .normal, .normal, .erased] ++ extraModes
+          let ra := compileArgListAt prev inlineBudget cs numSlots args modes
+          { cs := ra.cs
+            ext := ra.ext
+            code := .prim .eqRec ra.codes
+            ok := fun hR termEnv _ argTerms hlen _ hargs => by
+              have hLenAT : 6 ≤ argTerms.length := by have := hargs.length_eq; omega
+              match argTerms, hLenAT with
+              | t0 :: t1 :: t2 :: t3 :: t4 :: t5 :: extraTerms, _ =>
+                change CodeValid env maxBytes ra.cs.cache (.prim .eqRec ra.codes)
                   termEnv (Spec.Term.appList (.const fnName ulen)
                     ([t0, t1, t2, t3, t4, t5] ++ extraTerms))
                 rw [hfnEq, huEq]
-                exact ValRep.codeValid_eqRec hHasEq hSkipOk
+                exact ValRep.codeValid_eqRec hHasEq
                   (hargs.length_eq.symm.trans ra.sz_eq.symm)
                   (ra.ok hR termEnv ([t0, t1, t2, t3, t4, t5] ++ extraTerms) hlen hargs) }
     -- 5. Non-primitive environment declarations
@@ -1170,7 +1186,7 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
                 have hnz2 := (Bool.and_eq_true_iff.mp hNz).2
                 { cs
                   ext := fun _ => CacheExt.refl cs.cache
-                  code := .ctor ci.name 0 0 (Array.replicate ci.numFields (.stuck `thmField))
+                  code := .ctor ci.name 0 (Array.replicate ci.numFields (.stuck `thmField))
                   ok := fun _ termEnv _ argTerms _ _ hargs => by
                     have hPC' : Spec.proofConstructor? env ti.type argTerms.length = some ci := by
                       rwa [← hargs.length_eq]
@@ -1214,34 +1230,65 @@ def compileSpineStep {env : Decls} {maxBytes : Nat}
               let fieldArgs := args.drop ci.numParams
               let modes := ctorFieldModes env fnName ci
               let ra := compileArgListAt prev inlineBudget cs numSlots fieldArgs modes
-              let lazyMask := if fnName == ``PProd.mk then 3 else 0
-              { cs := ra.cs
-                ext := ra.ext
-                code := .ctor fnName ci.cidx lazyMask ra.codes
-                ok := fun hR termEnv _ argTerms hlen _ hargs => by
-                  have hTotLen : argTerms.length = ci.numParams + ci.numFields :=
-                    hargs.length_eq.symm.trans hArEq
-                  let paramTerms := argTerms.take ci.numParams
-                  let fieldTerms := argTerms.drop ci.numParams
-                  have hsplit : argTerms = paramTerms ++ fieldTerms :=
-                    (list_take_append_drop ci.numParams argTerms).symm
-                  have hPLen : paramTerms.length = ci.numParams := by
-                    simp [paramTerms, list_length_take]; omega
-                  have hFLen : fieldTerms.length = ci.numFields := by
-                    simp [fieldTerms, list_length_drop]; omega
-                  have hCLen : fieldTerms.length = ra.codes.size := by
-                    have hdl := (hargs.drop ci.numParams).length_eq
-                    have hrsz := ra.sz_eq
-                    dsimp [fieldTerms, fieldArgs] at hrsz ⊢
-                    omega
-                  change CodeValid env maxBytes ra.cs.cache
-                    (.ctor fnName ci.cidx lazyMask ra.codes)
-                    termEnv (Spec.Term.appList (.const fnName ulen) argTerms)
-                  rw [hsplit]
-                  exact ValRep.codeValid_ctor (hInfo ▸ hFind) hNotPrim
-                    (by simpa using hnz1) (by simpa using hnz2) hLvl
-                    hPLen hFLen hCLen (fun _ => (hargs.take ci.numParams).closed)
-                    (ra.ok hR termEnv fieldTerms hlen (hargs.drop ci.numParams)) }
+              if hPP : fnName == ``PProd.mk && ra.codes.size == 2 then
+                have hpp1 := beq_iff_eq.mp (Bool.and_eq_true_iff.mp hPP).1
+                have hpp2 := beq_iff_eq.mp (Bool.and_eq_true_iff.mp hPP).2
+                { cs := ra.cs
+                  ext := ra.ext
+                  code := .pprod (ra.codes[0]'(by omega)) (ra.codes[1]'(by omega))
+                  ok := fun hR termEnv _ argTerms hlen _ hargs => by
+                    have hTotLen : argTerms.length = ci.numParams + ci.numFields :=
+                      hargs.length_eq.symm.trans hArEq
+                    let paramTerms := argTerms.take ci.numParams
+                    let fieldTerms := argTerms.drop ci.numParams
+                    have hsplit : argTerms = paramTerms ++ fieldTerms :=
+                      (list_take_append_drop ci.numParams argTerms).symm
+                    have hPLen : paramTerms.length = ci.numParams := by
+                      simp [paramTerms, list_length_take]; omega
+                    have hFLen : fieldTerms.length = ci.numFields := by
+                      simp [fieldTerms, list_length_drop]; omega
+                    have hTwo : fieldTerms.length = 2 := by
+                      have hdl := (hargs.drop ci.numParams).length_eq
+                      have hrsz := ra.sz_eq
+                      dsimp [fieldTerms, fieldArgs] at hrsz ⊢
+                      omega
+                    change CodeValid env maxBytes ra.cs.cache
+                      (.pprod (ra.codes[0]'(by omega)) (ra.codes[1]'(by omega)))
+                      termEnv (Spec.Term.appList (.const fnName ulen) argTerms)
+                    rw [hsplit]
+                    subst hpp1
+                    exact ValRep.codeValid_pprod (hInfo ▸ hFind) hNotPrim hLvl
+                      hPLen hFLen hTwo (fun _ => (hargs.take ci.numParams).closed)
+                      (ra.ok hR termEnv fieldTerms hlen (hargs.drop ci.numParams) 0 (by omega))
+                      (ra.ok hR termEnv fieldTerms hlen (hargs.drop ci.numParams) 1 (by omega)) }
+              else
+                { cs := ra.cs
+                  ext := ra.ext
+                  code := .ctor fnName ci.cidx ra.codes
+                  ok := fun hR termEnv _ argTerms hlen _ hargs => by
+                    have hTotLen : argTerms.length = ci.numParams + ci.numFields :=
+                      hargs.length_eq.symm.trans hArEq
+                    let paramTerms := argTerms.take ci.numParams
+                    let fieldTerms := argTerms.drop ci.numParams
+                    have hsplit : argTerms = paramTerms ++ fieldTerms :=
+                      (list_take_append_drop ci.numParams argTerms).symm
+                    have hPLen : paramTerms.length = ci.numParams := by
+                      simp [paramTerms, list_length_take]; omega
+                    have hFLen : fieldTerms.length = ci.numFields := by
+                      simp [fieldTerms, list_length_drop]; omega
+                    have hCLen : fieldTerms.length = ra.codes.size := by
+                      have hdl := (hargs.drop ci.numParams).length_eq
+                      have hrsz := ra.sz_eq
+                      dsimp [fieldTerms, fieldArgs] at hrsz ⊢
+                      omega
+                    change CodeValid env maxBytes ra.cs.cache
+                      (.ctor fnName ci.cidx ra.codes)
+                      termEnv (Spec.Term.appList (.const fnName ulen) argTerms)
+                    rw [hsplit]
+                    exact ValRep.codeValid_ctor (hInfo ▸ hFind) hNotPrim
+                      (by simpa using hnz1) (by simpa using hnz2) hLvl
+                      hPLen hFLen hCLen (fun _ => (hargs.take ci.numParams).closed)
+                      (ra.ok hR termEnv fieldTerms hlen (hargs.drop ci.numParams)) }
             else
               mkStuckSpine cs fnName numSlots cExpr fnLex args
           | .quotInfo qi =>

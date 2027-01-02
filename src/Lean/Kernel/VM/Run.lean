@@ -359,35 +359,6 @@ def evalArgs (cfg : Config) (depth : Nat) (forceEach : Bool)
 termination_by (s.steps, 3, Code.arraySize cs, cs.size - i)
 decreasing_by vm_decreasing
 
-def evalCtorFields (cfg : Config) (depth : Nat) (lazyMask : Nat)
-    (cs : Array Code) (i : Nat) (acc : Array Value) (env : Array Value) (s : State) :
-    Option { p : Array Value × State // p.2.steps ≤ s.steps } :=
-  if h : i < cs.size then
-    if (lazyMask >>> i) &&& 1 == 1 then
-      let addr := s.heap.size
-      let s₁ : State := { s with heap := s.heap.push (.uneval cs[i] env) }
-      have hs₁ : s₁.steps = s.steps := rfl
-      match evalCtorFields cfg depth lazyMask cs (i + 1) (acc.push (.thunk addr)) env s₁ with
-      | some ⟨res, hle⟩ => some ⟨res, hle⟩
-      | none => none
-    else
-      have hcs : cs[i].size < Code.arraySize cs := Code.arraySize_elem_lt h
-      match eval cfg depth cs[i] env s with
-      | none => none
-      | some r₁ =>
-        have _ := r₁.le
-        match force cfg depth r₁.val r₁.state with
-        | none => none
-        | some r₂ =>
-          have hr₂ : r₂.state.steps ≤ s.steps := Nat.le_trans r₂.le r₁.le
-          match evalCtorFields cfg depth lazyMask cs (i + 1) (acc.push r₂.val) env r₂.state with
-          | some ⟨res, hle⟩ => some ⟨res, Nat.le_trans hle hr₂⟩
-          | none => none
-  else
-    some ⟨(acc, s), Nat.le_refl _⟩
-termination_by (s.steps, 3, Code.arraySize cs, cs.size - i)
-decreasing_by vm_decreasing
-
 def findBranch (bs : Array (Name × Nat × Code)) (i : Nat)
     (ctor : Name) (nfields : Nat) (env : Array Value) (fields : Array Value)
     (cfg : Config) (depth : Nat) (s : State) :
@@ -483,16 +454,21 @@ def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s : State)
             match apply cfg depth (.fn decl.arity decl.code #[]) argVals s₁ with
             | some r => some (r.widen hle)
             | none => none
-  | .ctor name tag lazyMask fields =>
+  | .ctor name tag fields =>
     match depth with
     | 0 => none
     | depth' + 1 =>
-      match evalCtorFields cfg depth' lazyMask fields 0 (Array.mkEmpty fields.size) env s with
+      match evalArgs cfg depth' true fields 0 (Array.mkEmpty fields.size) env s with
       | none => none
       | some ⟨(fvals, s₁), hle⟩ =>
         match packCtor cfg.maxBytes name tag fvals with
         | some v => some ⟨v, s₁, hle⟩
         | none => none
+  | .pprod fst snd =>
+    let addr₁ := s.heap.size
+    let addr₂ := addr₁ + 1
+    let heap' := (s.heap.push (.uneval fst env)).push (.uneval snd env)
+    some ⟨.ctor ``PProd.mk 0 #[.thunk addr₁, .thunk addr₂], { s with heap := heap' }, Nat.le_refl _⟩
   | .proj induct idx struct =>
     match depth with
     | 0 => none
@@ -634,7 +610,7 @@ def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s : State)
                 | v => some ⟨.stuck (stuckReasonOf v), ry.state, hry⟩
             else
               some ⟨.stuck `eqRecArity, s₁, hle⟩
-      | .eqRec skipCheck =>
+      | .eqRec =>
         if args.size < 6 then
           some ⟨.stuck `eqRecArity, s, Nat.le_refl _⟩
         else
@@ -646,31 +622,21 @@ def eval (cfg : Config) (depth : Nat) (c : Code) (env : Array Value) (s : State)
               let reflVal := vals[3]'(by omega)
               let yVal := vals[4]'(by omega)
               let extra := vals.extract 6 vals.size
-              if skipCheck then
-                if extra.isEmpty then
-                  match force cfg depth reflVal s₁ with
-                  | some r => some (r.widen hle)
-                  | none => none
-                else
-                  match apply cfg depth reflVal extra s₁ with
-                  | some r => some (r.widen hle)
-                  | none => none
-              else
-                match sameData cfg depth' [(xVal, yVal)] s₁ with
-                | none => none
-                | some ⟨(ok, s₂), hle₂⟩ =>
-                  have hs₂ : s₂.steps ≤ s.steps := Nat.le_trans hle₂ hle
-                  if ok then
-                    if extra.isEmpty then
-                      match force cfg depth reflVal s₂ with
-                      | some r => some (r.widen hs₂)
-                      | none => none
-                    else
-                      match apply cfg depth reflVal extra s₂ with
-                      | some r => some (r.widen hs₂)
-                      | none => none
+              match sameData cfg depth' [(xVal, yVal)] s₁ with
+              | none => none
+              | some ⟨(ok, s₂), hle₂⟩ =>
+                have hs₂ : s₂.steps ≤ s.steps := Nat.le_trans hle₂ hle
+                if ok then
+                  if extra.isEmpty then
+                    match force cfg depth reflVal s₂ with
+                    | some r => some (r.widen hs₂)
+                    | none => none
                   else
-                    some ⟨.stuck `eqRecMismatch, s₂, hs₂⟩
+                    match apply cfg depth reflVal extra s₂ with
+                    | some r => some (r.widen hs₂)
+                    | none => none
+                else
+                  some ⟨.stuck `eqRecMismatch, s₂, hs₂⟩
             else
               some ⟨.stuck `eqRecArity, s₁, hle⟩
       | .natFix =>

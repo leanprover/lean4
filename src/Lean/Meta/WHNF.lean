@@ -841,9 +841,8 @@ where
           deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => return e) go
         else
           cacheNoIota env cname e
-      | .inductInfo _ | .ctorInfo _ => cacheNoIota env cname e
+      | .inductInfo _ | .ctorInfo _ | .opaqueInfo _ | .thmInfo _ => cacheNoIota env cname e
       | .axiomInfo val => recordUnfoldAxiom val.name; return e
-      | _ => return e
 
 private abbrev SmartUnfoldingM := StateRefT (ExprStructMap Expr) (OptionT MetaM)
 
@@ -1347,19 +1346,30 @@ where
   -- Limit the cost of walking open subterms when deciding whether to insert a result.
   return e.approxDepth ≤ 8 && !e.hasLevelMVar && !(← read).trackZetaDelta
 
+@[inline] private def isNonReducibleImportedConst (env : Environment) (n : Name) : Bool :=
+  env.withAsyncConst n
+    (fun
+      | .inductInfo _ | .thmInfo _ | .opaqueInfo _ => true
+      | .ctorInfo _ => n != ``Nat.succ
+      | _ => false)
+    (fun _ => false)
+
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]
 partial def whnfImp (e : Expr) : MetaM Expr := do
-  match e.getAppFn with
+  match e with
+  | .forallE .. | .lam .. | .sort .. | .lit .. => return e
   | .const n _ =>
-    -- Imported inductives and constructors are already in weak head normal form
-    -- except for numeral reduction at `Nat.succ`.
-    match (← getEnv).withAsyncConst n some (fun _ => none) with
-    | some (.inductInfo _) => return e
-    | some (.ctorInfo _) => if n != ``Nat.succ then return e
-    | _ => pure ()
+    if isNonReducibleImportedConst (← getEnv) n then return e
   | .fvar fvarId =>
     unless ← fvarId.isLetVar do return e
+  | .app f _ =>
+    match f.getAppFn with
+    | .const n _ =>
+      if isNonReducibleImportedConst (← getEnv) n then return e
+    | .fvar fvarId =>
+      unless ← fvarId.isLetVar do return e
+    | _ => pure ()
   | _ => pure ()
   withIncRecDepth <| whnfEasyCases e fun e => do
     if (← useWHNFCache e) then
@@ -1387,8 +1397,8 @@ where
           let env ← getEnv
           if (← get).cache.noIota.contains env n then
             match env.find? n with
-            -- Among inductives and constructors, only `Nat.succ` can reduce via `reduceNat?`.
-            | some (.inductInfo _) => return e
+            -- Among inductives, theorems, opaques, and constructors, only `Nat.succ` can reduce via `reduceNat?`.
+            | some (.inductInfo _) | some (.thmInfo _) | some (.opaqueInfo _) => return e
             | some (.ctorInfo _) =>
               if n != ``Nat.succ then return e
               return (← reduceNat? e).getD e

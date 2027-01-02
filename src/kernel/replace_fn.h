@@ -20,8 +20,8 @@ namespace lean {
 /* The cache of `replace_rec_fn` and similar traversals maps a subterm (by address) and an offset
    to its result. The first entries are stored in a flat array, then moved to an open-addressed
    table. Keys are borrowed from the traversed term.
-   `insert_new` requires the key to be absent. For an existing key, `insert` keeps the
-   old value. */
+   `insert_new` requires the key to be absent. For an existing key, `insert` replaces
+   the old value. */
 template<bool own_values>
 class replace_cache_core {
     struct slot {
@@ -86,6 +86,13 @@ class replace_cache_core {
         }
         return nullptr;
     }
+    static void set_val(slot & s, b_lean_obj_arg v) {
+        if constexpr (own_values) {
+            lean_inc(v);
+            lean_dec(s.m_val);
+        }
+        s.m_val = v;
+    }
     LEAN_ALWAYS_INLINE void insert_table(lean_object * k, unsigned offset, b_lean_obj_arg v) {
         if (!m_slots || 2 * (m_size + 1) > m_mask + 1)
             grow();
@@ -127,25 +134,39 @@ public:
         if constexpr (own_values) lean_inc(v);
     }
     void insert(lean_object * k, unsigned offset, b_lean_obj_arg v) {
-        if (!m_slots && m_size < initial_capacity) {
+        if (!m_slots) {
             uint64_t bit = filter_bit(k, offset);
-            if ((m_filter & bit) && scan_initial(k, offset))
+            if (m_filter & bit) {
+                for (size_t i = 0; i < m_size; i++) {
+                    if (m_initial[i].m_key == k && m_initial[i].m_offset == offset) {
+                        set_val(m_initial[i], v);
+                        return;
+                    }
+                }
+            }
+            if (m_size < initial_capacity) {
+                m_initial[m_size++] = slot{k, offset, v};
+                m_filter |= bit;
+                if constexpr (own_values) lean_inc(v);
                 return;
-            m_initial[m_size++] = slot{k, offset, v};
-            m_filter |= bit;
-            if constexpr (own_values) lean_inc(v);
-            return;
-        }
-        if (!m_slots || 2 * (m_size + 1) > m_mask + 1)
-            grow();
-        size_t i = first_slot(k, offset);
-        while (lean_object * key = m_slots[i].m_key) {
-            if (key == k && m_slots[i].m_offset == offset)
+            }
+        } else {
+            size_t i = first_slot(k, offset);
+            while (lean_object * key = m_slots[i].m_key) {
+                if (key == k && m_slots[i].m_offset == offset) {
+                    set_val(m_slots[i], v);
+                    return;
+                }
+                i = (i + 1) & m_mask;
+            }
+            if (2 * (m_size + 1) <= m_mask + 1) {
+                m_slots[i] = slot{k, offset, v};
+                m_size++;
+                if constexpr (own_values) lean_inc(v);
                 return;
-            i = (i + 1) & m_mask;
+            }
         }
-        m_slots[i] = slot{k, offset, v};
-        m_size++;
+        insert_table(k, offset, v);
         if constexpr (own_values) lean_inc(v);
     }
 };

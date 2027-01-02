@@ -710,7 +710,7 @@ private instance : MonadMCtx M where
   modifyMCtx f := modify fun s => { s with mctx := f s.mctx }
 
 private def shouldVisit (e : Expr) : M Bool := do
-  if !e.hasMVar && !e.hasFVar then
+  if !e.hasExprMVar && !e.hasFVar then
     return false
   else if (← get).visited.contains e then
     return false
@@ -735,13 +735,16 @@ private def shouldVisit (e : Expr) : M Bool := do
       | .letE _ t v b _  => visit t <||> visit v <||> visit b
       | .mdata _ b       => visit b
       | e@(.app ..)      => do
-        let f := e.getAppFn
-        if f.isMVar then
-          let e' ← instantiateMVars e
-          if e'.getAppFn != f then
-            visitMain e'
-          else if pm f.mvarId! then
-            return true
+        if e.hasExprMVar then
+          let f := e.getAppFn
+          if f.isMVar then
+            let e' ← instantiateMVars e
+            if e'.getAppFn != f then
+              visitMain e'
+            else if pm f.mvarId! then
+              return true
+            else
+              visitApp e
           else
             visitApp e
         else
@@ -760,7 +763,7 @@ private def shouldVisit (e : Expr) : M Bool := do
   visit e
 
 @[inline] private partial def main (pf : FVarId → Bool) (pm : MVarId → Bool) (e : Expr) : M Bool :=
-  if !e.hasFVar && !e.hasMVar then pure false else dep pf pm e
+  if !e.hasFVar && !e.hasExprMVar then pure false else dep pf pm e
 
 end DependsOn
 
@@ -771,9 +774,12 @@ end DependsOn
   2- If `?m` is unassigned, then we consider the worst case and check whether `x` is in the local context of `?m`.
      This case is a "may dependency". That is, we may assign a term `t` to `?m` s.t. `t` contains `x`. -/
 @[inline] def findExprDependsOn [Monad m] [MonadMCtx m] (e : Expr) (pf : FVarId → Bool := fun _ => false) (pm : MVarId → Bool := fun _ => false) : m Bool := do
-  let (result, { mctx, .. }) := DependsOn.main pf pm e |>.run { mctx := (← getMCtx) }
-  setMCtx mctx
-  return result
+  if !e.hasFVar && !e.hasExprMVar then
+    return false
+  else
+    let (result, { mctx, .. }) := DependsOn.dep pf pm e |>.run { mctx := (← getMCtx) }
+    setMCtx mctx
+    return result
 
 /--
 Similar to `findExprDependsOn`, but checks the expressions in the given local declaration
@@ -787,8 +793,12 @@ depends on a free variable `x` s.t. `pf x` is `true` or an unassigned metavariab
   | .ldecl (type := t) (value := v) (nondep := nondep) .. =>
     if generalizeNondepLet && nondep then
       findExprDependsOn t pf pm
+    else if !t.hasFVar && !t.hasExprMVar then
+      findExprDependsOn v pf pm
+    else if !v.hasFVar && !v.hasExprMVar then
+      findExprDependsOn t pf pm
     else
-      let (result, { mctx, .. }) := (DependsOn.main pf pm t <||> DependsOn.main pf pm v).run { mctx := (← getMCtx) }
+      let (result, { mctx, .. }) := (DependsOn.dep pf pm t <||> DependsOn.dep pf pm v).run { mctx := (← getMCtx) }
       setMCtx mctx
       return result
 
@@ -1139,7 +1149,7 @@ private def mkMVarApp (lctx : LocalContext) (mvar : Expr) (xs : Array Expr) (kin
 mutual
 
   private partial def visit (xs : Array Expr) (e : Expr) : M Expr :=
-    if !e.hasMVar then pure e else checkCache { val := e : ExprStructEq } fun _ => elim xs e
+    if !e.hasExprMVar then pure e else checkCache { val := e : ExprStructEq } fun _ => elim xs e
 
   private partial def elim (xs : Array Expr) (e : Expr) : M Expr :=
     match e with
@@ -1203,7 +1213,7 @@ mutual
         return Lean.mkForall id (← read).binderInfoForMVars type e
   where
     abstractRangeAux (xs : Array Expr) (i : Nat) (e : Expr) : M Expr := do
-      let e ← elim xs e
+      let e ← visit xs e
       pure (e.abstractRange i xs)
 
   /--
@@ -1293,7 +1303,7 @@ mutual
 end
 
 partial def elimMVarDeps (xs : Array Expr) (e : Expr) : M Expr :=
-  if !e.hasMVar then
+  if !e.hasExprMVar then
     return e
   else
     withFreshCache do

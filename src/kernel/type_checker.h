@@ -15,7 +15,6 @@ Author: Leonardo de Moura
 #include "util/name_set.h"
 #include "util/name_generator.h"
 #include "kernel/budgeted_cache.h"
-#include "kernel/bvar_ctx.h"
 #include "kernel/environment.h"
 #include "kernel/local_ctx.h"
 #include "kernel/expr_maps.h"
@@ -119,16 +118,12 @@ private:
     expr infer_lambda(expr const & e, bool infer_only);
     expr infer_pi(expr const & e, bool infer_only);
     expr infer_app(expr const & e, bool infer_only);
-    constructor_val get_proj_ctor(expr const & e);
-    bvar_ctx get_proj_field_ctx(constructor_val const & ctor, expr const & e);
-    expr infer_proj_struct(constructor_val const & ctor, expr const & e, bool infer_only);
     expr infer_proj(expr const & e, bool infer_only);
     expr infer_let(expr const & e, bool infer_only);
     expr infer_type_core(expr const & e, bool infer_only);
     expr infer_type(expr const & e);
 
-    optional<level> instantiate_proj_level(optional<level> const & l, constructor_val const & ctor, expr const & e);
-    optional<level> quick_type_level(expr const & type, bvar_ctx ctx = bvar_ctx());
+    optional<level> quick_type_level(expr const & type);
     optional<level> quick_proof_level(expr const & e);
 
     enum class reduction_status { Continue, DefUnknown, DefEqual, DefDiff };

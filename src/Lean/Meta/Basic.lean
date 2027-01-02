@@ -37,7 +37,7 @@ builtin_initialize isDefEqStuckExceptionId : InternalExceptionId ← registerInt
 builtin_initialize stringLitToCtorExceptionId : InternalExceptionId ← registerInternalExceptionId `stringLitToCtor
 
 /-- NOTE: value purely intended for equality comparison, *NOT* following the transparency lattice. -/
-def TransparencyMode.toUInt64 : TransparencyMode → UInt64
+@[inline] def TransparencyMode.toUInt64 : TransparencyMode → UInt64
   | .all       => 0
   | .default   => 1
   | .reducible => 2
@@ -45,7 +45,7 @@ def TransparencyMode.toUInt64 : TransparencyMode → UInt64
   | .none      => 4
   | .implicit  => 5
 
-def EtaStructMode.toUInt64 : EtaStructMode → UInt64
+@[inline] def EtaStructMode.toUInt64 : EtaStructMode → UInt64
   | .all        => 0
   | .notClasses => 1
   | .none       => 2
@@ -78,7 +78,7 @@ inductive ProjReductionKind where
   | yesWithDeltaI
   deriving DecidableEq, Inhabited, Repr
 
-def ProjReductionKind.toUInt64 : ProjReductionKind → UInt64
+@[inline] def ProjReductionKind.toUInt64 : ProjReductionKind → UInt64
   | .no  => 0
   | .yes => 1
   | .yesWithDelta => 2
@@ -223,29 +223,53 @@ structure Config where
   stringLitToCtor : Bool := true
   deriving Inhabited, Repr
 
+private abbrev configTransparencyMask       : UInt64 := 0x7
+private abbrev configFoApproxShift          : UInt64 := 3
+private abbrev configCtxApproxShift         : UInt64 := 4
+private abbrev configQuasiPatternShift      : UInt64 := 5
+private abbrev configConstApproxShift       : UInt64 := 6
+private abbrev configIsDefEqStuckExShift    : UInt64 := 7
+private abbrev configUnificationHintsShift  : UInt64 := 8
+private abbrev configProofIrrelevanceShift  : UInt64 := 9
+private abbrev configAssignSynthOpaqueShift : UInt64 := 10
+private abbrev configOffsetCnstrsShift      : UInt64 := 11
+private abbrev configIotaShift              : UInt64 := 12
+private abbrev configBetaShift              : UInt64 := 13
+private abbrev configZetaShift              : UInt64 := 14
+private abbrev configZetaDeltaShift         : UInt64 := 15
+private abbrev configUnivApproxShift        : UInt64 := 16
+private abbrev configEtaStructShift         : UInt64 := 17
+private abbrev configEtaStructMask          : UInt64 := 0x3 <<< configEtaStructShift
+private abbrev configProjShift              : UInt64 := 19
+private abbrev configProjMask               : UInt64 := 0x3 <<< configProjShift
+private abbrev configZetaHaveShift          : UInt64 := 21
+private abbrev configZetaUnusedShift        : UInt64 := 22
+private abbrev configCanUnfoldPredShift     : UInt64 := 23
+private abbrev configStringLitToCtorShift   : UInt64 := 24
+
 /-- Convert `isDefEq` and `WHNF` relevant parts into a key for caching results -/
 private def Config.toKey (c : Config) : UInt64 :=
   c.transparency.toUInt64 |||
-  (c.foApprox.toUInt64 <<< 3) |||
-  (c.ctxApprox.toUInt64 <<< 4) |||
-  (c.quasiPatternApprox.toUInt64 <<< 5) |||
-  (c.constApprox.toUInt64 <<< 6) |||
-  (c.isDefEqStuckEx.toUInt64 <<< 7) |||
-  (c.unificationHints.toUInt64 <<< 8) |||
-  (c.proofIrrelevance.toUInt64 <<< 9) |||
-  (c.assignSyntheticOpaque.toUInt64 <<< 10) |||
-  (c.offsetCnstrs.toUInt64 <<< 11) |||
-  (c.iota.toUInt64 <<< 12) |||
-  (c.beta.toUInt64 <<< 13) |||
-  (c.zeta.toUInt64 <<< 14) |||
-  (c.zetaDelta.toUInt64 <<< 15) |||
-  (c.univApprox.toUInt64 <<< 16) |||
-  (c.etaStruct.toUInt64 <<< 17) |||
-  (c.proj.toUInt64 <<< 19) |||
-  (c.zetaHave.toUInt64 <<< 21) |||
-  (c.zetaUnused.toUInt64 <<< 22) |||
-  (c.stringLitToCtor.toUInt64 <<< 24) |||
-  (c.canUnfoldPredicateConfig.toBool.toUInt64 <<< 23)
+  (c.foApprox.toUInt64 <<< configFoApproxShift) |||
+  (c.ctxApprox.toUInt64 <<< configCtxApproxShift) |||
+  (c.quasiPatternApprox.toUInt64 <<< configQuasiPatternShift) |||
+  (c.constApprox.toUInt64 <<< configConstApproxShift) |||
+  (c.isDefEqStuckEx.toUInt64 <<< configIsDefEqStuckExShift) |||
+  (c.unificationHints.toUInt64 <<< configUnificationHintsShift) |||
+  (c.proofIrrelevance.toUInt64 <<< configProofIrrelevanceShift) |||
+  (c.assignSyntheticOpaque.toUInt64 <<< configAssignSynthOpaqueShift) |||
+  (c.offsetCnstrs.toUInt64 <<< configOffsetCnstrsShift) |||
+  (c.iota.toUInt64 <<< configIotaShift) |||
+  (c.beta.toUInt64 <<< configBetaShift) |||
+  (c.zeta.toUInt64 <<< configZetaShift) |||
+  (c.zetaDelta.toUInt64 <<< configZetaDeltaShift) |||
+  (c.univApprox.toUInt64 <<< configUnivApproxShift) |||
+  (c.etaStruct.toUInt64 <<< configEtaStructShift) |||
+  (c.proj.toUInt64 <<< configProjShift) |||
+  (c.zetaHave.toUInt64 <<< configZetaHaveShift) |||
+  (c.zetaUnused.toUInt64 <<< configZetaUnusedShift) |||
+  (c.stringLitToCtor.toUInt64 <<< configStringLitToCtorShift) |||
+  (c.canUnfoldPredicateConfig.toBool.toUInt64 <<< configCanUnfoldPredShift)
 
 /-- Configuration with key produced by `Config.toKey`. -/
 structure ConfigWithKey where
@@ -263,11 +287,50 @@ def ConfigWithKey.withCanUnfoldAtMatcherPred (c : ConfigWithKey) : ConfigWithKey
   { config := { c.config with canUnfoldPredicateConfig := .atMatcher },
     key :=
       have : CanUnfoldPredicateConfig.atMatcher.toBool = true := rfl
-      c.key ||| ((1 : UInt64) <<< 23) }
+      c.key ||| ((1 : UInt64) <<< configCanUnfoldPredShift) }
 
 def ConfigWithKey.setTransparency (transparency : TransparencyMode) (c : ConfigWithKey) : ConfigWithKey :=
   { config := { c.config with transparency }
     key := ((c.key >>> (3 : UInt64)) <<< 3) ||| transparency.toUInt64 }
+
+private abbrev inferTypeConfigMask : UInt64 :=
+  configTransparencyMask |||
+  (1 <<< configIotaShift) |||
+  (1 <<< configBetaShift) |||
+  (1 <<< configZetaShift) |||
+  (1 <<< configZetaDeltaShift) |||
+  configEtaStructMask |||
+  configProjMask |||
+  (1 <<< configZetaHaveShift)
+
+private abbrev inferTypeConfigBits : UInt64 :=
+  (1 <<< configIotaShift) |||
+  (1 <<< configBetaShift) |||
+  (1 <<< configZetaShift) |||
+  (1 <<< configZetaDeltaShift) |||
+  (EtaStructMode.all.toUInt64 <<< configEtaStructShift) |||
+  (ProjReductionKind.yesWithDelta.toUInt64 <<< configProjShift) |||
+  (1 <<< configZetaHaveShift)
+
+example : inferTypeConfigMask = 0x3ef007 := rfl
+example : inferTypeConfigBits = 0x30f000 := rfl
+
+/-- Computes the `Config.toKey` produced by `withInferTypeConfig` directly from `k`. -/
+@[inline] def inferTypeConfigKey (k : UInt64) : UInt64 :=
+  let t := k &&& configTransparencyMask
+  let t := if t <= TransparencyMode.default.toUInt64 then t else TransparencyMode.default.toUInt64
+  (k &&& ~~~inferTypeConfigMask) ||| inferTypeConfigBits ||| t
+
+def ConfigWithKey.toInferType (c : ConfigWithKey) : ConfigWithKey :=
+  let k' := inferTypeConfigKey c.key
+  if k' == c.key then
+    c
+  else
+    let cfg := c.config
+    let transparency := if cfg.transparency.lt .default then .default else cfg.transparency
+    { config := { cfg with transparency, beta := true, iota := true, zeta := true, zetaHave := true,
+                           zetaDelta := true, proj := .yesWithDelta, etaStruct := .all }
+      key := k' }
 
 /--
 Function parameter information cache.
@@ -956,7 +1019,10 @@ def resetCache : MetaM Unit :=
 @[inline] def modifyUnfoldCache (f : UnfoldCache → UnfoldCache) : MetaM Unit :=
   modifyCache fun ⟨c1, c2, c3, c4, c5, c6, unfold, c7, c8⟩ => ⟨c1, c2, c3, c4, c5, c6, f unfold, c7, c8⟩
 
-def mkExprConfigCacheKey (expr : Expr) : MetaM ExprConfigCacheKey :=
+@[inline] def mkInferTypeCacheKey (expr : Expr) (ctxConfigKey : UInt64) : ExprConfigCacheKey :=
+  { expr, configKey := inferTypeConfigKey ctxConfigKey }
+
+@[inline] def mkExprConfigCacheKey (expr : Expr) : MetaM ExprConfigCacheKey :=
   return { expr, configKey := (← read).configKey }
 
 def mkDefEqCacheKey (lhs rhs : Expr) : MetaM DefEqCacheKey := do

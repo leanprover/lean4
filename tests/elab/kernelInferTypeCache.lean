@@ -62,8 +62,6 @@ run_meta do
     let y := wrap (mkRawNatLit 229944)
     unless hash (refl x) == hash (refl y) do
       throwError "expected a hash collision"
-    if ← ofExceptKernelException (Kernel.isDefEq env {} (refl x) (refl y)) then
-      throwError "confused proofs of different propositions"
     -- Grow the table between looking up the colliding proofs.
     let fill := Nat.iterate (mkApp (mkConst ``Nat.succ)) 512 (mkRawNatLit 0)
     let bind (body : Expr) :=

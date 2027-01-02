@@ -14,7 +14,6 @@ Author: Leonardo de Moura
 #include "util/lbool.h"
 #include "util/name_set.h"
 #include "util/name_generator.h"
-#include "util/name_hash_map.h"
 #include "kernel/budgeted_cache.h"
 #include "kernel/environment.h"
 #include "kernel/local_ctx.h"
@@ -86,8 +85,6 @@ public:
         /* Cache for `is_unit_like`. It runs after every failing `is_def_eq` and recurses into
            structure fields, so without it the same type is analyzed over and over. */
         expr_map<bool>            m_unit_like;
-        /* Cache for `proof_arg_mask`. */
-        name_hash_map<uint64>     m_proof_arg_masks;
         friend type_checker;
     public:
         state(environment const & env);
@@ -116,6 +113,7 @@ private:
     void check_level(level const & l);
     expr infer_fvar(expr const & e);
     expr infer_lit(expr const & e);
+    constant_info get_constant_info(expr const & e);
     expr infer_constant(expr const & e, bool infer_only);
     expr infer_lambda(expr const & e, bool infer_only);
     expr infer_pi(expr const & e, bool infer_only);
@@ -124,6 +122,9 @@ private:
     expr infer_let(expr const & e, bool infer_only);
     expr infer_type_core(expr const & e, bool infer_only);
     expr infer_type(expr const & e);
+
+    optional<level> quick_type_level(expr const & type);
+    optional<level> quick_proof_level(expr const & e);
 
     enum class reduction_status { Continue, DefUnknown, DefEqual, DefDiff };
     optional<expr> inductive_reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj);
@@ -144,8 +145,7 @@ private:
     lbool quick_is_def_eq(expr const & t, expr const & s);
     lbool quick_is_def_eq_core(expr const & t, expr const & s);
     lbool is_def_eq_offset(expr const & t, expr const & s);
-    uint64 proof_arg_mask(name const & c);
-    bool is_def_eq_args(name const & c, expr t, expr s);
+    bool is_def_eq_args(expr t, expr s);
     optional<expr> eta_expand_iota_reduce_recursor(expr const & s);
     bool try_eta_expansion_core(expr const & t, expr const & s);
     bool try_eta_expansion(expr const & t, expr const & s) {
@@ -201,13 +201,12 @@ public:
     /** \brief Like \c check, but ignores undefined universes */
     expr check(expr const & t) { return check_ignore_undefined_universes(t); }
 
-    /** \brief Return true iff t is definitionally equal to s.
-        The contract is: IF the input expressions are type correct, then the result is correct.
-        For example, proof irrelevance and the comparison of applications rely on the types
-        of their arguments. */
+    /** \brief Return true iff t is definitionally equal to s. */
     bool is_def_eq(expr const & t, expr const & s);
     /** \brief Return true iff t is a proposition. */
     bool is_prop(expr const & t);
+    /** \brief Return true iff t is a proof. */
+    bool is_proof(expr const & t);
     /** \brief Return the weak head normal form of \c t. */
     expr whnf(expr const & t);
     /** \brief Return a Sort if \c t is convertible to Sort. Throw an exception otherwise.

@@ -2,8 +2,8 @@ module
 import Lean
 
 /-!
-Check that the kernel does not compare the proof arguments of two applications of the same constant,
-and that it still compares all the other arguments.
+Check that the kernel does not compare the types of two proofs when it compares the arguments of two
+applications, and that it still compares all the arguments that are not proofs.
 -/
 
 open Lean Meta
@@ -43,7 +43,7 @@ run_meta do
     name := `viaSlow2, levelParams := [], type := nat, hints := info.hints, safety := .safe
     value := mkApp2 (mkConst ``c) n (mkConst ``p2) }) none
   let .ok _ := kernelRfl env nat (mkConst ``viaSlow1) (mkConst `viaSlow2) (maxHeartbeats := 1000)
-    | throwError "the kernel compared two proof arguments"
+    | throwError "the kernel compared the types of two proofs"
 
 axiom g (n : Nat) (h : n = n) (m : Nat) : Nat
 axiom pred (p : Nat → Prop) (n : Nat) (h : p n) (m : Nat) : Nat
@@ -129,7 +129,7 @@ run_meta do
   let over := mkConst ``over
   accept nat (mkApp2 over q1 (lit 1)) (mkApp2 over q2 (lit 1))
   reject nat (mkApp2 over q1 (lit 1)) (mkApp2 over q2 (lit 2))
-  -- Only the first 64 arguments can be skipped, and the positions are counted from the left.
+  -- All the other arguments of an application with many arguments are compared.
   let wide (proof0 proof63 : Expr) (changed : Nat) : Expr := Id.run do
     let mut e := mkConst `wide
     for i in [0:66] do

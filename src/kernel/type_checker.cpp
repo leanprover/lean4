@@ -102,7 +102,8 @@ expr type_checker::infer_fvar(expr const & e) {
     }
 }
 
-expr type_checker::infer_constant(expr const & e, bool infer_only) {
+/** \brief Return the declaration of the constant \c e, after checking its number of universe levels. */
+constant_info type_checker::get_constant_info(expr const & e) {
     constant_info info = env().get(const_name(e));
     auto const & ps = info.get_lparams();
     auto const & ls = const_levels(e);
@@ -110,6 +111,11 @@ expr type_checker::infer_constant(expr const & e, bool infer_only) {
         throw kernel_exception(env(), sstream() << "incorrect number of universe levels parameters for '"
                                << const_name(e) << "', #"
                                << length(ps)  << " expected, #" << length(ls) << " provided");
+    return info;
+}
+
+expr type_checker::infer_constant(expr const & e, bool infer_only) {
+    constant_info info = get_constant_info(e);
     if (!infer_only) {
         if (info.is_unsafe() && m_definition_safety != definition_safety::unsafe) {
             throw kernel_exception(env(), sstream() << "invalid declaration, it uses unsafe declaration '"
@@ -119,11 +125,11 @@ expr type_checker::infer_constant(expr const & e, bool infer_only) {
             throw kernel_exception(env(), sstream() << "invalid declaration, safe declaration must not contain partial declaration '"
                                    << const_name(e) << "'");
         }
-        for (level const & l : ls) {
+        for (level const & l : const_levels(e)) {
             check_level(l);
         }
     }
-    return instantiate_type_lparams(info, ls);
+    return instantiate_type_lparams(info, const_levels(e));
 }
 
 class type_checker::binder_scope {
@@ -396,13 +402,106 @@ expr type_checker::ensure_sort(expr const & e, expr const & s) {
     return ensure_sort_core(e, s);
 }
 
+/** \brief If \c type is, as written, \c n binders followed by `Sort l`, return `l`. Metadata is ignored. */
+static optional<level> get_arrow_sort(expr const & type, size_t n) {
+    expr const * it = &type;
+    while (true) {
+        if (is_mdata(*it)) {
+            it = &mdata_expr(*it);
+        } else if (is_pi(*it) && n > 0) {
+            it = &binding_body(*it);
+            n--;
+        } else {
+            break;
+        }
+    }
+    if (is_sort(*it) && n == 0)
+        return some_level(sort_level(*it));
+    return none_level();
+}
+
+/** \brief Return a level that is zero iff the type \c type is a proposition, or none if that cannot be
+    told without reducing or instantiating a type.
+
+    The sort of `∀ x, B`, `let x := v; B` and `(fun x => B) a` is zero iff the sort of `B` is. So we
+    walk \c type without instantiating it, and return none if that leads to a bound variable or a projection. */
+optional<level> type_checker::quick_type_level(expr const & type) {
+    expr const * it = &type;
+    size_t n = 0; // number of arguments `it` is applied to
+    while (true) {
+        switch (it->kind()) {
+        case expr_kind::Sort: return some_level(mk_level_one());
+        case expr_kind::MVar: throw kernel_exception(env(), "kernel type checker does not support meta variables");
+        case expr_kind::MData: it = &mdata_expr(*it); break;
+        case expr_kind::App: n++; it = &app_fn(*it); break;
+        case expr_kind::Lambda:
+            if (n == 0) return none_level(); // not a type
+            n--;
+            it = &binding_body(*it);
+            break;
+        case expr_kind::Pi:
+            it = &binding_body(*it);
+            break;
+        case expr_kind::Let:
+            it = &let_body(*it);
+            break;
+        case expr_kind::Lit: case expr_kind::BVar: case expr_kind::Proj: return none_level();
+        case expr_kind::FVar: return get_arrow_sort(infer_fvar(*it), n);
+        case expr_kind::Const: {
+            constant_info info = get_constant_info(*it);
+            optional<level> l = get_arrow_sort(info.get_type(), n);
+            if (!l || is_not_zero(*l)) return l;
+            return some_level(instantiate(*l, info.get_lparams(), const_levels(*it)));
+        }
+        }
+    }
+}
+
+/** \brief Return a level that is zero iff \c e is a proof, or none as in `quick_type_level`.
+
+    An application is a proof iff its head is, and `fun x => b` and `let x := v; b` are iff `b` is.
+    So, \c e is not instantiated. */
+optional<level> type_checker::quick_proof_level(expr const & e) {
+    expr const * it = &e;
+    while (true) {
+        switch (it->kind()) {
+        case expr_kind::Sort: case expr_kind::Lit: case expr_kind::Pi: return some_level(mk_level_one());
+        case expr_kind::MVar: throw kernel_exception(env(), "kernel type checker does not support meta variables");
+        case expr_kind::MData: it = &mdata_expr(*it); break;
+        case expr_kind::App: it = &app_fn(*it); break;
+        case expr_kind::Lambda:
+            it = &binding_body(*it);
+            break;
+        case expr_kind::Let:
+            it = &let_body(*it);
+            break;
+        case expr_kind::BVar: case expr_kind::Proj: return none_level();
+        case expr_kind::FVar: return quick_type_level(infer_fvar(*it));
+        case expr_kind::Const: {
+            constant_info info = get_constant_info(*it);
+            optional<level> l = quick_type_level(info.get_type());
+            if (!l || is_not_zero(*l)) return l;
+            return some_level(instantiate(*l, info.get_lparams(), const_levels(*it)));
+        }
+        }
+    }
+}
+
 /** \brief Return true iff \c e is a proposition */
 bool type_checker::is_prop(expr const & e) {
-    expr s = ensure_sort(infer_type(e));
+    optional<level> ol = quick_type_level(e);
+    level l = ol ? *ol : sort_level(ensure_sort(infer_type(e)));
     // The level must be tested for zero up to normalization: `imax 1 0` denotes `Prop` without
-    // being syntactically `zero`. Comparing `s` against `Prop` syntactically instead would let
+    // being syntactically `zero`. Comparing the sort against `Prop` syntactically instead would let
     // `infer_proj` extract non-proof data out of a proof, contradicting proof irrelevance.
-    return normalizes_to_zero(sort_level(s));
+    return normalizes_to_zero(l);
+}
+
+/** \brief Return true iff \c e is a proof */
+bool type_checker::is_proof(expr const & e) {
+    if (auto l = quick_proof_level(e))
+        return normalizes_to_zero(*l);
+    return is_prop(infer_type(e));
 }
 
 optional<expr> type_checker::inductive_reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj) {
@@ -410,7 +509,7 @@ optional<expr> type_checker::inductive_reduce_recursor(expr const & e, bool chea
                                 [&](expr const & e) { return cheap_rec ? whnf_core(e, cheap_rec, cheap_proj) : whnf(e); },
                                 [&](expr const & e) { return infer(e); },
                                 [&](expr const & e1, expr const & e2) { return is_def_eq(e1, e2); },
-                                [&](expr const & e) { return is_prop(e); });
+                                [&](expr const & e) { return is_proof(e); });
 }
 
 /** \brief Apply normalizer extensions to \c e.
@@ -936,142 +1035,16 @@ lbool type_checker::quick_is_def_eq_core(expr const & t, expr const & s) {
     return l_undef; // This is not an "easy case"
 }
 
-/** \brief Return true if \c type, as written, is \c n binders followed by a sort that is `Prop`
-    when the universe parameters \c ps are instantiated with \c ls. */
-static bool ends_in_prop_after(expr const & type, size_t n, names const * ps, levels const * ls) {
-    expr const * it = &type;
-    for (size_t i = 0; i < n; i++) {
-        if (!is_pi(*it))
-            return false;
-        it = &binding_body(*it);
-    }
-    if (!is_sort(*it))
-        return false;
-    level const * l = &sort_level(*it);
-    /* `imax u v` is zero iff `v` is zero. */
-    while (is_imax(*l))
-        l = &imax_rhs(*l);
-    if (is_zero(*l))
-        return true;
-    if (!is_param(*l) || !ps)
-        return false;
-    while (!empty(*ps) && !empty(*ls)) {
-        if (head(*ps) == param_id(*l))
-            return is_zero(head(*ls));
-        ps = &tail(*ps);
-        ls = &tail(*ls);
-    }
-    return false;
-}
-
-/** \brief Return true if \c domain, the domain of the binder \c k of the telescope \c telescope, is
-    of the form `∀ xs, h ys` where `h ys` is a proposition by the type of `h` as written: `h` is a
-    constant or a variable bound by an enclosing binder, and its type is as many binders as there
-    are `ys` followed by `Prop`. No term is reduced, so this test may fail for a domain that is
-    a proposition. */
-static bool is_visibly_prop(environment const & env, expr const & domain, expr const & telescope, size_t k) {
-    expr const * body = &domain;
-    size_t inner = 0;
-    while (is_pi(*body)) {
-        body = &binding_body(*body);
-        inner++;
-    }
-    expr const & h = get_app_fn(*body);
-    size_t num_args = get_app_num_args(*body);
-    if (is_constant(h)) {
-        optional<constant_info> info = env.find(const_name(h));
-        if (!info || length(info->get_lparams()) != length(const_levels(h)))
-            return false;
-        return ends_in_prop_after(info->get_type(), num_args, &info->get_lparams(), &const_levels(h));
-    } else if (is_bvar(h) && bvar_idx(h).is_small()) {
-        size_t idx = bvar_idx(h).get_small_value();
-        expr const * binders;
-        size_t pos;
-        if (idx < inner) {
-            /* `h` is bound by a binder of `domain`. */
-            binders = &domain;
-            pos = inner - 1 - idx;
-        } else if (idx - inner < k) {
-            /* `h` is bound by an earlier binder of `telescope`. */
-            binders = &telescope;
-            pos = k - 1 - (idx - inner);
-        } else {
-            return false;
-        }
-        for (size_t i = 0; i < pos; i++)
-            binders = &binding_body(*binders);
-        return ends_in_prop_after(binding_domain(*binders), num_args, nullptr, nullptr);
-    } else {
-        return false;
-    }
-}
-
-/** \brief Return a mask for the arguments of the constant \c c that are proofs. Bit `k` is set if
-    the domain of the `k`-th binder in the type of \c c, as written, is a proposition whatever the
-    previous arguments and the universe levels are (see `is_visibly_prop`). Only the first 64
-    binders are considered.
-
-    Let `f a_1 ... a_n` and `g b_1 ... b_n` be type correct terms where `f` and `g` are
-    definitionally equal instances of \c c. If `a_i` and `b_i` are definitionally equal at every
-    unmarked position `i`, then they are definitionally equal at every position. The types of
-    `f` and `g` are definitionally equal. Thus, going from left to right, if the arguments before
-    a marked position `k` are definitionally equal, then the two instances of the `k`-th domain
-    are the same proposition, `a_k` and `b_k` are proofs of it, and they are definitionally equal
-    by proof irrelevance.
-
-    So, `is_def_eq_args` and `is_def_eq_app` do not compare the arguments at marked positions.
-    Comparing them would infer and compare the types of the two proofs. Since `is_def_eq` is not
-    complete, that comparison can fail to establish that the two types, which are the same
-    proposition, are definitionally equal. */
-uint64 type_checker::proof_arg_mask(name const & c) {
-    auto it = m_st->m_proof_arg_masks.find(c);
-    if (it != m_st->m_proof_arg_masks.end())
-        return it->second;
-    uint64 mask = 0;
-    if (optional<constant_info> info = env().find(c)) {
-        expr const & type = info->get_type();
-        expr const * curr = &type;
-        for (size_t k = 0; k < 64 && is_pi(*curr); k++) {
-            if (is_visibly_prop(env(), binding_domain(*curr), type, k))
-                mask |= static_cast<uint64>(1) << k;
-            curr = &binding_body(*curr);
-        }
-    }
-    m_st->m_proof_arg_masks.insert(mk_pair(c, mask));
-    return mask;
-}
-
-/** \brief Given applications \c t and \c s of the constant \c c at definitionally equal universe
-    levels, return true if the arguments of \c t are definitionally equal to the arguments of \c s.
-    This method is used to implement an optimization in the method \c is_def_eq.
-    Arguments that are proofs are not compared (see `proof_arg_mask`). */
-bool type_checker::is_def_eq_args(name const & c, expr t, expr s) {
-    size_t i = get_app_num_args(t);
-    if (i != get_app_num_args(s))
-        return false;
-    uint64 proof_mask = 0;
-    bool has_proof_mask = false;
+/** \brief Return true if arguments of \c t are definitionally equal to arguments of \c s.
+    This method is used to implement an optimization in the method \c is_def_eq. */
+bool type_checker::is_def_eq_args(expr t, expr s) {
     while (is_app(t) && is_app(s)) {
-        i--;
-        expr const & a = app_arg(t);
-        expr const & b = app_arg(s);
-        if (!is_eqp(a, b)) {
-            bool is_proof = false;
-            if (i < 64) {
-                if (!has_proof_mask) {
-                    proof_mask = proof_arg_mask(c);
-                    has_proof_mask = true;
-                }
-                is_proof = ((proof_mask >> i) & 1) != 0;
-            }
-            if (!is_proof && !is_def_eq(a, b))
-                return false;
-        }
+        if (!is_def_eq(app_arg(t), app_arg(s)))
+            return false;
         t = app_fn(t);
         s = app_fn(s);
     }
-    lean_assert(!is_app(t) && !is_app(s));
-    return true;
+    return !is_app(t) && !is_app(s);
 }
 
 /** \brief Partial applications of recursors of k-like and structure types may progress
@@ -1167,22 +1140,8 @@ bool type_checker::is_def_eq_app(expr const & t, expr const & s) {
         expr t_fn = get_app_args(t, t_args);
         expr s_fn = get_app_args(s, s_args);
         if (is_def_eq(t_fn, s_fn) && t_args.size() == s_args.size()) {
-            /* Arguments that are proofs are not compared (see `proof_arg_mask`). */
-            bool same_const = is_constant(t_fn) && is_constant(s_fn) && const_name(t_fn) == const_name(s_fn);
-            uint64 proof_mask = 0;
-            bool has_proof_mask = false;
             size_t i = 0;
             for (; i < t_args.size(); i++) {
-                if (is_eqp(t_args[i], s_args[i]))
-                    continue;
-                if (same_const && i < 64) {
-                    if (!has_proof_mask) {
-                        proof_mask = proof_arg_mask(const_name(t_fn));
-                        has_proof_mask = true;
-                    }
-                    if (((proof_mask >> i) & 1) != 0)
-                        continue;
-                }
                 if (!is_def_eq(t_args[i], s_args[i]))
                     break;
             }
@@ -1197,11 +1156,7 @@ bool type_checker::is_def_eq_app(expr const & t, expr const & s) {
     Return false otherwise. */
 lbool type_checker::is_def_eq_proof_irrel(expr const & t, expr const & s) {
     // Proof irrelevance support for Prop (aka Type.{0})
-    expr t_type = infer_type(t);
-    if (!is_prop(t_type))
-        return l_undef;
-    expr s_type = infer_type(s);
-    return to_lbool(is_def_eq(t_type, s_type));
+    return is_proof(t) ? l_true : l_undef;
 }
 
 // Without C++20 heterogeneous lookup, `contains` implicitly converts `expr_pair_ref`
@@ -1280,7 +1235,7 @@ auto type_checker::lazy_delta_reduction_step(expr & t_n, expr & s_n) -> reductio
                 // skip the delta-reduction step.
                 if (!m_st->m_failure.contains(t_n, s_n)) {
                     if (is_def_eq(const_levels(get_app_fn(t_n)), const_levels(get_app_fn(s_n))) &&
-                        is_def_eq_args(d_t->get_name(), t_n, s_n)) {
+                        is_def_eq_args(t_n, s_n)) {
                         return reduction_status::DefEqual;
                     } else {
                         m_st->m_failure.insert(t_n, s_n);
@@ -1409,7 +1364,7 @@ bool type_checker::is_unit_like_core(expr const & t) {
     if (!has_eta(env(), I_name))
         return false;
     name ctor_name = head(env().get(I_name).to_inductive_val().get_cnstrs());
-    constant_val ctor_val = env().get(ctor_name).to_constructor_val().to_constant_val();
+    constructor_val ctor_val = env().get(ctor_name).to_constructor_val();
     expr ctor_ty = ctor_val.get_type();
     ctor_ty = instantiate_lparams(ctor_ty, ctor_val.get_lparams(), const_levels(I));
     // `I` is a structure, and in particular has no indices. Furthermore, it is a type, so `args.size() = I_val.nparams()`

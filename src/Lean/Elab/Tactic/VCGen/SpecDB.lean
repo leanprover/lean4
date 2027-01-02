@@ -67,6 +67,16 @@ public def SpecAttr.SpecTheorem.instantiate (specThm : SpecTheorem) :
   let type ← inferType prf
   return (xs ++ extraXs, bs ++ extraBs, prf, type)
 
+/-- Whether the spec is the unfold equation of a structure projection, e.g. `MonadState.get.eq_def`. -/
+public def SpecAttr.SpecTheorem.isProjUnfold (specThm : SpecTheorem) : CoreM Bool := do
+  let eqn? := match specThm.proof with
+    | .global eqn => some eqn
+    | .stx _ _ _ proof => proof.eta.getAppFn.constName?
+    | .local _ => none
+  let some eqn := eqn? | return false
+  let some (declName, _) := declFromEqLikeName (← getEnv) eqn | return false
+  isProjectionFn declName
+
 /-- The declaration name of a global spec theorem, `none` for local/syntactic specs. -/
 public def SpecAttr.SpecTheorem.global? (specThm : SpecTheorem) : Option Name :=
   match specThm.proof with | .global decl => some decl | _ => none

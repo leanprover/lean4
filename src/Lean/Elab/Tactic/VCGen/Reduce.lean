@@ -39,7 +39,7 @@ no further progress is made:
 1. **Beta**: `(fun x₁ ... xₘ => b) a₁ ... aₙ` → `b[a₁/x₁, aₘ/xₘ] aₘ₊₁ ... aₙ`
 2. **Iota**: `MyType.casesOn (MyType.ctor args) alts` → `altᵢ args`
    (matcher/recursor applied to a constructor, at reducible transparency)
-3. **Proj-reduction**: `⟨a, b, c⟩.1` → `a` (kernel `.proj` nodes)
+3. **Proj-reduction**: `⟨a, b, c⟩.1` → `a` (kernel `.proj` nodes, at transparency `projTransparency`)
 4. **Projection delta**: `Struct.field x` → `x.5` (unfolds projection *functions*,
    progress only if followed by proj-reduction)
 5. **Metavariable substitution**: `?m a₁ ... aₙ` → `v a₁ ... aₙ` for an assigned `?m := v`, then beta
@@ -47,7 +47,8 @@ no further progress is made:
 Returns `none` when no reduction was possible. Maintains maximal sharing via the `SymM`
 sharing builders and `shareCommonInc`, and the SymM no-exposed-reducibles invariant.
 -/
-public partial def reduceHead? (e : Expr) : SymM (Option Expr) :=
+public partial def reduceHead? (e : Expr) (projTransparency : TransparencyMode := .instances) :
+    SymM (Option Expr) :=
   withReducible <| go none e.getAppFn e.getAppRevArgs
   where
     go lastReduction f rargs := do
@@ -70,7 +71,7 @@ public partial def reduceHead? (e : Expr) : SymM (Option Expr) :=
         else
           pure lastReduction
       | .proj .. =>
-        match ← withReducibleAndInstances <| reduceProjAndUnfold? f with
+        match ← withTransparency projTransparency <| reduceProjAndUnfold? f with
         | some f' =>
           let f' ← Sym.shareCommonInc f'
           let e' ← mkAppRevS f' rargs
@@ -81,6 +82,15 @@ public partial def reduceHead? (e : Expr) : SymM (Option Expr) :=
         let e' ← betaRevS (← Sym.shareCommon v) rargs
         go (some e') e'.getAppFn e'.getAppRevArgs
       | _ => pure lastReduction
+
+/--
+Contracts the head projection of `e` at instance transparency. For `instance : C := { f := g }`, the
+program `C.f n` becomes `g n`.
+-/
+public def reduceProjInst? (e : Expr) : SymM (Option Expr) := do
+  let some e' ← withDefault <| Meta.unfoldDefinition? e | return none
+  let some f ← withReducibleAndInstances <| reduceProjAndUnfold? e'.getAppFn | return none
+  return some (← Sym.shareCommonInc (f.betaRev e'.getAppRevArgs))
 
 public def reduceHead (e : Expr) : SymM Expr :=
   return (← reduceHead? e).getD e

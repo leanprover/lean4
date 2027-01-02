@@ -362,8 +362,16 @@ if(NOT "${CMAKE_SYSTEM_NAME}" MATCHES "Emscripten")
   set(OPENSSL_LIBRARIES ${OPENSSL_SSL_LIBRARY} ${OPENSSL_CRYPTO_LIBRARY})
   include_directories(${OPENSSL_INCLUDE_DIR})
   string(JOIN " " OPENSSL_LIBRARIES_STR ${OPENSSL_LIBRARIES})
-  if(NOT LEAN_STANDALONE)
+  if(LEAN_STANDALONE)
+    # Keeps a bundled OpenSSL from reading the configuration file and the certificate paths of the
+    # machine the toolchain was built on.
+    add_definitions(-DLEAN_STANDALONE)
+  else()
     string(APPEND LEAN_EXTRA_LINKER_FLAGS " ${OPENSSL_LIBRARIES_STR}")
+    # The Windows trust store is consulted through the CryptoAPI in crypt32.
+    if(CMAKE_SYSTEM_NAME MATCHES "Windows")
+      string(APPEND LEAN_EXTRA_LINKER_FLAGS " -lcrypt32")
+    endif()
   endif()
 endif()
 

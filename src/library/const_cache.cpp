@@ -4,8 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Sebastian Ullrich
 */
 #include <atomic>
+#include <cstdlib>
+#include <cstring>
 #include <lean/lean.h>
 #include "runtime/alloc.h"
+#include "library/const_cache.h"
 
 namespace lean {
 /*
@@ -18,12 +21,12 @@ it. All other lookups, e.g. in leaked environments or ones loaded from header sn
 process-global cache.
 
 Slots hold immutable entries behind a single atomic pointer each, so lookups are lock-free; races
-merely lose an insertion. Entries pin their key and value, so hits perform no reference counting on
-the root and key (pointer comparison and read-only name comparison only). Entries of the global
-cache are never freed and additionally pin their root, in case it is freeable (see `entry::m_root`).
-The value is marked multi-threaded, as reader threads take references to it. Freeing an owned cache
-releases the keys and values of its entries; this happens before `Environment.freeRegions` frees the
-regions they may point into.
+merely lose an insertion. Entries own a copy of their key and pin their value, so hits perform no
+reference counting on the root and key (pointer comparison and read-only name comparison only).
+Entries of the global cache are never freed and additionally pin their root, in case it is freeable
+(see `entry::m_root`). The value is marked multi-threaded, as reader threads take references to it.
+Freeing an owned cache releases the keys and values of its entries; this happens before
+`Environment.freeRegions` frees the regions the values may point into.
 
 The cache uses open addressing with a short probe window and never replaces an entry: a replaced
 entry would have to be leaked (it may still be read concurrently), and colliding hot keys would
@@ -53,15 +56,25 @@ struct entry {
     // pins them: otherwise, once dropped, their address could be reused by another
     // `ImportedConsts`.
     lean_object * m_root;
-    // the name looked up, pinned; in a global-cache entry whose `m_root` was dropped, it may point
-    // into regions freed since by `Environment.freeRegions`, so it is only compared once `m_root`
-    // matched, which such a pinned `m_root` never does for a live `ImportedConsts`
+    // a copy of the name looked up: that name may point into the regions of another environment,
+    // which `Environment.freeRegions` can free while this entry is still in use
     lean_object * m_key;
+    // the address of the name looked up, or null; only compared, and only while `m_epoch` is current.
+    // No other name gets this address in the meantime: the name is persistent or pinned. Only the
+    // global cache pins names, because it never releases them: the release of a name reads its
+    // prefix, which may point into a region freed since.
+    lean_object * m_key_addr;
+    // `g_region_epoch` when the entry was made
+    size_t m_epoch;
     // the cached `Option` result object
     lean_object * m_val;
     // next entry inserted into the same cache, for freeing
     entry * m_next;
 };
+
+/* The number of compacted regions freed so far. While it does not change, no other name can get the
+   address of a persistent name. */
+std::atomic<size_t> g_region_epoch{0};
 
 constexpr size_t global_initial_num_slots = 1 << 18;
 constexpr size_t view_initial_num_slots = 1 << 16;
@@ -90,6 +103,59 @@ struct cache {
 std::atomic<entry *> g_global_slots[global_initial_num_slots];
 table g_global_table = { global_initial_num_slots, g_global_slots, {0}, {false}, nullptr };
 cache g_global_cache = { {&g_global_table}, {nullptr} };
+
+constexpr size_t name_size = sizeof(lean_ctor_object) + 2 * sizeof(void *) + sizeof(uint64_t);
+
+size_t string_size(lean_object * s) {
+    return (sizeof(lean_string_object) + lean_string_size(s) + 7) & ~static_cast<size_t>(7);
+}
+
+/* Copies `n` with all its prefixes and strings to one block, which `free` releases. The objects in it
+   have no reference count. Returns null if a component is a number that is not a scalar. */
+lean_object * copy_key(b_lean_obj_arg n) {
+    size_t size = 0;
+    for (lean_object * p = n; !lean_is_scalar(p); p = lean_ctor_get(p, 0)) {
+        lean_object * c = lean_ctor_get(p, 1);
+        if (!lean_is_scalar(c)) {
+            if (!lean_is_string(c))
+                return nullptr;
+            size += string_size(c);
+        }
+        size += name_size;
+    }
+    if (size == 0)
+        return n;
+    char * next = static_cast<char *>(malloc(size));
+    if (!next)
+        lean_internal_panic_out_of_memory();
+    lean_object * r = nullptr;
+    lean_object ** link = &r;
+    for (lean_object * p = n; !lean_is_scalar(p); p = lean_ctor_get(p, 0)) {
+        lean_object * q = reinterpret_cast<lean_object *>(next);
+        next += name_size;
+        lean_set_non_heap_header(q, name_size, lean_ptr_tag(p), 2);
+        lean_ctor_set_uint64(q, 2 * sizeof(void *), lean_name_hash_ptr(p));
+        *link = q;
+        link = lean_ctor_obj_cptr(q);
+        *link = lean_box(0);
+        lean_object * c = lean_ctor_get(p, 1);
+        if (!lean_is_scalar(c)) {
+            lean_object * d = reinterpret_cast<lean_object *>(next);
+            next += string_size(c);
+            lean_set_non_heap_header_for_big(d, LeanString, 0);
+            size_t sz = lean_string_size(c);
+            lean_to_string(d)->m_size = sz;
+            lean_to_string(d)->m_capacity = sz;
+            lean_to_string(d)->m_length = lean_string_len(c);
+            memcpy(lean_to_string(d)->m_data, lean_string_cstr(c), sz);
+            c = d;
+        }
+        lean_ctor_set(q, 1, c);
+    }
+    return r;
+}
+
+void free_key(lean_object * k) { if (!lean_is_scalar(k)) free(k); }
 
 uint64_t entry_hash(lean_object * root, lean_object * key) {
     return lean_name_hash(key) ^ (reinterpret_cast<uintptr_t>(root) >> 4);
@@ -135,7 +201,7 @@ void cache_finalize(void * p) {
     entry * e = c->m_entries.load();
     while (e) {
         entry * next = e->m_next;
-        lean_dec(e->m_key);
+        free_key(e->m_key);
         lean_dec(e->m_val);
         delete e;
         e = next;
@@ -151,8 +217,8 @@ void cache_finalize(void * p) {
 }
 
 void cache_foreach(void *, b_lean_obj_arg) {
-    // entries hold only multi-threaded keys and values (see `find_cached_in`), so marking need not
-    // visit them
+    // values are multi-threaded (see `find_cached_miss`) and keys are only released by
+    // `cache_finalize`, so marking need not visit them
 }
 
 lean_external_class * get_cache_class() {
@@ -160,6 +226,8 @@ lean_external_class * get_cache_class() {
     return cls;
 }
 }
+
+void const_cache_region_freed() { g_region_epoch++; }
 
 /* The module index stored in a lookup result `Option (α × Nat)`, plus one, or zero for `none`. */
 static inline lean_object * mod_idx_of(b_lean_obj_arg r) {
@@ -190,7 +258,9 @@ static inline __attribute__((always_inline)) lean_obj_res find_cached_in(cache &
             // entries are only inserted at the window's first empty slot, so stop searching
             break;
         }
-        if (e->m_root == root && lean_name_eq(e->m_key, n)) {
+        if (e->m_root == root &&
+                ((e->m_key_addr == n && e->m_epoch == g_region_epoch.load(std::memory_order_relaxed)) ||
+                 lean_name_eq(e->m_key, n))) {
             if (idx_only)
                 return mod_idx_of(e->m_val);
             // the value is pinned by the entry and multi-threaded
@@ -216,32 +286,36 @@ static lean_obj_res find_cached_miss(cache & c, table * t, uint64_t h, size_t em
     uint64_t heartbeats = get_num_heartbeats();
     lean_object * r = core(root, n);
     set_heartbeats(heartbeats);
+    lean_object * key = empty != t->m_num_slots ? copy_key(n) : nullptr;
+    bool cached = key;
     // Marked even when it is not cached, so that the result is never exclusive: whether it is
     // cached depends on other threads, and an exclusive result would let the caller save
     // allocations, making heartbeats nondeterministic. An entry of the global cache pins the result
     // for the rest of the process, so it is made persistent there: hits then return it without
     // atomic reference counting.
-    bool cached = empty != t->m_num_slots;
     if (cached && !owned)
         lean_mark_persistent_shared(r);
     else
         lean_mark_mt(r);
     if (!cached)
         return r;
-    // Pin the key, and the root unless it owns the cache; hits only compare them. An owned cache
-    // releases its keys from whichever thread frees it, so they must be multi-threaded.
+    // pin the root unless it owns the cache; hits only compare it
     if (!owned)
         lean_inc(root);
-    else
-        lean_mark_mt(n);
-    lean_inc(n);
-    entry * ne = new entry{h, root, n, r, nullptr};
+    lean_object * key_addr = nullptr;
+    if (!owned || lean_is_scalar(n) || lean_is_persistent(n)) {
+        lean_inc(n);
+        key_addr = n;
+    }
+    entry * ne = new entry{h, root, key, key_addr, g_region_epoch.load(std::memory_order_relaxed), r, nullptr};
     entry * expected = nullptr;
     if (!t->m_slots[empty].compare_exchange_strong(expected, ne)) {
         // lost an insertion race; drop the new entry rather than probing on
         if (!owned)
             lean_dec(root);
-        lean_dec(n);
+        if (key_addr)
+            lean_dec(n);
+        free_key(key);
         delete ne;
         return r;
     }

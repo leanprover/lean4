@@ -446,9 +446,7 @@ theorem zipWithMAux_toArray_zero {m : Type u → Type v} [Monad m] [LawfulMonad 
     simp [zipWithMAux_toArray_succ', zipWithMAux_toArray_zero, push_append_toArray]
 
 @[simp, grind =] theorem zipWith_toArray (as : List α) (bs : List β) (f : α → β → γ) :
-    Array.zipWith f as.toArray bs.toArray = (List.zipWith f as bs).toArray := by
-  rw [Array.zipWith]
-  simp [zipWithMAux_toArray_zero, ← zipWithM'_eq_zipWithM]
+    Array.zipWith f as.toArray bs.toArray = (List.zipWith f as bs).toArray := rfl
 
 @[simp, grind =] theorem zip_toArray (as : List α) (bs : List β) :
     Array.zip as.toArray bs.toArray = (List.zip as bs).toArray := by
@@ -494,7 +492,7 @@ private theorem zipWithAll_go_toArray (as : List α) (bs : List β) (f : Option 
 
 @[simp, grind =] theorem zipWithM_toArray {m : Type u → Type v} [Monad m] [LawfulMonad m] (f : α → β → m γ) (as : List α) (bs : List β) :
     Array.zipWithM f as.toArray bs.toArray = do return (← List.zipWithM f as bs).toArray := by
-  rw [Array.zipWithM]
+  rw [zipWithM_eq_zipWithMImpl, zipWithMImpl]
   simp [zipWithMAux_toArray_zero]
 
 @[simp, grind =] theorem toArray_appendList (l₁ l₂ : List α) :
@@ -573,21 +571,11 @@ theorem _root_.Array.replicate_eq_toArray_replicate :
 
 theorem flatMap_toArray_cons {β} (f : α → Array β) (a : α) (as : List α) :
     (a :: as).toArray.flatMap f = f a ++ as.toArray.flatMap f := by
+  apply ext'
   simp [Array.flatMap]
-  suffices ∀ xs, List.foldl (fun ys a => ys ++ f a) (f a ++ xs) as =
-      f a ++ List.foldl (fun ys a => ys ++ f a) xs as by
-    erw [empty_append] -- Why doesn't this work via `simp`?
-    simpa using! this #[]
-  intro xs
-  induction as generalizing xs <;> simp_all
 
 @[simp, grind =] theorem flatMap_toArray {β} (f : α → Array β) (as : List α) :
-    as.toArray.flatMap f = (as.flatMap (fun a => (f a).toList)).toArray := by
-  induction as with
-  | nil => simp
-  | cons a as ih =>
-    apply ext'
-    simp [ih, flatMap_toArray_cons]
+    as.toArray.flatMap f = (as.flatMap (fun a => (f a).toList)).toArray := rfl
 
 @[simp, grind =] theorem swap_toArray (l : List α) (i j : Nat) {hi hj}:
     l.toArray.swap i j hi hj = ((l.set i l[j]).set j l[i]).toArray := by

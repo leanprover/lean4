@@ -1392,14 +1392,8 @@ theorem filter_congr {xs ys : Array α} (h : xs = ys)
 @[simp] theorem toList_filter' {p : α → Bool} {xs : Array α} {stop : Nat} (h : stop = xs.size) :
     (xs.filter p 0 stop).toList = xs.toList.filter p := by
   subst h
-  dsimp only [filter]
-  rw [← foldl_toList]
-  generalize xs.toList = xs
-  suffices ∀ as, (List.foldl (fun acc a => if p a = true then push acc a else acc) as xs).toList =
-      as.toList ++ List.filter p xs by
-    simpa using this #[]
-  induction xs with simp
-  | cons => split <;> simp [*]
+  simp only [filter, Nat.sub_zero, List.drop_zero]
+  exact congrArg _ (List.take_of_length_le (Nat.le_refl _))
 
 @[grind =] theorem toList_filter {p : α → Bool} {xs : Array α} :
     (xs.filter p).toList = xs.toList.filter p := by
@@ -1577,16 +1571,8 @@ theorem filterMap_congr {as bs : Array α} (h : as = bs)
 @[simp] theorem toList_filterMap' {f : α → Option β} {xs : Array α} {stop : Nat} (w : stop = xs.size) :
     (xs.filterMap f 0 stop).toList = xs.toList.filterMap f := by
   subst w
-  dsimp only [filterMap, filterMapM]
-  rw [← foldlM_toList]
-  generalize xs.toList = xs
-  have this : ∀ as : Array β, (Id.run (List.foldlM (m := Id) ?_ as xs)).toList =
-    as.toList ++ List.filterMap f xs := ?_
-  exact this #[]
-  induction xs
-  · simp_all
-  · simp_all [List.filterMap_cons]
-    split <;> simp_all
+  simp only [filterMap, Nat.sub_zero, List.drop_zero]
+  exact congrArg _ (List.take_of_length_le (Nat.le_refl _))
 
 @[grind =] theorem toList_filterMap {f : α → Option β} {xs : Array α} :
     (xs.filterMap f).toList = xs.toList.filterMap f := by
@@ -2087,18 +2073,10 @@ theorem append_eq_map_iff {f : α → β} :
 
 /-! ### flatten -/
 
-@[simp, grind =] theorem flatten_empty : (#[] : Array (Array α)).flatten = #[] := by simp [flatten]; rfl
+@[simp, grind =] theorem flatten_empty : (#[] : Array (Array α)).flatten = #[] := rfl
 
 @[simp, grind =] theorem toList_flatten {xss : Array (Array α)} :
-    xss.flatten.toList = (xss.toList.map toList).flatten := by
-  dsimp [flatten]
-  simp only [← foldl_toList]
-  generalize xss.toList = l
-  have : ∀ as : Array α, (List.foldl ?_ as l).toList = as.toList ++ ?_ := ?_
-  exact this #[]
-  induction l with
-  | nil => simp
-  | cons as => induction as.toList <;> simp [*]
+    xss.flatten.toList = (xss.toList.map toList).flatten := rfl
 
 @[simp] theorem flatten_toArray_map_toArray {L : List (List α)} :
     (L.map List.toArray).toArray.flatten = L.flatten.toArray := by
@@ -2130,7 +2108,8 @@ theorem flatten_map_toArray {L : List (List α)} :
   cases xss using array₂_induction
   simp [Function.comp_def]
 
-@[simp, grind =] theorem flatten_singleton {xs : Array α} : #[xs].flatten = xs := by simp [flatten]; rfl
+@[simp, grind =] theorem flatten_singleton {xs : Array α} : #[xs].flatten = xs := by
+  apply ext'; simp [flatten]
 
 theorem mem_flatten : ∀ {xss : Array (Array α)}, a ∈ xss.flatten ↔ ∃ xs, xs ∈ xss ∧ a ∈ xs := by
   simp only [mem_def, toList_flatten, List.mem_flatten, List.mem_map]
@@ -2306,13 +2285,8 @@ theorem flatMap_toList {xs : Array α} {f : α → List β} :
 @[deprecated List.flatMap_toArray_cons (since := "2025-10-29")]
 theorem flatMap_toArray_cons {β} {f : α → Array β} {a : α} {as : List α} :
     (a :: as).toArray.flatMap f = f a ++ as.toArray.flatMap f := by
+  apply ext'
   simp [flatMap]
-  suffices ∀ cs, List.foldl (fun bs a => bs ++ f a) (f a ++ cs) as =
-      f a ++ List.foldl (fun bs a => bs ++ f a) cs as by
-    erw [empty_append] -- Why doesn't this work via `simp`?
-    simpa using! this #[]
-  intro cs
-  induction as generalizing cs <;> simp_all
 
 @[deprecated List.flatMap_toArray (since := "2025-10-29")]
 theorem flatMap_toArray {β} {f : α → Array β} {as : List α} :
@@ -4255,24 +4229,26 @@ Examples:
 /-! ### Preliminaries about `ofFn` -/
 
 @[simp] private theorem size_ofFn_go {n} {f : Fin n → α} {i acc h} :
-    (ofFn.go f acc i h).size = acc.size + i := by
+    (ofFnImpl.go f acc i h).size = acc.size + i := by
   induction i generalizing acc with
-  | zero => simp [ofFn.go]
+  | zero => simp [ofFnImpl.go]
   | succ i ih =>
-    simpa [ofFn.go, ih] using Nat.succ_add_eq_add_succ acc.size i
+    simpa [ofFnImpl.go, ih] using Nat.succ_add_eq_add_succ acc.size i
 
-@[simp] theorem size_ofFn {n : Nat} {f : Fin n → α} : (ofFn f).size = n := by simp [ofFn]
+@[simp] theorem size_ofFn {n : Nat} {f : Fin n → α} : (ofFn f).size = n := by
+  simp [ofFn_eq_ofFnImpl, ofFnImpl]
 
--- Recall `ofFn.go f acc i h = acc ++ #[f (n - i), ..., f(n - 1)]`
+-- Recall `ofFnImpl.go f acc i h = acc ++ #[f (n - i), ..., f(n - 1)]`.
+-- We reason about `ofFn` through its compiled implementation `ofFnImpl`.
 private theorem getElem_ofFn_go {f : Fin n → α} {acc i k} (h : i ≤ n) (w₁ : k < acc.size + i) :
-    (ofFn.go f acc i h)[k]'(by simpa using w₁) =
+    (ofFnImpl.go f acc i h)[k]'(by simpa using w₁) =
       if w₂ : k < acc.size then acc[k] else f ⟨n - i + k - acc.size, by omega⟩ := by
   induction i generalizing acc k with
   | zero =>
     simp at w₁
-    simp_all [ofFn.go]
+    simp_all [ofFnImpl.go]
   | succ i ih =>
-    unfold ofFn.go
+    unfold ofFnImpl.go
     rw [ih]
     · simp only [size_push]
       split <;> rename_i h'
@@ -4291,7 +4267,8 @@ private theorem getElem_ofFn_go {f : Fin n → α} {acc i k} (h : i ≤ n) (w₁
 set_option backward.isDefEq.respectTransparency false in
 @[simp] theorem getElem_ofFn {f : Fin n → α} {i : Nat} (h : i < (ofFn f).size) :
     (ofFn f)[i] = f ⟨i, size_ofFn (f := f) ▸ h⟩ := by
-  unfold ofFn
+  simp only [ofFn_eq_ofFnImpl]
+  unfold ofFnImpl
   rw [getElem_ofFn_go] <;> simp_all
 
 theorem getElem?_ofFn {f : Fin n → α} {i : Nat} :

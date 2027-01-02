@@ -61,6 +61,22 @@ structure RefInfo where
   /-- All usage `Reference`s of the identifier in a single module. -/
   usages     : Array Reference
 
+/-- Converts `ref` to its `.ilean` location, together with the ranges of its parent declaration. -/
+def Reference.toLocation (ref : Reference) : RefInfo.Location × Option DeclInfo :=
+  let parentDeclName? := ref.ci.parentDecl?
+  let parentDeclInfo? : Option DeclInfo := do
+    -- Use final command env that has decl ranges for current declaration as well
+    let cmdEnv ← ref.ci.cmdEnv?
+    let parentDeclName ← parentDeclName?
+    -- Use `local` as it avoids unnecessary blocking, which is especially important when called
+    -- from the snapshot reporter. Specifically, if `ref` is from a tactic of an async theorem,
+    -- `parentDeclName` will not be available in the current environment and we would block only
+    -- to return `none` in the end anyway. At the end of elaboration, we rerun this function on
+    -- the full info tree with the main environment, so the access will succeed immediately.
+    let parentDeclRanges ← declRangeExt.find? (asyncMode := .local) cmdEnv parentDeclName
+    return .ofDeclarationRanges parentDeclRanges
+  (.mk ref.range (parentDeclName?.map (·.toString)), parentDeclInfo?)
+
 namespace RefInfo
 
 /-- No definition, no usages. -/
@@ -84,23 +100,11 @@ def addRef (i : RefInfo) (ref : Reference) : RefInfo :=
 /-- Converts `i` to a JSON-serializable `Lsp.RefInfo` and collects its decls. -/
 def toLspRefInfo (i : RefInfo) : StateT Decls BaseIO Lsp.RefInfo := do
   let refToRefInfoLocation (ref : Reference) : StateT Decls BaseIO RefInfo.Location := do
-    let parentDeclName? := ref.ci.parentDecl?
-    let parentDeclNameString? := parentDeclName?.map (·.toString)
-    let parentDeclInfo? : Option DeclInfo := do
-      -- Use final command env that has decl ranges for current declaration as well
-      let cmdEnv ← ref.ci.cmdEnv?
-      let parentDeclName ← parentDeclName?
-      -- Use `local` as it avoids unnecessary blocking, which is especially important when called
-      -- from the snapshot reporter. Specifically, if `ref` is from a tactic of an async theorem,
-      -- `parentDeclName` will not be available in the current environment and we would block only
-      -- to return `none` in the end anyway. At the end of elaboration, we rerun this function on
-      -- the full info tree with the main environment, so the access will succeed immediately.
-      let parentDeclRanges ← declRangeExt.find? (asyncMode := .local) cmdEnv parentDeclName
-      return .ofDeclarationRanges parentDeclRanges
-    if let some parentDeclNameString := parentDeclNameString? then
+    let (location, parentDeclInfo?) := ref.toLocation
+    if let some parentDecl := location.parentDecl? then
       if let some parentDeclInfo := parentDeclInfo? then
-        modify (·.insert parentDeclNameString parentDeclInfo)
-    return .mk ref.range (parentDeclName?.map (·.toString))
+        modify (·.insert parentDecl parentDeclInfo)
+    return location
   let definition? ← i.definition.mapM refToRefInfoLocation
   let usages ← i.usages.mapM refToRefInfoLocation
   return {
@@ -426,6 +430,43 @@ def findModuleRefs (text : FileMap) (trees : Array InfoTree) (localVars : Bool :
       | { ident := RefIdent.fvar .., .. } => false
       | _ => true
   refs.foldl (init := Std.TreeMap.empty) fun m ref => m.addRef ref
+
+/--
+Finds the `.ilean` references in `trees` like `findModuleRefs` with `localVars := false`, detached
+from the trees. `DetachedRef.toModuleRefs` combines the references of several calls.
+-/
+def findDetachedRefs (text : FileMap) (trees : Array InfoTree) : Array Lsp.DetachedRef :=
+  let refs := dedupReferences <| combineIdents trees <| findReferences text trees
+  refs.filterMap fun ref =>
+    if ref.ident matches .fvar .. then
+      none
+    else
+      let (location, parentDeclInfo?) := ref.toLocation
+      some { ident := ref.ident, isBinder := ref.isBinder, location, parentDeclInfo? }
+
+/--
+Combines references found by `findDetachedRefs` in file order, deduplicating them as
+`findModuleRefs` does.
+-/
+def DetachedRef.toModuleRefs (refs : Array Lsp.DetachedRef) : Lsp.ModuleRefs × Decls := Id.run do
+  let mut byKey : Std.HashMap (RefIdent × Lsp.Range) Lsp.DetachedRef := ∅
+  for ref in refs do
+    byKey := byKey.alter (ref.ident, ref.location.range) (·.getD ref)
+  let refs := byKey.fold (init := #[]) (fun refs _ ref => refs.push ref)
+    |>.qsort (·.location.range < ·.location.range)
+  let mut moduleRefs : Std.TreeMap RefIdent Lsp.RefInfo := ∅
+  let mut decls : Decls := ∅
+  for ref in refs do
+    -- Like `RefInfo.addRef`
+    let info := moduleRefs.getD ref.ident { definition? := none, usages := #[] }
+    match info.definition?, ref.isBinder with
+    | some _, true => continue
+    | none, true => moduleRefs := moduleRefs.insert ref.ident { info with definition? := ref.location }
+    | _, false => moduleRefs := moduleRefs.insert ref.ident { info with usages := info.usages.push ref.location }
+    if let some parentDecl := ref.location.parentDecl? then
+      if let some parentDeclInfo := ref.parentDeclInfo? then
+        decls := decls.insert parentDecl parentDeclInfo
+  return (moduleRefs, decls)
 
 /-! # Collecting and maintaining reference info from different sources -/
 

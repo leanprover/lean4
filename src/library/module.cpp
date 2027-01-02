@@ -7,6 +7,9 @@ Authors: Leonardo de Moura, Gabriel Ebner, Sebastian Ullrich
 .olean serialization and deserialization.
 */
 #include <unordered_map>
+#include <atomic>
+#include <mutex>
+#include <shared_mutex>
 #include <vector>
 #include <utility>
 #include <string>
@@ -447,7 +450,7 @@ static void release_region_buffer(char * buffer, size_t size, bool is_mmap) {
 // in this file. Returns `(α × CompactedRegion)`, where `α` is the type the Lean caller asks the
 // root to be interpreted as — the C side does no type checking and the caller is responsible for
 // using a type compatible with what was saved (see `CompactedRegion.read`).
-extern "C" LEAN_EXPORT object * lean_compacted_region_read(b_obj_arg ofname, b_obj_arg odep_regions) {
+static object * compacted_region_read_core(b_obj_arg ofname, b_obj_arg odep_regions) {
     std::string olean_fn(lean_string_cstr(ofname));
     try {
         std::vector<region_view> dep_regions = extract_dep_regions(odep_regions);
@@ -646,7 +649,87 @@ extern "C" LEAN_EXPORT object * lean_compacted_region_read(b_obj_arg ofname, b_o
     }
 }
 
+/* In shared process mode, many module elaborations run in this
+   one process. Compacted regions are then read once per file and never freed, so all importers
+   share one mapping at the file's base address. Without the cache, a second read of the same file
+   cannot map at the base address and falls back to a private relocated copy. */
+extern "C" size_t lean_request_suspend();
+extern "C" object * lean_request_resume(size_t token);
+static std::atomic<bool> g_shared_process(false);
+static std::atomic<size_t> g_region_cache_hits(0);
+static std::atomic<size_t> g_region_cache_misses(0);
+
+extern "C" LEAN_EXPORT uint8_t lean_is_shared_process() {
+    return g_shared_process.load(std::memory_order_relaxed);
+}
+
+extern "C" LEAN_EXPORT obj_res lean_enable_shared_process() {
+    g_shared_process.store(true);
+    return box(0);
+}
+
+extern "C" LEAN_EXPORT void lean_shared_region_cache_counts(size_t * hits, size_t * misses) {
+    *hits = g_region_cache_hits.load();
+    *misses = g_region_cache_misses.load();
+}
+
+/* Returns `(hits, misses)` of the shared region cache as a boxed pair of `Nat`s. */
+extern "C" LEAN_EXPORT obj_res lean_shared_region_cache_stats() {
+    object * r = lean_alloc_ctor(0, 2, 0);
+    lean_ctor_set(r, 0, lean_usize_to_nat(g_region_cache_hits.load()));
+    lean_ctor_set(r, 1, lean_usize_to_nat(g_region_cache_misses.load()));
+    return r;
+}
+
+extern "C" LEAN_EXPORT object * lean_compacted_region_read(b_obj_arg ofname, b_obj_arg odep_regions) {
+    if (!lean_is_shared_process())
+        return compacted_region_read_core(ofname, odep_regions);
+    // never destroyed: threads can outlive static destructors
+    static std::shared_mutex * mutex = new std::shared_mutex();
+    static std::unordered_map<std::string, object *> * cache = new std::unordered_map<std::string, object *>();
+    std::string fn(lean_string_cstr(ofname));
+    {
+        std::shared_lock<std::shared_mutex> lock(*mutex);
+        auto it = cache->find(fn);
+        if (it != cache->end()) {
+            g_region_cache_hits.fetch_add(1, std::memory_order_relaxed);
+            // persistent, so no `inc` needed
+            return lean_io_result_mk_ok(it->second);
+        }
+    }
+    // Reads are serialized so that two importers cannot race for the same base address.
+    std::unique_lock<std::shared_mutex> lock(*mutex);
+    auto it = cache->find(fn);
+    if (it != cache->end()) {
+        g_region_cache_hits.fetch_add(1, std::memory_order_relaxed);
+        return lean_io_result_mk_ok(it->second);
+    }
+    // The region handle and the result pair outlive the request that reads the file first.
+    object * r;
+    {
+        struct suspension {
+            size_t m_token = lean_request_suspend();
+            ~suspension() { lean_request_resume(m_token); }
+        } guard;
+        // the handle keeps the file name
+        object * oname = lean_mk_string(fn.c_str());
+        r = compacted_region_read_core(oname, odep_regions);
+        lean_dec(oname);
+    }
+    if (io_result_is_ok(r)) {
+        g_region_cache_misses.fetch_add(1, std::memory_order_relaxed);
+        object * v = io_result_get_value(r);
+        // The pair and the region handle are fresh; the root already is persistent.
+        lean_mark_persistent(v);
+        cache->insert({fn, v});
+    }
+    return r;
+}
+
 extern "C" LEAN_EXPORT obj_res lean_compacted_region_free(obj_arg region) {
+    // shared regions are referenced by the cache and by other environments
+    if (lean_is_shared_process())
+        return lean_io_result_mk_ok(lean_box(0));
     char * buffer = region_buffer(region);
     size_t full_sz = region_size(region);
     bool is_mmap = lean_ctor_get_uint8(region, sizeof(void*) * 5) != 0;
